@@ -259,7 +259,7 @@ const tierOf=Object.fromEntries(D.tiers.map(t=>[t.id,t]));
 const byIso=Object.fromEntries(D.countries.map(c=>[c.iso,c]));
 const byId=Object.fromEntries(D.countries.filter(c=>c.id).map(c=>[c.id,c]));
 const active=new Set(D.tiers.map(t=>t.id));
-let sel=null, tsel='all', vmode='globe';
+let sel=null, tsel='all', vmode='layers';
 
 function meta(o){ // grade badge, source refs, Sayari link
   let h='';
@@ -713,6 +713,7 @@ function drawDoc(p){
     if(b.type==='case') return caseBlock(D.cases[b.id]);
     if(b.type==='concentration') return concentrationBlock();
     if(b.type==='bom') return bomBlock();
+    if(b.type==='teardown') return teardownBlock();
     if(b.type==='warn') return `<div class="warn">${b.html}</div>`;
     if(b.type==='prose') return `<section><h2>${esc(b.title)}</h2><div class="prose">${b.html}</div></section>`;
     if(b.type==='sources') return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><ol class="sources">${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.publisher)}${s.date?' · '+esc(s.date):''}</small></li>`).join('')}</ol></section>`;
@@ -1071,6 +1072,27 @@ function bomBlock(){
    <label class="lbl" style="display:block;margin-top:8px;font-size:12px">Break the rack apart: <input id="bomexp" type="range" min="0" max="100" value="0" style="width:60%;vertical-align:middle"></label></div>
    <h2>Risk signals by maker</h2><p class="sub">Sayari flags and paths. A path or "possibly the same" link is a screen, not a finding.</p><div class="tvcards">${makers}</div>
    <h2>Bill of materials (${B.parts.length} lines)</h2>${parts}</section>`;
+}
+/* risk teardown: each product with route, sanctions, rules, concentration, gaps; frameworks */
+function teardownBlock(){
+  const traceFor={datacenter:'chain',package:'accel',gpuserver:'accel',rack:'accel',hbm:'hbmt',euv:'euvt',quartz:'quartz',mineral:'gallium',gas:'neon'};
+  const cards=D.products.map(p=>{
+    const tr=traceFor[p.id]?D.traces.find(t=>t.id===traceFor[p.id]):null;
+    const route=tr?tr.stages.map(s=>`${s.title?esc(s.title)+': ':''}${(s.stops||[]).map(x=>esc(cName(x.iso))).join(', ')}`):[];
+    const sanc=p.countries.filter(i=>{const c=byIso[i]; return c&&c.tiers.includes('sanc');});
+    const rules=(p.rules||[]).map(id=>REGS.find(r=>r.id===id)).filter(Boolean);
+    const conc=(D.concentration||[]).filter(c=>p.countries.includes(c.iso));
+    const gaps=[]; if(!tr) gaps.push('no route in the traces'); if(!rules.length) gaps.push('no rules linked'); if(!(p.makers||[]).length) gaps.push('no makers sourced');
+    return `<article class="tvcard"><h3>${esc(p.name)}</h3>
+     <div class="tvf"><small>Made in</small><div>${p.countries.map(i=>`<button class="pbtn" data-c="${esc(i)}">${esc(cName(i))}</button>`).join(' ')}</div></div>
+     <div class="tvf"><small>Route between them</small><div>${route.length?route.map(r=>`<div>${r}</div>`).join(''):'<span class="note">Not in the trace data</span>'}</div></div>
+     <div class="tvf"><small>Sanctions screen</small><div>${sanc.length?sanc.map(i=>`<span class="pill" style="margin:2px">${esc(cName(i))}: OFAC layer</span>`).join(' '):'No origin on the sanctions layer'}</div></div>
+     <div class="tvf"><small>Rules on it</small><div>${rules.length?rules.map(r=>`<div>${pill(r.status)} ${esc(r.name)}</div>`).join(''):'<span class="note">none linked</span>'}</div></div>
+     <div class="tvf"><small>Concentration</small><div>${conc.length?conc.map(c=>`${esc(c.item)}: ${esc(c.label)}`).join('<br>'):'No figure in the concentration list'}</div></div>
+     ${gaps.length?`<div class="tvf"><small>Gaps</small><div class="note">${gaps.map(esc).join(' · ')}</div></div>`:''}</article>`;
+  }).join('');
+  const fr=(D.frameworks||[]).map(f=>`<article class="tvcard"><h3>${esc(f.id)}</h3><div class="tvf"><div>${esc(f.use)}</div></div><div class="tvf"><small>Applies to</small><div>${f.applies.map(a=>`<span class="pill" style="margin:2px">${esc(a)}</span>`).join(' ')}</div></div></article>`).join('');
+  return `<section><p class="sub">Routes come from the site's trace data. Rules come from the regulations register. Frameworks are an analyst mapping of which method fits which risk. Transport legs and carriers are not in the sources yet.</p><h2>Products</h2><div class="tvcards">${cards}</div><h2>Frameworks</h2><div class="tvcards">${fr}</div></section>`;
 }
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
