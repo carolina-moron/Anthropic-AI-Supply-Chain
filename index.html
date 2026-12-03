@@ -304,6 +304,38 @@ svg text.big{font-size:18px !important}
 @media (max-width:900px){#v-globe{grid-template-columns:minmax(0,1fr)}.stagehint{bottom:70px}}
 /* touch: a vertical swipe scrolls the page until the view has been tapped */
 @media (pointer:coarse){#globe:not(.zoomon) canvas,#hwv:not(.zoomon),#hwv:not(.zoomon) canvas,#syn3d:not(.zoomon) canvas{touch-action:pan-y !important}}
+/* colour key on the stage. Wide screens: a column beside the globe or map, so it covers neither.
+   Narrow screens: a bar under the stage, closed until asked for. */
+.mid{position:relative}
+.stagekey{position:absolute;z-index:6;top:76px;left:8px;width:282px;max-height:calc(100% - 140px);display:flex;flex-direction:column;background:rgba(6,10,19,.94);border:1px solid var(--line2);border-radius:4px;font-size:12px;line-height:1.4}
+.stagekey[hidden]{display:none}
+.keytoggle{text-align:left;padding:7px 10px;font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg)}
+.keybody{overflow:auto;padding:0 10px 10px;min-height:0}
+.keybody h3{font-size:13px;margin:10px 0 4px;color:var(--ice)}
+.keybody p{margin:0 0 6px;color:var(--mute)}
+.keybody ul{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:7px}
+.keybody li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;align-items:start}
+.keybody small{display:block;color:var(--mute);font-size:11px}
+.keybody em{color:var(--t4);font-style:normal}
+.ksw{display:inline-flex;align-items:center;justify-content:center;width:30px;height:18px;border-radius:3px;background:var(--k,transparent);color:#060a13;font:600 10px var(--mono);font-style:normal;border:1px solid transparent}
+.ksw.kdim{border-color:var(--line2)}
+.ksw.kdot{width:18px;height:18px;border-radius:50%;justify-self:center}
+.ksw.kring{width:20px;height:20px;border-radius:50%;background:none;border:2px dashed var(--k);color:var(--k);justify-self:center}
+.ksw.kline{height:3px;margin-top:7px;border:0;border-radius:0;vertical-align:middle}
+.ksw.kdash{background:repeating-linear-gradient(90deg,var(--k) 0 6px,transparent 6px 10px)}
+.ksw.ktext{border-color:var(--line2);color:var(--fg)}
+.kchip{display:inline-flex;align-items:center;gap:3px;margin-right:4px}
+.kchip .ksw{width:14px;margin:0}
+.stage .legend{display:none}
+@media (min-width:901px){
+  .mid.haskey #globe,.mid.haskey #fmap{left:298px !important;width:calc(100% - 298px) !important}
+}
+@media (max-width:900px){
+  .mid{display:flex;flex-direction:column;gap:0}
+  .stagekey{position:static;order:2;width:auto;max-height:none;margin:0 8px}
+  .keybody{max-height:60vh}
+  #v-globe .mid .stage{height:calc(100vh - var(--headh,0px) - 44px);min-height:376px}
+}
 /* investigation design tab: the committed page, shown in a frame that fills the screen under the header */
 #v-invest{overflow:visible;padding-block:8px 12px}
 .invbar{margin:0 0 6px;font-size:13px}
@@ -319,6 +351,7 @@ svg text.big{font-size:18px !important}
   <section class="layer" id="layer-netlayers">
   <main class="view" id="v-globe">
     <div class="mid">
+      <div id="stagekey" class="stagekey" role="region" aria-label="Colour key for the map"></div>
       <div class="stage">
         <div id="globe" aria-label="Interactive globe of supply-chain countries"></div>
         <svg id="fmap" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flat map of supply-chain countries" style="display:none"></svg>
@@ -381,6 +414,7 @@ svg text.big{font-size:18px !important}
 <script src="teardown-film.js"></script>
 <script src="stage-layout.js"></script>
 <script src="net-data.js"></script>
+<script src="stage-key.js"></script>
 <script>
 (async function(){
 const $=s=>document.querySelector(s);
@@ -432,7 +466,7 @@ function drawRail(){
   $('#trace').innerHTML=t?`<p class="role" style="font-size:13px;margin:10px 0 4px">${esc(t.what)}</p>${stageList(t,false)}`:'';
   $('#hudmsg').textContent=t?`SHOWING: ${t.name.toUpperCase()} · FOLLOW THE NUMBERS · CLICK A STOP`:'SHOWING: ALL LAYERS · CLICK A COUNTRY';
   $('#legend').innerHTML=t?`<span><i style="background:${t.color}"></i>${esc(t.name)}</span>`:D.tiers.map(x=>`<span><i style="background:${x.color}"></i>${esc(x.short)}</span>`).join('');
-  $('#tiers').innerHTML=D.tiers.map(t=>`<div class="tier${active.has(t.id)?'':' off'}" style="--c:${t.color}"><input type="checkbox" id="tk-${t.id}" data-t="${t.id}"${active.has(t.id)?' checked':''} aria-label="Show ${esc(t.name)}"><button data-ti="${t.id}" title="Open an explanation of this layer"><b><span class="sw"></span>${esc(t.name)}</b><small>${esc(t.desc)} · <u>explain</u></small></button></div>`).join('')+`<p class="role" style="font-size:12px;margin:8px 4px 0">Fill colour is a country's main role. A red ring marks a stop on a diversion route.</p>`;
+  $('#tiers').innerHTML=D.tiers.map(t=>`<div class="tier${active.has(t.id)?'':' off'}" style="--c:${t.color}"><input type="checkbox" id="tk-${t.id}" data-t="${t.id}"${active.has(t.id)?' checked':''} aria-label="Show ${esc(t.name)}"><button data-ti="${t.id}" title="Open an explanation of this layer"><b><span class="sw"></span>${esc(t.name)}</b><small>${esc(t.desc)} · <u>explain</u></small></button></div>`).join('')+`<p class="role" style="font-size:12px;margin:8px 4px 0">Fill colour is a country's main role. The colour key on the map explains fills, dots, rings and arcs.</p>`;
   const vis=visible();
   $('#clist').innerHTML=vis.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(c=>`<button class="crow" data-c="${c.iso}" aria-current="${sel===c.iso}"><span class="iso">${c.iso}</span><span>${esc(c.name)}</span><span class="pips" title="Criticality ${c.weight} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=c.weight?'on':''}"></i>`).join('')}</span></button>`).join('');
   $('#hudcount').textContent=vis.length+' COUNTRIES · '+flows().length+' FLOWS';
@@ -447,7 +481,10 @@ const mainTier=c=>(c.main&&active.has(c.main))?c.main:topTier(c);
 const colorOf=c=>TR()?TR().color:tierOf[mainTier(c)].color;
 const CONCEPTS=D.concepts||[];
 const termList=ids=>(ids?CONCEPTS.filter(k=>ids.includes(k.id)):CONCEPTS).map(k=>`<div class="rule"><b>${esc(k.term)}</b><p style="color:var(--fg)">${esc(k.def)}</p></div>`).join('');
-const labelOf=c=>{const n=stopNos(c.iso); return n.length?n.join('·')+'  '+c.iso:c.iso};
+const labelOf=c=>KEY?KEY.label(c):c.iso;
+let KEY=null;
+const tipHtml=c=>{ if(!KEY||!c) return ''; const [name,...rest]=KEY.countryTip(c); return `<b>${esc(name)}</b>${rest.map(x=>'<br>'+esc(x)).join('')}`; };
+const tipText=c=>KEY?KEY.countryTip(c).join('\n'):c.name;
 
 /* ---- country readout: derived sections (policies, restrictions, value chain, cases, risk) ----
    Links below are derived, not stated in the data:
@@ -597,10 +634,10 @@ function initGlobe(){
     const feats=topojson.feature(world,world.objects.countries).features;
     globe=Globe()(el).backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor(css('--ice')).atmosphereAltitude(.16)
       .polygonsData(feats).polygonSideColor(()=> 'rgba(0,0,0,0)').polygonStrokeColor(()=>css('--line2'))
-      .polygonLabel(f=>{const c=byId[f.id];return c?`<b>${esc(c.name)}</b>`:''})
+      .polygonLabel(f=>tipHtml(byId[f.id]))
       .onPolygonClick(f=>{const c=byId[f.id]; if(c&&visible().includes(c)) select(c.iso)})
       .pointLat('lat').pointLng('lng').pointAltitude(.012).pointRadius(c=>.28+c.weight*.09).pointColor(c=>c.iso===sel?'#ffffff':(c.col||colorOf(c)))
-      .pointLabel(c=>`<b>${esc(c.name)}</b>${c.place?'<br>'+esc(c.place):''}`).onPointClick(c=>select(c.iso))
+      .pointLabel(c=>c.tier?`<b>${esc(c.name)}</b><br>Dot: ${esc(tierOf[c.tier].name)}${c.place?'<br>'+esc(c.place):''}`:tipHtml(byIso[c.iso])).onPointClick(c=>select(c.iso))
       .labelLat('lat').labelLng('lng').labelText('iso').labelSize(1.5).labelDotRadius(0).labelAltitude(.02).labelColor(()=>css('--fg')).labelResolution(2)
       .arcStartLat(f=>byIso[f.from].lat).arcStartLng(f=>byIso[f.from].lng).arcEndLat(f=>byIso[f.to].lat).arcEndLng(f=>byIso[f.to].lng)
       .arcColor(f=>tierOf[f.tier].color).arcStroke(f=>f.w||.45).arcAltitudeAutoScale(.38)
@@ -624,14 +661,16 @@ function drawMap(){
     return {id:f.id,d:polys.map(p=>p.map(r=>'M'+r.map(pt=>{const q=proj(pt[0],pt[1]);return q[0].toFixed(1)+','+q[1].toFixed(1)}).join('L')+'Z').join('')).join('')}; });
   const vis=visible(), ids=new Set(vis.map(c=>c.id));
   let h=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dbe7f5"/></marker></defs>`;
-  h+=mapPaths.map(p=>{const c=byId[p.id], on=c&&ids.has(p.id); return `<path d="${p.d}" ${on?`data-c="${c.iso}" style="cursor:pointer"`:''} fill="${on?(c.iso===sel?'rgba(255,255,255,.6)':hexA(colorOf(c),.45)):'rgba(22,38,62,.75)'}" stroke="#2a4a72" stroke-width=".4">${c?`<title>${esc(c.name)}</title>`:''}</path>`}).join('');
+  h+=mapPaths.map(p=>{const c=byId[p.id], on=c&&ids.has(p.id); return `<path d="${p.d}" ${on?`data-c="${c.iso}" style="cursor:pointer"`:''} fill="${on?(c.iso===sel?'rgba(255,255,255,.6)':hexA(colorOf(c),.45)):'rgba(22,38,62,.75)'}" stroke="#2a4a72" stroke-width=".4">${c?`<title>${esc(tipText(c))}</title>`:''}</path>`}).join('');
   h+=flows().map(f=>{const a=proj(byIso[f.from].lng,byIso[f.from].lat), b=proj(byIso[f.to].lng,byIso[f.to].lat), d=Math.hypot(a[0]-b[0],a[1]-b[1]);
     return `<path d="M${a[0]},${a[1]} Q${(a[0]+b[0])/2},${(a[1]+b[1])/2-Math.min(110,d*.28)} ${b[0]},${b[1]}" fill="none" stroke="${f.color||tierOf[f.tier].color}" stroke-width="1.4" stroke-dasharray="${f.kind==='diversion'?'5 3':''}" opacity=".85" marker-end="url(#ah)"><title>${esc(byIso[f.from].name+' → '+byIso[f.to].name+': '+f.label)}</title></path>`}).join('');
-  if(!TR()) h+=pointsFor(vis).map(q=>{const p=proj(q.lng,q.lat); return `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${q.col}" stroke="#060a13" stroke-width="1"><title>${esc(q.name)}${q.place?' · '+esc(q.place):''}</title></circle>`}).join('');
-  if(!TR()){ const seen={}; pointsFor(vis).forEach(q=>{ if(seen[q.iso]) return; seen[q.iso]=1; const p=proj(q.lng,q.lat); h+=`<text x="${p[0]+8}" y="${p[1]-6}" font-size="11" font-weight="700" fill="#dbe7f5" stroke="#060a13" stroke-width="3" paint-order="stroke">${esc(q.name)}</text>`; }); const tw=byIso.TWN; if(tw&&ids.has(tw.id)){ const p=proj(tw.lng,tw.lat); h+=`<circle cx="${p[0]}" cy="${p[1]}" r="16" fill="none" stroke="#ff6b62" stroke-width="2" stroke-dasharray="4 3"/>`; } }
+  if(!TR()) h+=pointsFor(vis).map(q=>{const p=proj(q.lng,q.lat); return `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${q.iso===sel?'#ffffff':q.col}" stroke="#060a13" stroke-width="1"><title>${esc(q.name)} · ${esc(tierOf[q.tier].name)}${q.place?' · '+esc(q.place):''}</title></circle>`}).join('');
+  if(!TR()){ const seen={}; pointsFor(vis).forEach(q=>{ if(seen[q.iso]) return; seen[q.iso]=1; const p=proj(q.lng,q.lat); h+=`<text x="${p[0]+8}" y="${p[1]-6}" font-size="11" font-weight="700" fill="#dbe7f5" stroke="#060a13" stroke-width="3" paint-order="stroke">${esc(q.name)} · ${esc(KEY?KEY.label(byIso[q.iso]).slice(q.iso.length+1):'')}</text>`; });
+    vis.filter(c=>c.ring&&active.has('risk')).forEach(c=>{ const p=proj(c.lng,c.lat); h+=`<circle class="watchring" cx="${p[0]}" cy="${p[1]}" r="12" fill="none" stroke="#ff6b62" stroke-width="1.2" stroke-dasharray="3 2"><title>${esc(tipText(c))}</title></circle>`; });
+    const tw=byIso.TWN; if(tw&&ids.has(tw.id)){ const p=proj(tw.lng,tw.lat); h+=`<circle cx="${p[0]}" cy="${p[1]}" r="16" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="1.5 3"/>`; } }
   if(TR()) h+=vis.map(c=>{const p=proj(c.lng,c.lat), col=c.iso===sel?'#ffffff':colorOf(c), n=stopNos(c.iso);
     const ring=c.ring&&(TR()?TR().kind==='route':active.has('risk'));
-    return `<g data-c="${c.iso}" style="cursor:pointer">${ring?`<circle cx="${p[0]}" cy="${p[1]}" r="12" fill="none" stroke="#ff6b62" stroke-width="1.2" stroke-dasharray="3 2"/>`:''}<circle cx="${p[0]}" cy="${p[1]}" r="${n.length?7:3+c.weight*.6}" fill="${n.length?'#060a13':col}" stroke="${col}" stroke-width="1.6"/>${n.length?`<text x="${p[0]}" y="${p[1]+3.2}" text-anchor="middle" style="font-size:8.5px;font-weight:600;fill:${col}">${n.join('·')}</text>`:''}<text x="${p[0]+9}" y="${p[1]+3}">${c.iso}</text><title>${esc(c.name)}</title></g>`}).join('');
+    return `<g data-c="${c.iso}" style="cursor:pointer">${ring?`<circle cx="${p[0]}" cy="${p[1]}" r="12" fill="none" stroke="#ff6b62" stroke-width="1.2" stroke-dasharray="3 2"/>`:''}<circle cx="${p[0]}" cy="${p[1]}" r="${n.length?7:3+c.weight*.6}" fill="${n.length?'#060a13':col}" stroke="${col}" stroke-width="1.6"/>${n.length?`<text x="${p[0]}" y="${p[1]+3.2}" text-anchor="middle" style="font-size:8.5px;font-weight:600;fill:${col}">${n.join('·')}</text>`:''}<text x="${p[0]+9}" y="${p[1]+3}">${c.iso}${ring?' !':''}</text><title>${esc(tipText(c))}</title></g>`}).join('');
   svg.innerHTML=h;
 }
 /* every layer a country takes part in gets its own coloured dot, spread around the country */
@@ -647,6 +686,7 @@ function pointsFor(vis){
 }
 function paint(){
   const hw=vmode==='hardware';
+  if(KEY) KEY.render();
   $('#hwstage').style.display=hw?'block':'none';
   $('#fmap').style.display=vmode==='map'?'block':'none'; $('#globe').style.visibility=(vmode==='map'||hw)?'hidden':'visible';
   document.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vmode));
@@ -2450,6 +2490,7 @@ if(window.TeardownFilm&&window.HwKit) FILM=TeardownFilm({esc,reduce,cName,PRODUC
   feedFor:(label,i,pid)=>HWX?HWX.feedFor(label,i,pid):[],
   onOpen:()=>{ hwIdleCancel(); hwTourStop(); hwHalt(); }});
 if(window.StageLayout) LAYOUT=StageLayout();
+if(window.StageKey) KEY=StageKey({D,esc,reduce,host:$('#stagekey'),mainTier,visible,stopNos,flows,state:()=>({vmode,sel,trace:TR(),active})});
 drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); initInvest(); route(); initViewsTour();
 $('#netreal').addEventListener('change',e=>setRealOnly(e.target.checked));
 $('#totools').addEventListener('click',()=>{ const el=$('#workbench'); if(el) el.scrollIntoView({block:'start'}); });

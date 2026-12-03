@@ -38,6 +38,7 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
 - `hw-risk.js`: risk rules for the hardware view (a recorded share of 50% or more flags the matched part) and the reader's own risk feed.
 - `hw-extras.js`: hardware view tools: fans, minimap, rack row, local parts-list edits, risk feed, narrow-screen controls.
 - `teardown-film.js`: the self-playing teardown film ("Watch the film").
+- `stage-key.js`: the colour key on the globe and flat map, and the hover text for countries.
 - `stage-layout.js`: the full-page stage: sizing under the header, wheel scroll or zoom, and the pointer to the readout below.
 - `countries-110m.json`: world-atlas topology for the map.
 - `BACKLOG.md`: open items. `PEER-REVIEW.md`: self-review of the claims.
