@@ -1,0 +1,653 @@
+<title>Anthropic Compute Supply Chain</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+/* Layout: mission-control console. A top bar of routes, then tier rail | globe | country readout. Single dark look by choice. */
+:root{
+  color-scheme:dark;
+  --bg:#060a13; --bg2:#0a1120; --panel:#0d1728; --panel2:#111f35; --line:#1d3352; --line2:#2a4a72;
+  --fg:#dbe7f5; --mute:#8aa0bb; --dim:#5d7491;
+  --ice:#6fd3ff; --t1:#6fd3ff; --t2:#8f9bff; --t3:#5fe0b5; --t4:#f2c35b; --risk:#ff6b62; --ok:#5fe0b5;
+  --display:"Rajdhani","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.5;
+  background-image:radial-gradient(1200px 700px at 50% 38%,#0e1c33 0%,transparent 62%),linear-gradient(#0a1120,#060a13)}
+*{box-sizing:border-box}
+a{color:var(--ice);text-decoration:none} a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.app{height:100%;display:grid;grid-template-rows:auto auto 1fr;padding-block:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.lbl{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.14em;font-size:12px;color:var(--mute)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* top bar */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:12px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.brand h1{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.06em;text-transform:uppercase;margin:0;text-wrap:balance}
+.brand span{color:var(--dim);font-family:var(--mono);font-size:11px}
+nav{display:flex;flex-wrap:wrap;gap:2px;margin-left:auto}
+nav a{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:13px;color:var(--mute);
+  padding:6px 12px;border:1px solid transparent;border-radius:3px}
+nav a:hover{color:var(--fg);text-decoration:none;border-color:var(--line)}
+nav a[aria-current="page"]{color:var(--bg);background:var(--ice);border-color:var(--ice)}
+
+/* kpi strip */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-bottom:1px solid var(--line)}
+.kpi{padding:10px 14px 10px 0;min-width:0}
+.kpi + .kpi{padding-left:14px;border-left:1px solid var(--line)}
+.kpi b{display:block;font-family:var(--display);font-weight:700;font-size:26px;line-height:1.1;color:var(--fg)}
+.kpi small{display:block;color:var(--mute);font-size:12px;line-height:1.35}
+
+/* views */
+.view{min-height:0;overflow:auto;padding-block:14px 24px}
+.view[hidden]{display:none!important}
+#v-globe{display:grid;grid-template-columns:260px minmax(0,1fr) 380px;gap:14px;overflow:hidden}
+.rail,.read{min-height:0;overflow:auto;background:linear-gradient(180deg,rgba(17,31,53,.72),rgba(13,23,40,.72));border:1px solid var(--line);border-radius:4px;padding:14px}
+.stage{position:relative;min-height:0;min-width:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;
+  background:radial-gradient(closest-side,rgba(111,211,255,.07),transparent 70%)}
+#globe{position:absolute;inset:0}
+.stage .hud{position:absolute;left:12px;right:12px;display:flex;justify-content:space-between;gap:12px;pointer-events:none;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.hud.t{top:10px}.hud.b{bottom:10px;align-items:flex-end}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;pointer-events:auto}
+.legend i{display:inline-block;width:18px;height:2px;margin-right:6px;vertical-align:middle}
+.tier{display:grid;grid-template-columns:auto 1fr;gap:6px;padding:2px 4px}
+.tier:hover{border-color:transparent} .tier.off{opacity:.45}
+.tier input{accent-color:var(--c);margin-top:7px;width:15px;height:15px}
+.tier>button{text-align:left;padding:3px 6px;border:1px solid transparent;border-radius:3px;min-width:0}
+.tier>button:hover{border-color:var(--line2)}
+.tier .sw{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:7px}
+.tier u{color:var(--ice);text-decoration:none}
+#fmap{position:absolute;inset:0;width:100%;height:100%}
+#fmap text{font-family:var(--mono);font-size:9px;fill:var(--fg);pointer-events:none}
+.vt{pointer-events:auto;display:inline-flex;border:1px solid var(--line2);border-radius:3px;overflow:hidden}
+.vt button{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;color:var(--mute);background:rgba(6,10,19,.7)}
+.vt button[aria-pressed="true"]{background:var(--ice);color:var(--bg)}
+#hudmsg{color:var(--fg);font-size:12px;max-width:70%}
+#tsel{width:100%;margin-top:6px;padding:8px 10px;background:var(--bg);color:var(--fg);border:1px solid var(--ice);border-radius:3px;font:inherit;font-weight:500}
+.stg{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.stg .n{font-family:var(--display);font-weight:700;font-size:20px;line-height:1;color:var(--tc,var(--ice))}
+.stg b{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.04em}
+.stop{display:block;width:100%;text-align:left;padding:4px 6px;margin-top:3px;border:1px solid transparent;border-radius:3px;font-size:13px;color:var(--mute)}
+.stop:hover{border-color:var(--line)} .stop[aria-current="true"]{background:var(--panel2);border-color:var(--line2)}
+.stop strong{color:var(--fg);font-weight:600} .stop em{font-style:normal;font-family:var(--mono);font-size:11.5px;color:var(--tc,var(--ice))}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mute)}
+
+.tier{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:4px 8px;border:1px solid transparent;border-radius:3px}
+.tier:hover{border-color:var(--line)}
+.tier[aria-pressed="false"]{opacity:.38}
+.tier i{flex:none;width:10px;height:10px;margin-top:5px;border-radius:2px;background:var(--c)}
+.tier b{display:block;font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.04em}
+.tier small{display:block;color:var(--mute);font-size:12px;line-height:1.35}
+.clist{display:grid;gap:2px;margin-top:6px}
+.crow{display:grid;grid-template-columns:38px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;padding:5px 8px;border-radius:3px;border:1px solid transparent}
+.crow:hover{border-color:var(--line)} .crow[aria-current="true"]{background:var(--panel2);border-color:var(--line2)}
+.crow .iso{font-family:var(--mono);font-size:11px;color:var(--mute)}
+.pips{display:flex;gap:2px}.pips i{width:5px;height:10px;background:var(--line)}.pips i.on{background:var(--ice)}
+.rail h2,.read h2{margin:0 0 6px}
+.rail hr,.read hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+
+.read h3{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.04em;margin:2px 0 0;text-transform:uppercase}
+.read .role{color:var(--mute);margin:4px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.chip{font-family:var(--mono);font-size:10.5px;padding:1px 6px;border:1px solid var(--c,var(--line2));color:var(--c,var(--mute));border-radius:2px;white-space:nowrap}
+.stat{margin-top:10px}
+.stat .row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.stat .row span{min-width:0}
+.stat .row b{font-family:var(--mono);font-weight:500;white-space:nowrap}
+.bar{height:5px;background:var(--line);margin-top:4px}.bar i{display:block;height:100%;background:var(--ice)}
+.ent{padding:9px 0;border-top:1px solid var(--line)}
+.ent b{font-weight:600}.ent p{margin:2px 0 0;color:var(--mute);font-size:13px}
+.meta{display:inline-flex;flex-wrap:wrap;gap:4px;margin-left:6px;vertical-align:middle}
+.g{font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;padding:0 4px;border-radius:2px;border:1px solid currentColor}
+.g.S{color:var(--t3)}.g.D{color:var(--ice)}.g.R{color:var(--t2)}.g.E{color:var(--t4)}.g.A{color:var(--risk)}
+.src{font-family:var(--mono);font-size:10.5px;color:var(--dim)} .src:hover{color:var(--ice)}
+.note{color:var(--mute);font-size:13px;border-left:2px solid var(--line2);padding-left:10px;margin:12px 0 0}
+
+/* document views */
+.doc{max-width:1360px;margin:0 auto;display:grid;gap:22px}
+.doc h2{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.05em;text-transform:uppercase;margin:0;text-wrap:balance}
+.doc .prose{max-width:72ch;color:var(--fg)} .doc .prose p{margin:.5em 0} .doc .prose li{margin:.3em 0}
+.doc .sub{color:var(--mute);max-width:80ch;margin:4px 0 0}
+.warn{border:1px solid var(--risk);border-radius:4px;padding:10px 14px;color:var(--fg);background:rgba(255,107,98,.07);max-width:90ch}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin-top:10px;background:rgba(13,23,40,.72)}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.12em;font-size:12px;color:var(--mute);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13.5px}
+tr:last-child td{border-bottom:0}
+td small{display:block;color:var(--mute)}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--mute);font-size:12.5px}
+ol.sources{margin:8px 0 0;padding-left:2.4em;display:grid;gap:6px;font-size:13px}
+ol.sources li::marker{font-family:var(--mono);color:var(--dim)}
+ol.sources small{color:var(--mute)}
+
+/* 3D product viewer */
+.viewer{position:relative;height:220px;margin-top:8px;border:1px solid var(--line);border-radius:4px;overflow:hidden;cursor:grab;touch-action:none;
+  background:radial-gradient(closest-side,rgba(111,211,255,.10),transparent 75%)}
+.viewer:active{cursor:grabbing}
+.viewer.big{height:min(60vh,540px);margin-top:0}
+.viewer canvas{display:block;width:100%;height:100%}
+.viewer .tag{position:absolute;left:10px;top:8px;font-family:var(--mono);font-size:10.5px;color:var(--dim);pointer-events:none}
+.pkeys{display:grid;gap:3px;margin-top:8px;font-size:12.5px;color:var(--mute)}
+.pkeys i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;vertical-align:-1px}
+.pbtns{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.pbtn{font-family:var(--mono);font-size:11px;padding:3px 8px;border:1px solid var(--line2);border-radius:3px;color:var(--mute)}
+.pbtn:hover{color:var(--fg)} .pbtn[aria-pressed="true"]{background:var(--ice);border-color:var(--ice);color:var(--bg)}
+.hw{display:grid;grid-template-columns:260px minmax(0,1fr) 360px;gap:14px;align-items:start}
+.hw .panel{background:rgba(13,23,40,.72);border:1px solid var(--line);border-radius:4px;padding:14px;min-width:0}
+.hw h3{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.04em;text-transform:uppercase;margin:2px 0 4px}
+.plist{display:grid;gap:2px}
+.prow{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;text-align:left;padding:7px 8px;border:1px solid transparent;border-radius:3px;width:100%}
+.prow:hover{border-color:var(--line)} .prow[aria-current="true"]{background:var(--panel2);border-color:var(--line2)}
+.prow i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.prow small{display:block;color:var(--dim);font-family:var(--mono);font-size:10.5px}
+.pill{display:inline-block;font-family:var(--mono);font-size:10.5px;padding:1px 7px;border-radius:9px;border:1px solid currentColor;white-space:nowrap;color:var(--mute)}
+.pill.on{color:var(--ok)} .pill.prop{color:var(--t4)} .pill.off{color:var(--dim)} .pill.sus{color:var(--t2)} .pill.amd{color:var(--ice)}
+.co{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;align-items:start}
+.co .panel{background:rgba(13,23,40,.72);border:1px solid var(--line);border-radius:4px;padding:14px;min-width:0}
+#cq{width:100%;margin:6px 0 2px;padding:8px 10px;background:var(--bg);color:var(--fg);border:1px solid var(--line2);border-radius:3px;font:inherit}
+.colist{display:grid;gap:2px;margin-top:10px;max-height:70vh;overflow:auto}
+.cogrp{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding:10px 8px 2px}
+.coh{font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:.04em;text-transform:uppercase;margin:2px 0 6px}
+.cosec{margin-top:16px}
+@media (max-width:1100px){.co{grid-template-columns:1fr}.colist{max-height:44vh}}
+.gstage{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:radial-gradient(900px 500px at 55% 35%,rgba(111,211,255,.06),transparent 70%)}
+#gsvg{display:block;width:100%;min-width:1000px;height:auto}
+.glab{font-family:var(--body);font-size:15px;fill:var(--fg)} .glab.on{font-weight:600;fill:#fff}
+.gband{font-family:var(--display);font-size:15px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;fill:var(--dim)}
+g[data-n]:focus-visible circle{stroke:#fff;stroke-width:3}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+table.mx{min-width:760px} table.mx td{height:64px;width:17%} table.mx td b{display:inline-block;font-family:var(--mono);font-weight:500;font-size:12.5px;margin:2px 4px 0 0;padding:0 5px;border:1px solid var(--line2);border-radius:3px;background:var(--bg)}
+table.mx tbody th{white-space:nowrap;vertical-align:middle}
+.pill.lv-high{color:var(--risk)} .pill.lv-elevated{color:var(--t4)} .pill.lv-moderate{color:var(--ice)} .pill.lv-low{color:var(--ok)}
+.rule{padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.rule p{margin:2px 0 0;color:var(--mute)}
+
+@media (max-width:1100px){
+  .hw{grid-template-columns:1fr}
+  html,body{height:auto}
+  .app{height:auto;display:block}
+  #v-globe{grid-template-columns:1fr;overflow:visible}
+  .stage{height:62vh;min-height:340px;order:-1}
+  .rail,.read{overflow:visible}
+  .view{overflow:visible}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand"><h1>Anthropic Compute Supply Chain</h1><span id="asof"></span></div>
+    <nav aria-label="Sections" id="nav"></nav>
+  </header>
+  <section class="kpis" id="kpis" aria-label="Headline figures"></section>
+
+  <main class="view" id="v-globe">
+    <aside class="rail">
+      <label class="lbl" for="tsel">What do you want to follow?</label>
+      <select id="tsel"></select>
+      <div class="pbtns"><button class="pbtn" data-terms="1">Key terms explained</button></div>
+      <div id="trace"></div>
+      <div id="allmode">
+        <h2 class="lbl" style="margin-top:12px">Layers to show</h2>
+        <div id="tiers"></div>
+        <hr>
+        <h2 class="lbl">Countries by criticality</h2>
+        <div class="clist" id="clist"></div>
+      </div>
+    </aside>
+    <div class="stage">
+      <div id="globe" aria-label="Interactive globe of supply-chain countries"></div>
+      <svg id="fmap" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flat map of supply-chain countries" style="display:none"></svg>
+      <div class="hud t"><span id="hudmsg"></span><span class="vt"><button data-v="globe" aria-pressed="true">Globe</button><button data-v="map" aria-pressed="false">Flat map</button></span></div>
+      <div class="hud" style="top:38px"><span id="hudsel">NO TARGET</span></div>
+      <div class="hud b"><div class="legend" id="legend"></div><span id="hudcount"></span></div>
+    </div>
+    <aside class="read" id="read" aria-live="polite"></aside>
+  </main>
+  <main class="view" id="v-doc" hidden><div class="doc" id="doc"></div></main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
+<script>
+(async function(){
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const SAY='https://graph.sayari.com/resource/entity/';
+const GRADE={S:'Sayari record',D:'Disclosed by the company or a government',R:'Press reporting',E:'Analyst estimate',A:'Allegation or open case'};
+let D,world;
+try{
+  [D,world]=await Promise.all([fetch('data.json').then(r=>r.json()),fetch('countries-110m.json').then(r=>r.json())]);
+}catch(e){ $('#read').innerHTML='<p class="note">The data files did not load. Reload the page to try again.</p>'; return; }
+
+const srcIdx=Object.fromEntries(D.sources.map((s,i)=>[s.id,{...s,n:i+1}]));
+const tierOf=Object.fromEntries(D.tiers.map(t=>[t.id,t]));
+const byIso=Object.fromEntries(D.countries.map(c=>[c.iso,c]));
+const byId=Object.fromEntries(D.countries.filter(c=>c.id).map(c=>[c.id,c]));
+const active=new Set(D.tiers.map(t=>t.id));
+let sel=null, tsel=(D.traces&&D.traces[0])?D.traces[0].id:'all', vmode='globe';
+
+function meta(o){ // grade badge, source refs, Sayari link
+  let h='';
+  if(o.g) h+=`<span class="g ${o.g}" title="${esc(GRADE[o.g])}">${o.g}</span>`;
+  (o.s||[]).forEach(id=>{const s=srcIdx[id]; if(s) h+=`<a class="src" href="${esc(s.url)}" target="_blank" rel="noopener" title="${esc(s.publisher+' — '+s.title+(s.date?' ('+s.date+')':''))}">[${s.n}]</a>`;});
+  if(o.y) h+=`<a class="src" href="${SAY+esc(o.y)}" target="_blank" rel="noopener" title="Open this entity in Sayari Graph">Sayari&nbsp;↗</a>`;
+  return h?`<span class="meta">${h}</span>`:'';
+}
+const tierChip=id=>{const t=tierOf[id];return t?`<span class="chip" style="--c:${t.color}">${esc(t.short)}</span>`:''};
+
+/* header */
+$('#asof').textContent='AS OF '+D.asOf;
+$('#kpis').innerHTML=D.kpis.map(k=>`<div class="kpi"><b class="num">${esc(k.v)}</b><small>${esc(k.label)}${meta(k)}</small></div>`).join('');
+const ROUTES=[['globe','Globe'],...D.pages.map(p=>[p.id,p.nav])];
+$('#nav').innerHTML=ROUTES.map(([id,n],i)=>`<a href="#${id}" data-r="${id}"><span class="num" style="opacity:.6;font-size:10.5px">${String(i+1).padStart(2,'0')}</span> ${esc(n)}</a>`).join('');
+const PRODUCTS=D.products||[], REGS=D.regs||[];
+const prodById=Object.fromEntries(PRODUCTS.map(p=>[p.id,p]));
+const STATUS={'in force':'on','proposed':'prop','rescinded':'off','suspended':'sus','amended':'amd','expired':'off','struck down':'off','pending':'prop','partly in force':'amd'};
+const pill=s=>`<span class="pill ${STATUS[s]||''}">${esc(s)}</span>`;
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+
+/* rail */
+function stageList(t,withMeta){
+  return t.stages.map((st,i)=>`<div class="stg" style="--tc:${t.color}"><span class="n">${i+1}</span><div><b>${esc(st.title)}</b>${st.stops.map(x=>`<button class="stop" data-c="${x.iso}" aria-current="${sel===x.iso}" style="--tc:${t.color}"><strong>${esc(cName(x.iso))}</strong>${x.share?` <em>${esc(x.share)}</em>`:''}${withMeta?meta(x):''}<br>${esc(x.text)}</button>`).join('')}</div></div>`).join('');
+}
+function drawRail(){
+  const t=TR(), groups=[...new Set(TRACES.map(x=>x.group))];
+  $('#tsel').innerHTML=groups.map(g=>`<optgroup label="${esc(g)}">${TRACES.filter(x=>x.group===g).map(x=>`<option value="${x.id}"${x.id===tsel?' selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>`).join('')+`<optgroup label="Everything"><option value="all"${tsel==='all'?' selected':''}>All layers at once</option></optgroup>`;
+  $('#allmode').hidden=!!t;
+  $('#trace').innerHTML=t?`<p class="role" style="font-size:13px;margin:10px 0 4px">${esc(t.what)}</p>${stageList(t,false)}`:'';
+  $('#hudmsg').textContent=t?`SHOWING: ${t.name.toUpperCase()} · FOLLOW THE NUMBERS · CLICK A STOP`:'SHOWING: ALL LAYERS · CLICK A COUNTRY';
+  $('#legend').innerHTML=t?`<span><i style="background:${t.color}"></i>${esc(t.name)}</span>`:D.tiers.map(x=>`<span><i style="background:${x.color}"></i>${esc(x.short)}</span>`).join('');
+  $('#tiers').innerHTML=D.tiers.map(t=>`<div class="tier${active.has(t.id)?'':' off'}" style="--c:${t.color}"><input type="checkbox" id="tk-${t.id}" data-t="${t.id}"${active.has(t.id)?' checked':''} aria-label="Show ${esc(t.name)}"><button data-ti="${t.id}" title="Open an explanation of this layer"><b><span class="sw"></span>${esc(t.name)}</b><small>${esc(t.desc)} · <u>explain</u></small></button></div>`).join('')+`<p class="role" style="font-size:12px;margin:8px 4px 0">Fill colour is a country's main role. A red ring marks a stop on a diversion route.</p>`;
+  const vis=visible();
+  $('#clist').innerHTML=vis.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(c=>`<button class="crow" data-c="${c.iso}" aria-current="${sel===c.iso}"><span class="iso">${c.iso}</span><span>${esc(c.name)}</span><span class="pips" title="Criticality ${c.weight} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=c.weight?'on':''}"></i>`).join('')}</span></button>`).join('');
+  $('#hudcount').textContent=vis.length+' COUNTRIES · '+flows().length+' FLOWS';
+}
+const TRACES=D.traces||[];
+const TR=()=>TRACES.find(t=>t.id===tsel);
+const stopNos=iso=>{const t=TR(); if(!t) return []; return t.stages.map((st,i)=>st.stops.some(x=>x.iso===iso)?i+1:0).filter(Boolean)};
+const visible=()=>TR()?D.countries.filter(c=>stopNos(c.iso).length):D.countries.filter(c=>c.tiers.some(t=>active.has(t)));
+const flows=()=>{const t=TR(); return t?t.links.filter(l=>byIso[l[0]]&&byIso[l[1]]).map(l=>({from:l[0],to:l[1],label:l[2]||t.name,color:t.color,kind:t.kind==='route'?'diversion':'',w:.75,tier:'t1'})):D.flows.filter(f=>active.has(f.tier)&&byIso[f.from]&&byIso[f.to])};
+const topTier=c=>c.tiers.find(t=>active.has(t))||c.tiers[0];
+const mainTier=c=>(c.main&&active.has(c.main))?c.main:topTier(c);
+const colorOf=c=>TR()?TR().color:tierOf[mainTier(c)].color;
+const CONCEPTS=D.concepts||[];
+const termList=ids=>(ids?CONCEPTS.filter(k=>ids.includes(k.id)):CONCEPTS).map(k=>`<div class="rule"><b>${esc(k.term)}</b><p style="color:var(--fg)">${esc(k.def)}</p></div>`).join('');
+const labelOf=c=>{const n=stopNos(c.iso); return n.length?n.join('·')+'  '+c.iso:c.iso};
+
+/* readout */
+let rv=null, rsel=null, hv=null, hsel=null, fsel='all', rmode=null;
+function drawRead(){
+  if(rv){rv.dispose();rv=null}
+  const c=byIso[sel];
+  if(!c&&rmode==='terms'){ $('#read').innerHTML=`<p style="margin:0 0 6px"><button class="pbtn" data-back="1">← Back</button></p><h2 class="lbl">Concepts</h2><h3>Key terms</h3><p class="role">The vocabulary used across this site, in plain words.</p>${termList()}`; $('#read').scrollTop=0; return; }
+  if(!c&&rmode&&rmode.startsWith('tier:')){ const t=tierOf[rmode.slice(5)], cs=D.countries.filter(x=>x.tiers.includes(t.id)).sort((a,b)=>b.weight-a.weight);
+    $('#read').innerHTML=`<p style="margin:0 0 6px"><button class="pbtn" data-back="1">← Back</button></p><h2 class="lbl">Layer explained</h2><h3 style="color:${t.color}">${esc(t.name)}</h3><p class="role" style="color:var(--fg)">${esc(t.explain||t.desc)}</p>${t.why?`<p class="note"><b>Why it matters.</b> ${esc(t.why)}</p>`:''}
+    ${(t.facts||[]).map(s=>`<div class="stat"><div class="row"><span>${esc(s.k)}${meta(s)}</span><b>${esc(s.v)}</b></div>${s.pct!=null?`<div class="bar"><i style="width:${s.pct}%;background:${t.color}"></i></div>`:''}</div>`).join('')}
+    <hr><h2 class="lbl">Where it happens (${cs.length} countries)</h2>${cs.map(x=>`<button class="stop" data-c="${x.iso}" style="--tc:${t.color}"><strong>${esc(x.name)}</strong><br>${esc(x.entities.filter(e=>e.tier===t.id).map(e=>e.n).join(' · ')||x.role)}</button>`).join('')}
+    ${(t.terms||[]).length?`<hr><h2 class="lbl">Terms used in this layer</h2>${termList(t.terms)}`:''}
+    <p style="margin-top:10px"><a href="#companies" data-ctf="${t.id}">Companies in this layer →</a></p>`; $('#read').scrollTop=0; $('#hudsel').textContent='LAYER: '+t.short; return; }
+  const tr=TR();
+  if(!c&&tr){ $('#read').innerHTML=`<h2 class="lbl">${esc(tr.group)}</h2><h3>${esc(tr.name)}</h3><p class="role">${esc(tr.what)}</p>${stageList(tr,true)}${tr.note?`<p class="note">${esc(tr.note)}</p>`:''}${(tr.rules||[]).length?`<hr><h2 class="lbl">Rules on this path</h2>${tr.rules.map(id=>REGS.find(r=>r.id===id)).filter(Boolean).map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}${meta(r)}<p>${esc(r.what)}</p></div>`).join('')}`:''}<div class="keys" style="margin-top:14px">${Object.entries(GRADE).map(([k,v])=>`<span><span class="g ${k}">${k}</span> ${esc(v)}</span>`).join('')}</div>`; $('#hudsel').textContent='NO STOP SELECTED'; return; }
+  if(!c){ $('#read').innerHTML=`<h2 class="lbl">Readout</h2><h3>${esc(D.intro.title)}</h3>${D.intro.html}<div class="keys" style="margin-top:14px">${Object.entries(GRADE).map(([k,v])=>`<span><span class="g ${k}">${k}</span> ${esc(v)}</span>`).join('')}</div>`; $('#hudsel').textContent='NO TARGET'; return; }
+  $('#hudsel').textContent='TARGET '+c.iso+' · '+c.lat.toFixed(1)+'°, '+c.lng.toFixed(1)+'°';
+  const ents=c.entities.filter(e=>active.has(e.tier));
+  const prods=PRODUCTS.filter(p=>p.countries.includes(c.iso));
+  const cur=prods.find(p=>p.id===rsel)||prods[0];
+  const rules=REGS.filter(r=>(r.iso||[]).includes(c.iso));
+  const here=tr?tr.stages.map((st,i)=>({st,i,x:st.stops.find(x=>x.iso===c.iso)})).filter(o=>o.x):[];
+  $('#read').innerHTML=`<p style="margin:0 0 6px"><button class="pbtn" data-back="1">← ${tr?esc(tr.name):'Overview'}</button></p><h2 class="lbl">Country readout · ${c.iso}</h2><h3>${esc(c.name)}</h3>
+  ${here.map(o=>`<div class="stg" style="--tc:${tr.color}"><span class="n">${o.i+1}</span><div><b>${esc(o.st.title)}</b><p style="margin:2px 0 0;color:var(--fg)">${esc(o.x.text)}${o.x.share?` <em style="font-style:normal;font-family:var(--mono);color:${tr.color}">${esc(o.x.share)}</em>`:''}${meta(o.x)}</p></div></div>`).join('')}
+  <p class="role">${esc(c.role)}</p>
+  <div class="chips">${c.tiers.map(tierChip).join('')}</div>
+  ${(c.stats||[]).map(s=>`<div class="stat"><div class="row"><span>${esc(s.k)}${meta(s)}</span><b>${esc(s.v)}</b></div>${s.pct!=null?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,s.pct))}%"></i></div>`:''}</div>`).join('')}
+  <hr><h2 class="lbl">Companies and what they provide (${ents.length})</h2>
+  ${CO().some(x=>x.countries.includes(c.iso))?`<p style="margin:0 0 4px"><a href="#companies" data-cqf="${esc(c.name)}">Full investigation of each company here →</a></p>`:''}
+  ${ents.map(e=>`<div class="ent"><b>${esc(e.n)}</b> ${tierChip(e.tier)}${meta(e)}<p>${esc(e.role)}</p></div>`).join('')||'<p class="note">No entities in the tiers currently switched on.</p>'}
+  ${c.note?`<p class="note">${esc(c.note)}</p>`:''}
+  ${prods.length?`<hr><h2 class="lbl">What ships from here, in 3D</h2><div class="pbtns">${prods.map(p=>`<button class="pbtn" data-p="${p.id}" aria-pressed="${p.id===cur.id}">${esc(p.name)}</button>`).join('')}</div><div class="viewer" id="rv"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div><div class="pkeys" id="rvk"></div><p class="role" style="font-size:13px">${esc(cur.what)} <a href="#hardware">All hardware →</a></p>`:''}
+  ${rules.length?`<hr><h2 class="lbl">Rules that bite here (${rules.length})</h2>${rules.map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}${meta(r)}<p>${esc(r.what)}</p></div>`).join('')}<p style="margin-top:8px"><a href="#regulations">Full regulations register →</a></p>`:''}`;
+  $('#read').scrollTop=0;
+  if(prods.length) rv=mountViewer($('#rv'),$('#rvk'),cur.model);
+}
+
+/* globe */
+let globe=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function initGlobe(){
+  const el=$('#globe');
+  try{
+    const feats=topojson.feature(world,world.objects.countries).features;
+    globe=Globe()(el).backgroundColor('rgba(0,0,0,0)').showAtmosphere(true).atmosphereColor(css('--ice')).atmosphereAltitude(.16)
+      .polygonsData(feats).polygonSideColor(()=> 'rgba(0,0,0,0)').polygonStrokeColor(()=>css('--line2'))
+      .polygonLabel(f=>{const c=byId[f.id];return c?`<b>${esc(c.name)}</b>`:''})
+      .onPolygonClick(f=>{const c=byId[f.id]; if(c&&visible().includes(c)) select(c.iso)})
+      .pointLat('lat').pointLng('lng').pointAltitude(.012).pointRadius(c=>.28+c.weight*.09).pointColor(c=>c.iso===sel?'#ffffff':colorOf(c))
+      .pointLabel(c=>`<b>${esc(c.name)}</b>`).onPointClick(c=>select(c.iso))
+      .labelLat('lat').labelLng('lng').labelText('iso').labelSize(1.5).labelDotRadius(0).labelAltitude(.02).labelColor(()=>css('--fg')).labelResolution(2)
+      .arcStartLat(f=>byIso[f.from].lat).arcStartLng(f=>byIso[f.from].lng).arcEndLat(f=>byIso[f.to].lat).arcEndLng(f=>byIso[f.to].lng)
+      .arcColor(f=>tierOf[f.tier].color).arcStroke(f=>f.w||.45).arcAltitudeAutoScale(.38)
+      .arcDashLength(.5).arcDashGap(.25).arcDashAnimateTime(reduce?0:f=>f.kind==='diversion'?1800:3200)
+      .arcLabel(f=>`<b>${esc(byIso[f.from].name)} → ${esc(byIso[f.to].name)}</b><br>${esc(f.label)}`)
+      .ringLat('lat').ringLng('lng').ringColor(()=>t=>`rgba(255,107,98,${1-t})`).ringMaxRadius(4).ringPropagationSpeed(reduce?0:1.4).ringRepeatPeriod(1400);
+    globe.globeMaterial().color.set(css('--panel'));
+    const k=globe.controls(); k.autoRotate=!reduce; k.autoRotateSpeed=.35; k.minDistance=160; k.maxDistance=520;
+    el.addEventListener('pointerdown',()=>{k.autoRotate=false},{once:true});
+    globe.pointOfView({lat:24,lng:150,altitude:2.1},0);
+    new ResizeObserver(()=>globe.width(el.clientWidth).height(el.clientHeight)).observe(el);
+  }catch(e){
+    globe=null; el.innerHTML='<div class="fallback"><p>The 3D globe needs WebGL, which this browser has switched off. Every country is still in the list on the left.</p></div>';
+  }
+}
+let mapPaths=null;
+const proj=(lng,lat)=>[(lng+180)/360*1000,(84-lat)/142*500];
+function drawMap(){
+  const svg=$('#fmap');
+  if(!mapPaths) mapPaths=topojson.feature(world,world.objects.countries).features.filter(f=>f.id!=='010').map(f=>{ const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+    return {id:f.id,d:polys.map(p=>p.map(r=>'M'+r.map(pt=>{const q=proj(pt[0],pt[1]);return q[0].toFixed(1)+','+q[1].toFixed(1)}).join('L')+'Z').join('')).join('')}; });
+  const vis=visible(), ids=new Set(vis.map(c=>c.id));
+  let h=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#dbe7f5"/></marker></defs>`;
+  h+=mapPaths.map(p=>{const c=byId[p.id], on=c&&ids.has(p.id); return `<path d="${p.d}" ${on?`data-c="${c.iso}" style="cursor:pointer"`:''} fill="${on?(c.iso===sel?'rgba(255,255,255,.6)':hexA(colorOf(c),.45)):'rgba(22,38,62,.75)'}" stroke="#2a4a72" stroke-width=".4">${c?`<title>${esc(c.name)}</title>`:''}</path>`}).join('');
+  h+=flows().map(f=>{const a=proj(byIso[f.from].lng,byIso[f.from].lat), b=proj(byIso[f.to].lng,byIso[f.to].lat), d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    return `<path d="M${a[0]},${a[1]} Q${(a[0]+b[0])/2},${(a[1]+b[1])/2-Math.min(110,d*.28)} ${b[0]},${b[1]}" fill="none" stroke="${f.color||tierOf[f.tier].color}" stroke-width="1.4" stroke-dasharray="${f.kind==='diversion'?'5 3':''}" opacity=".85" marker-end="url(#ah)"><title>${esc(byIso[f.from].name+' → '+byIso[f.to].name+': '+f.label)}</title></path>`}).join('');
+  h+=vis.map(c=>{const p=proj(c.lng,c.lat), col=c.iso===sel?'#ffffff':colorOf(c), n=stopNos(c.iso);
+    const ring=c.ring&&(TR()?TR().kind==='route':active.has('risk'));
+    return `<g data-c="${c.iso}" style="cursor:pointer">${ring?`<circle cx="${p[0]}" cy="${p[1]}" r="12" fill="none" stroke="#ff6b62" stroke-width="1.2" stroke-dasharray="3 2"/>`:''}<circle cx="${p[0]}" cy="${p[1]}" r="${n.length?7:3+c.weight*.6}" fill="${n.length?'#060a13':col}" stroke="${col}" stroke-width="1.6"/>${n.length?`<text x="${p[0]}" y="${p[1]+3.2}" text-anchor="middle" style="font-size:8.5px;font-weight:600;fill:${col}">${n.join('·')}</text>`:''}<text x="${p[0]+9}" y="${p[1]+3}">${c.iso}</text><title>${esc(c.name)}</title></g>`}).join('');
+  svg.innerHTML=h;
+}
+function paint(){
+  $('#fmap').style.display=vmode==='map'?'block':'none'; $('#globe').style.visibility=vmode==='map'?'hidden':'visible';
+  document.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vmode));
+  if(vmode==='map'){ drawMap(); return; }
+  if(!globe) return;
+  globe.labelText(labelOf).arcColor(f=>f.color||tierOf[f.tier].color);
+  const vis=visible(), ids=new Set(vis.map(c=>c.id));
+  globe.polygonCapColor(f=>{const c=byId[f.id]; if(!c||!ids.has(f.id)) return 'rgba(22,38,62,.55)'; return c.iso===sel?'rgba(255,255,255,.55)':hexA(colorOf(c),.42)})
+    .polygonAltitude(f=>byId[f.id]&&byId[f.id].iso===sel?.03:.006)
+    .pointsData(vis).labelsData(vis).arcsData(flows()).ringsData(TR()?(TR().kind==='route'?vis.filter(c=>c.ring):[]):vis.filter(c=>c.ring&&active.has('risk')));
+}
+function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+function select(iso){
+  sel=iso; rmode=null; drawRail(); drawRead(); paint();
+  const c=byIso[iso]; if(globe&&c){globe.controls().autoRotate=false; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:1.7},900)}
+}
+$('#legend').innerHTML=D.tiers.map(t=>`<span><i style="background:${t.color}"></i>${esc(t.short)}</span>`).join('');
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-t]'); if(t){const id=t.dataset.t; active.has(id)?active.delete(id):active.add(id); if(!active.size) active.add(id); drawRail(); drawRead(); paint(); return;}
+  const vb=e.target.closest('[data-v]'); if(vb){ vmode=vb.dataset.v; paint(); if(vmode==='globe'&&globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); } return; }
+  const bk=e.target.closest('[data-back]'); if(bk){ sel=null; rmode=null; drawRail(); drawRead(); paint(); return; }
+  const ti=e.target.closest('[data-ti]'); if(ti){ sel=null; rmode='tier:'+ti.dataset.ti; drawRail(); drawRead(); paint(); return; }
+  const tm=e.target.closest('[data-terms]'); if(tm){ sel=null; rmode='terms'; drawRail(); drawRead(); paint(); return; }
+  const tf=e.target.closest('[data-ctf]'); if(tf){ ctier=tf.dataset.ctf; cq=''; cgrp='country'; csel=null; return; }
+  const co=e.target.closest('[data-co]'); if(co){ csel=co.dataset.co; if(location.hash!=='#companies') location.hash='#companies'; else drawCo(); return; }
+  const cg=e.target.closest('[data-cg]'); if(cg){ cgrp=cg.dataset.cg; route(); return; }
+  const ct=e.target.closest('[data-ct]'); if(ct){ ctier=ct.dataset.ct; route(); return; }
+  const hx=e.target.closest('[data-hpx]'); if(hx){ hsel=hx.dataset.hpx; return; }
+  const cf=e.target.closest('[data-cqf]'); if(cf){ cq=cf.dataset.cqf; ctier='all'; cgrp='country'; csel=null; return; }
+  const c=e.target.closest('[data-c]'); if(c){ select(c.dataset.c); return; }
+  const p=e.target.closest('[data-p]'); if(p){ rsel=p.dataset.p; drawRead(); return; }
+  const h=e.target.closest('[data-hp]'); if(h){ hsel=h.dataset.hp; route(); return; }
+  const f=e.target.closest('[data-f]'); if(f){ fsel=f.dataset.f; route(); return; }
+  const gn=e.target.closest('[data-n]'); if(gn){ gsel=gsel===gn.dataset.n&&gn.tagName!=='BUTTON'?null:gn.dataset.n; drawGraph(); return; }
+  if(e.target.closest('#gsvg')&&gsel){ gsel=null; drawGraph(); }
+});
+document.addEventListener('input',e=>{ if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } });
+document.addEventListener('change',e=>{ if(e.target.id==='tsel'){ tsel=e.target.value; sel=null; rsel=null; rmode=null; drawRail(); drawRead(); paint();
+  const t=TR(); if(t&&globe&&vmode==='globe'){ const c=byIso[t.focus||t.stages[t.stages.length>2?Math.floor(t.stages.length/2):0].stops[0].iso]; if(c){ globe.controls().autoRotate=false; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:2.3},900); } } } });
+document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('g[data-n]')){ e.preventDefault(); gsel=e.target.dataset.n; drawGraph(); } });
+
+/* schematic 3D models, built from primitives */
+const C3={sub:0x2f9e6e,die:0x1b2433,hbm:0x4f7cff,hbm2:0x7ea0ff,cu:0xd9944a,si:0x9fb4c9,steel:0x6b7c93,ice:0x6fd3ff,amber:0xf2c35b,risk:0xff6b62,dark:0x101826,white:0xe8eef6,violet:0x8a5be8};
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,metalness:o.m??.3,roughness:o.r??.5,transparent:o.a!=null,opacity:o.a??1,emissive:o.e||0,flatShading:!!o.f,side:o.ds?THREE.DoubleSide:THREE.FrontSide});
+const bx=(w,h,d,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);return m};
+const cy=(rt,rb,h,mat,x=0,y=0,z=0,seg=48)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y,z);return m};
+const sp=(r,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),mat);m.position.set(x,y,z);return m};
+function waferOn(g,r,y,ox=0){ g.add(cy(r,r,.04,M(C3.si,{m:.9,r:.25}),ox,y,0)); const dm=[M(0x5b6ee8,{m:.8,r:.3}),M(0x3aa6b9,{m:.8,r:.3}),M(C3.violet,{m:.8,r:.3})]; let i=0; const s=r*.15;
+  for(let x=-r;x<=r;x+=s)for(let z=-r;z<=r;z+=s) if(Math.hypot(x,z)<r*.93) g.add(bx(s*.86,.012,s*.86,dm[i++%3],x+ox,y+.03,z)); }
+const MODELS={
+  wafer(g){ waferOn(g,2,0); return [[C3.si,'300 mm silicon wafer'],[0x5b6ee8,'Chips (dies) printed on it, cut apart after fabrication']]; },
+  package(g){
+    g.add(bx(4,.16,4,M(C3.sub,{r:.7}),0,0,0));
+    const ball=M(C3.si,{m:.9,r:.3}); for(let x=-1.75;x<=1.75;x+=.35)for(let z=-1.75;z<=1.75;z+=.35) g.add(sp(.07,ball,x,-.13,z));
+    g.add(bx(3,.07,2.9,M(C3.steel,{m:.7,r:.35}),0,.12,0));
+    g.add(bx(1.5,.1,1.5,M(C3.die,{m:.9,r:.15}),0,.21,0));
+    const h1=M(C3.hbm,{m:.5,r:.35}),h2=M(C3.hbm2,{m:.5,r:.35});
+    [-1,1].forEach(s=>[-1.05,-.35,.35,1.05].forEach(x=>{for(let k=0;k<4;k++) g.add(bx(.56,.045,.5,k%2?h2:h1,x,.18+k*.05,s*1.12))}));
+    const st=M(C3.dark,{m:.6,r:.5}); [[0,1.85,3.9,.2],[0,-1.85,3.9,.2]].forEach(([x,z,w,d])=>g.add(bx(w,.14,d,st,x,.15,z))); [[1.85,0],[-1.85,0]].forEach(([x,z])=>g.add(bx(.2,.14,3.5,st,x,.15,z)));
+    return [[C3.die,'Logic die: the accelerator itself, made by TSMC'],[C3.hbm,'HBM memory stacks, eight around the die'],[C3.steel,'Silicon interposer joining them (CoWoS)'],[C3.sub,'Organic substrate with ABF film'],[C3.si,'Solder balls to the board']];
+  },
+  hbm(g){
+    g.add(bx(2.2,.1,1.6,M(C3.die,{m:.9,r:.2}),0,0,0));
+    const a=M(C3.hbm,{m:.5,r:.35}),b=M(C3.hbm2,{m:.5,r:.35}); for(let k=0;k<12;k++) g.add(bx(2.05,.085,1.48,k%2?b:a,0,.12+k*.105,0));
+    const cu=M(C3.cu,{m:.9,r:.3}); for(let x=-.8;x<=.8;x+=.4)for(let z=-.5;z<=.5;z+=.5) g.add(cy(.035,.035,1.5,cu,x,.7,z,10));
+    return [[C3.hbm,'Twelve stacked DRAM layers'],[C3.cu,'Through-silicon vias carrying data between layers'],[C3.die,'Base control die']];
+  },
+  substrate(g){
+    g.add(bx(4,.14,4,M(0x1f6f52,{r:.8}),0,0,0)); g.add(bx(4,.04,4,M(C3.sub,{r:.6}),0,.09,0)); g.add(bx(4,.04,4,M(C3.sub,{r:.6}),0,-.09,0));
+    const cu=M(C3.cu,{m:.9,r:.3}); for(let x=-1.5;x<=1.5;x+=.25)for(let z=-1.5;z<=1.5;z+=.25) g.add(bx(.12,.02,.12,cu,x,.12,z));
+    for(let i=0;i<10;i++) g.add(bx(.03,.02,1.6+i*.05,cu,-1.9+i*.03,.12,0));
+    const ball=M(C3.si,{m:.9,r:.3}); for(let x=-1.75;x<=1.75;x+=.5)for(let z=-1.75;z<=1.75;z+=.5) g.add(sp(.09,ball,x,-.17,z));
+    return [[C3.sub,'ABF build-up film layers'],[0x1f6f52,'Glass-cloth core'],[C3.cu,'Copper pads and traces']];
+  },
+  rack(g){
+    const fr=M(C3.dark,{m:.7,r:.4}); [[-.85,-1.05],[.85,-1.05],[-.85,1.05],[.85,1.05]].forEach(([x,z])=>g.add(bx(.08,5,.08,fr,x,0,z)));
+    g.add(bx(1.8,.08,2.2,fr,0,2.5,0)); g.add(bx(1.8,.08,2.2,fr,0,-2.5,0));
+    const tray=M(0x18263c,{m:.6,r:.45}), led=M(C3.ice,{e:0x2a8fc0}), pw=M(C3.amber,{e:0x7a5a10});
+    for(let k=0;k<11;k++){ const y=-2.2+k*.44, power=k===5; g.add(bx(1.6,.34,2,power?M(0x2a2412,{m:.5}):tray,0,y,0)); g.add(bx(1.3,.03,.02,power?pw:led,0,y+.08,1.01)); }
+    g.add(cy(.06,.06,4.8,M(C3.hbm,{m:.6}),-.7,0,-1.15,12)); g.add(cy(.06,.06,4.8,M(C3.risk,{m:.6}),-.5,0,-1.15,12));
+    return [[0x18263c,'Compute trays, each holding accelerators'],[C3.amber,'Power shelf'],[C3.hbm,'Liquid cooling supply'],[C3.risk,'Liquid cooling return']];
+  },
+  euv(g){
+    g.add(bx(5,1.8,2.2,M(C3.steel,{a:.18,m:.4}),0,0,0));
+    g.add(sp(.5,M(C3.amber,{e:0x8a6a10,a:.85}),-1.9,-.3,0));
+    const mir=M(C3.white,{m:1,r:.05,ds:1}); const pts=[[-1.9,-.3,0],[-1.1,.5,0],[-.2,-.4,0],[.5,.6,0],[1.2,-.1,0],[1.9,.5,0],[1.9,-.75,0]];
+    pts.slice(1,6).forEach((p,i)=>{const m=cy(.32,.32,.04,mir,p[0],p[1],p[2]); m.rotation.z=(i%2?-1:1)*.9; g.add(m)});
+    g.add(bx(.9,.08,.9,M(C3.dark,{m:.8}),.5,.8,0));
+    waferOn(g,.45,-.8,1.9); g.add(bx(1.3,.1,1.3,M(C3.dark,{m:.8}),1.9,-.88,0));
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(...p))),new THREE.LineBasicMaterial({color:C3.violet})));
+    return [[C3.amber,'Tin-plasma source making 13.5 nm light'],[C3.white,'Mirror chain that focuses it'],[C3.dark,'Mask stage (top) and wafer stage'],[C3.violet,'Light path'],[C3.si,'Wafer being printed']];
+  },
+  datacenter(g){
+    g.add(bx(7,.06,4.6,M(0x0e1a2c,{r:.9}),0,0,0)); g.add(bx(4.6,1,2.8,M(C3.steel,{a:.16}),-.6,.53,0));
+    const r=M(0x18263c,{m:.6}), led=M(C3.ice,{e:0x2a8fc0}); for(let row=0;row<4;row++)for(let i=0;i<12;i++){ const x=-2.6+i*.36,z=-1+row*.66; g.add(bx(.26,.7,.36,r,x,.38,z)); g.add(bx(.2,.02,.01,led,x,.6,z+.185)); }
+    const ch=M(C3.hbm,{m:.5}); for(let i=0;i<5;i++) g.add(cy(.22,.22,.5,ch,-2.2+i*.8,.28,1.9,20));
+    const sub=M(C3.amber,{m:.4}); for(let i=0;i<3;i++){ g.add(bx(.5,.5,.5,sub,2.6,.28,-1.2+i*1.1)); g.add(cy(.03,.03,1.2,sub,3.1,.6,-1.2+i*1.1,8)); }
+    return [[0x18263c,'Rows of server racks'],[C3.hbm,'Cooling plant'],[C3.amber,'Substation and grid connection'],[C3.steel,'Data hall']];
+  },
+  mineral(g){
+    const ing=M(C3.si,{m:1,r:.22}); const mk=(x,y,z)=>{const m=cy(.28,.4,.3,ing,x,y,z,4); m.rotation.y=Math.PI/4; m.scale.z=2.1; g.add(m)};
+    [-.95,0,.95].forEach(x=>mk(x,0,0)); [-.48,.48].forEach(x=>mk(x,.32,0)); mk(0,.64,0);
+    const cr=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,0),M(0x7d8aa0,{m:.9,r:.2,f:1})); cr.position.set(2,.25,.3); cr.scale.y=1.4; g.add(cr);
+    const c2=new THREE.Mesh(new THREE.IcosahedronGeometry(.3,0),M(0x7d8aa0,{m:.9,r:.2,f:1})); c2.position.set(2.5,.05,-.3); g.add(c2);
+    return [[C3.si,'Refined gallium ingots'],[0x7d8aa0,'Germanium crystal']];
+  },
+  quartz(g){
+    const pts=[]; for(let i=0;i<=14;i++){const t=i/14; pts.push(new THREE.Vector2(.25+1.25*Math.sin(t*Math.PI/2),-1.2+1.9*t*t))}
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(pts,48),M(C3.white,{a:.35,r:.1,ds:1})));
+    g.add(cy(1.25,1.2,.5,M(0xff8a3c,{e:0x8a3a08,a:.8}),0,-.7,0));
+    g.add(cy(.55,.55,2.2,M(0x3a4352,{m:1,r:.15}),0,1.2,0)); const tip=cy(.55,.05,.5,M(0x3a4352,{m:1,r:.15}),0,-.15,0); g.add(tip);
+    g.add(cy(.04,.04,1,M(C3.steel,{m:.8}),0,2.8,0,8));
+    return [[C3.white,'High-purity quartz crucible'],[0xff8a3c,'Molten silicon'],[0x3a4352,'Single-crystal silicon ingot, later sliced into wafers']];
+  },
+  resist(g){
+    g.add(cy(.6,.6,1.6,M(0xb5651d,{a:.75,r:.15}),-1,0,0)); g.add(cy(.25,.6,.3,M(0xb5651d,{a:.75,r:.15}),-1,.95,0)); g.add(cy(.27,.27,.25,M(C3.dark,{m:.5}),-1,1.2,0));
+    g.add(cy(.61,.61,.6,M(C3.white,{r:.9}),-1,-.1,0));
+    g.add(cy(1.2,1.2,.04,M(C3.si,{m:.9,r:.25}),1.1,-.78,0)); g.add(cy(1.15,1.15,.02,M(C3.amber,{a:.55,r:.2}),1.1,-.75,0));
+    return [[0xb5651d,'Photoresist, a light-sensitive liquid'],[C3.amber,'Thin resist film spun onto a wafer'],[C3.si,'Wafer']];
+  },
+  gas(g){
+    const st=M(C3.steel,{m:.9,r:.3}); g.add(cy(.55,.55,3,st,0,0,0)); g.add(sp(.55,st,0,1.5,0)); g.add(cy(.12,.12,.4,M(C3.cu,{m:.9}),0,2.15,0,12)); g.add(bx(.5,.1,.1,M(C3.cu,{m:.9}),0,2.3,0));
+    g.add(cy(.56,.56,.5,M(C3.risk,{e:0x7a1a14}),0,.4,0));
+    return [[C3.steel,'Neon gas cylinder'],[C3.risk,'Neon feeds the lasers in older lithography tools']];
+  },
+  layout(g){
+    const cols=[C3.hbm,C3.sub,C3.amber,C3.risk,C3.violet]; let s=7; const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+    cols.forEach((c,k)=>{ g.add(bx(3.6,.02,3.6,M(c,{a:.12}),0,k*.5,0)); const m=M(c,{m:.4,e:c,r:.4}); m.emissiveIntensity=.25;
+      for(let i=0;i<16;i++){const horiz=(k+i)%2; g.add(bx(horiz?.4+rnd()*2:.08,.04,horiz?.08:.4+rnd()*2,m,-1.5+rnd()*3,k*.5+.03,-1.5+rnd()*3))} });
+    return [[C3.hbm,'Chip design layers drawn in EDA software'],[C3.amber,'Each layer becomes a mask for lithography']];
+  },
+  server(g){
+    g.add(bx(4,.25,3,M(0x18263c,{m:.6,r:.45}),0,0,0));
+    const d=M(C3.die,{m:.9,r:.15}),h=M(C3.steel,{m:.8,r:.3}); for(let i=0;i<4;i++){ const x=-1.35+i*.9; g.add(bx(.7,.12,.7,h,x,.2,-.5)); g.add(bx(.4,.05,.4,d,x,.28,-.5)); }
+    const fan=M(C3.dark,{m:.4}); for(let i=0;i<5;i++) g.add(cy(.28,.28,.2,fan,-1.5+i*.75,.22,1.1,20));
+    g.add(cy(.05,.05,3.6,M(C3.hbm,{m:.6}),0,.35,-1,10).rotateZ(Math.PI/2)); g.add(cy(.05,.05,3.6,M(C3.risk,{m:.6}),0,.35,-.05,10).rotateZ(Math.PI/2));
+    return [[C3.steel,'Four accelerator modules under cold plates'],[C3.hbm,'Coolant lines'],[C3.dark,'Fans and power'],[0x18263c,'Tray chassis']];
+  }
+};
+function mountViewer(el,keyEl,id){
+  const none={dispose(){}};
+  if(!el||!window.THREE||!MODELS[id]) return none;
+  let renderer; try{ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); }catch(e){ el.insertAdjacentHTML('beforeend','<div class="fallback">3D view needs WebGL.</div>'); return none; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); el.appendChild(renderer.domElement);
+  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(32,1,.1,100); cam.position.set(0,0,9.5);
+  scene.add(new THREE.HemisphereLight(0xcfe6ff,0x0a1120,.95)); const dl=new THREE.DirectionalLight(0xffffff,1.15); dl.position.set(4,6,5); scene.add(dl);
+  const pl=new THREE.PointLight(0x6fd3ff,.7,30); pl.position.set(-5,2,4); scene.add(pl);
+  const g=new THREE.Group(), pivot=new THREE.Group(); const key=MODELS[id](g)||[];
+  const b=new THREE.Box3().setFromObject(g), size=b.getSize(new THREE.Vector3()), ctr=b.getCenter(new THREE.Vector3());
+  g.position.sub(ctr); pivot.add(g); pivot.scale.setScalar(3.3/Math.max(size.x,size.y,size.z)); pivot.rotation.set(.5,-.6,0); scene.add(pivot);
+  if(keyEl) keyEl.innerHTML=key.map(([c,t])=>`<span><i style="background:${hex(c)}"></i>${esc(t)}</span>`).join('');
+  const fit=()=>{const w=el.clientWidth||300,h=el.clientHeight||220; renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix()};
+  fit(); const ro=new ResizeObserver(fit); ro.observe(el);
+  let drag=null, spin=!reduce, raf=0, dead=false;
+  const dn=e=>{drag=[e.clientX,e.clientY]; spin=false; el.setPointerCapture&&el.setPointerCapture(e.pointerId)};
+  const mv=e=>{ if(!drag) return; pivot.rotation.y+=(e.clientX-drag[0])*.01; pivot.rotation.x=Math.max(-1.3,Math.min(1.3,pivot.rotation.x+(e.clientY-drag[1])*.01)); drag=[e.clientX,e.clientY]; };
+  const up=()=>{drag=null};
+  el.addEventListener('pointerdown',dn); el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
+  const tick=()=>{ if(dead) return; if(!el.isConnected){ api.dispose(); return; } if(spin) pivot.rotation.y+=.004; renderer.render(scene,cam); raf=requestAnimationFrame(tick); };
+  const api={dispose(){ if(dead) return; dead=true; cancelAnimationFrame(raf); ro.disconnect(); scene.traverse(o=>{o.geometry&&o.geometry.dispose(); o.material&&o.material.dispose()}); renderer.dispose(); renderer.forceContextLoss&&renderer.forceContextLoss(); renderer.domElement.remove(); }};
+  tick(); return api;
+}
+
+/* document pages */
+function cell(v){ if(v==null) return ''; if(typeof v!=='object') return esc(v);
+  if(v.lvl) return `<span class="pill lv-${esc(v.lvl)}">${esc(v.t)}</span>${v.sub?`<small>${esc(v.sub)}</small>`:''}`;
+  if(v.st) return pill(v.st)+(v.sub?`<small>${esc(v.sub)}</small>`:'');
+  return `${v.h?v.h:esc(v.t)}${meta(v)}${v.sub?`<small>${esc(v.sub)}</small>`:''}`; }
+function hardwareBlock(){
+  const p=prodById[hsel]||PRODUCTS[0]; if(!p) return '';
+  return `<section><div class="hw">
+   <div class="panel"><h2 class="lbl" style="font-size:12px">From data hall to mineral</h2><div class="plist">${PRODUCTS.map((q,i)=>`<button class="prow" style="--c:${tierOf[q.tier].color}" data-hp="${q.id}" aria-current="${q.id===p.id}"><i></i><span>${esc(q.name)}<small>${String(i+1).padStart(2,'0')} · ${esc(tierOf[q.tier].short)}</small></span></button>`).join('')}</div></div>
+   <div><div class="viewer big" id="hv"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div><div class="pkeys" id="hvk"></div></div>
+   <div class="panel"><span class="lbl" style="font-size:12px">${esc(tierOf[p.tier].name)}</span><h3>${esc(p.name)}</h3><p class="role" style="color:var(--fg)">${esc(p.what)}</p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><h2 class="lbl" style="font-size:12px">Who makes it</h2>
+    ${p.makers.map(m=>`<div class="ent"><b>${esc(m.n)}</b> <span class="chip">${esc(m.c)}</span>${meta(m)}<p>${esc(m.share||'')}</p></div>`).join('')}
+    ${p.rules&&p.rules.length?`<hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><h2 class="lbl" style="font-size:12px">Rules that bite on it</h2>${p.rules.map(id=>REGS.find(r=>r.id===id)).filter(Boolean).map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}</div>`).join('')}`:''}
+    <div class="pbtns" style="margin-top:12px">${p.countries.map(c=>`<a class="pbtn" href="#globe" data-c="${c}">${esc(byIso[c]?byIso[c].name:c)} on the globe</a>`).join('')}</div>
+   </div></div></section>`;
+}
+function regsBlock(){
+  const sts=['all',...new Set(REGS.map(r=>r.status))], list=REGS.filter(r=>fsel==='all'||r.status===fsel), jur=[...new Set(REGS.map(r=>r.jur))];
+  return `<section><div class="pbtns">${sts.map(s=>`<button class="pbtn" data-f="${esc(s)}" aria-pressed="${s===fsel}">${esc(s)} (${s==='all'?REGS.length:REGS.filter(r=>r.status===s).length})</button>`).join('')}</div></section>`+
+   jur.map(j=>{const rows=list.filter(r=>r.jur===j); if(!rows.length) return ''; return `<section><h2>${esc(j)}</h2><div class="tw"><table><thead><tr><th>Measure</th><th>What it requires</th><th>Bites on</th><th>Status</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.name)}</b>${meta(r)}<small>${esc(r.cite||'')}</small></td><td>${esc(r.what)}</td><td>${esc(r.link||'')}</td><td>${pill(r.status)}<small>${esc(r.date||'')}</small></td></tr>`).join('')}</tbody></table></div></section>`}).join('');
+}
+/* ownership network: layered columns, positions from group + order */
+const GK={anthropic:'#ffffff',person:'#8f9bff',sub:'#c9d6e6',both:'#f2c35b',investor:'#6fd3ff',supplier:'#5fe0b5',owner:'#9fb4c9',risk:'#ff6b62',sanctioned:'#ff6b62',bridge:'#8aa0bb'};
+const GKN={anthropic:'Anthropic',person:'Control person',sub:'Subsidiary or vehicle',both:'Supplier and shareholder',investor:'Shareholder',supplier:'Supplier',owner:'Owner on record',risk:'Diversion-linked company',sanctioned:'Sanctioned party',bridge:'Intermediate company'};
+const GR={control:['#8f9bff',''],owns:['#c9d6e6',''],invests:['#6fd3ff',''],supplies:['#5fe0b5',''],both:['#f2c35b',''],ships:['#ff6b62','6 4'],path:['#5d7491','2 5'],backs:['#f2c35b','8 3 2 3']};
+const GRN={control:'Controls or directs',owns:'Owns',invests:'Holds shares',supplies:'Supplies',both:'Supplies and holds shares',ships:'Customs record',path:'Screening path, not exposure',backs:'Guarantees'};
+let gsel=null;
+function graphBlock(){
+  return `<section><div class="gstage"><svg id="gsvg" viewBox="0 0 1500 ${D.graph.h}" role="img" aria-label="Ownership and control network"></svg></div>
+  <div class="keys" style="margin-top:10px">${Object.keys(GKN).map(k=>`<span><i class="dot" style="background:${GK[k]}"></i>${GKN[k]}</span>`).join('')}</div>
+  <div class="keys" style="margin-top:6px">${Object.keys(GRN).map(k=>`<span><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="${GR[k][0]}" stroke-width="2" stroke-dasharray="${GR[k][1]}"/></svg> ${GRN[k]}</span>`).join('')}</div>
+  <div class="panel" id="gpanel" style="margin-top:12px;background:rgba(13,23,40,.72);border:1px solid var(--line);border-radius:4px;padding:14px"></div></section>`;
+}
+function drawGraph(){
+  const G=D.graph, svg=$('#gsvg'); if(!G||!svg) return;
+  const pos={}, cnt={};
+  G.nodes.forEach(n=>{ const g=G.groups[n.grp]; const i=cnt[n.grp]=(cnt[n.grp]??-1)+1; pos[n.id]={x:n.x??g.x, y:n.py??(g.y0+i*g.dy), lab:n.lab||g.lab||'r'}; });
+  const nb=id=>new Set(G.links.filter(l=>l.a===id||l.b===id).flatMap(l=>[l.a,l.b]));
+  const near=gsel?nb(gsel):null;
+  let h=G.bands.map(b=>`<text x="${b.x}" y="${b.py}" class="gband">${esc(b.t)}</text>`).join('');
+  h+=G.links.map(l=>{ const a=pos[l.a],b=pos[l.b]; if(!a||!b) return ''; const st=GR[l.rel]||GR.path, dim=gsel&&!(l.a===gsel||l.b===gsel);
+    const d=Math.abs(a.x-b.x)<2?`M${a.x},${a.y} Q${a.x+(a.lab==='r'?-1:1)*(70+Math.abs(a.y-b.y)*.18)},${(a.y+b.y)/2} ${b.x},${b.y}`:`M${a.x},${a.y} L${b.x},${b.y}`;
+    return `<path d="${d}" fill="none" stroke="${st[0]}" stroke-width="${dim?1:1.6}" stroke-dasharray="${st[1]}" opacity="${dim?.08:.75}"/>`; }).join('');
+  h+=G.nodes.map(n=>{ const p=pos[n.id], c=GK[n.kind], dim=near&&!near.has(n.id)&&n.id!==gsel, r=n.kind==='anthropic'?13:7;
+    const tx=p.lab==='l'?p.x-r-7:p.x+r+7, anchor=p.lab==='l'?'end':'start';
+    return `<g data-n="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)}" opacity="${dim?.18:1}" style="cursor:pointer">
+      ${n.kind==='both'?`<circle cx="${p.x}" cy="${p.y}" r="${r+4}" fill="none" stroke="${c}" stroke-width="1.5"/>`:''}
+      <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${n.kind==='sanctioned'||n.kind==='anthropic'||n.kind==='both'?c:'#0d1728'}" stroke="${c}" stroke-width="2"/>
+      ${n.flag?`<circle cx="${p.x+r}" cy="${p.y-r}" r="4" fill="#ff6b62"/>`:''}
+      <text x="${tx}" y="${p.y+4.5}" text-anchor="${anchor}" class="glab${n.id===gsel?' on':''}">${esc(n.label)}</text></g>`; }).join('');
+  svg.innerHTML=h;
+  const n=G.nodes.find(x=>x.id===gsel);
+  $('#gpanel').innerHTML=n?`<span class="lbl">${esc(GKN[n.kind])}${n.flag?' · flagged':''}</span><h3 style="font-family:var(--display);font-size:22px;margin:2px 0 6px;text-transform:uppercase;letter-spacing:.04em">${esc(n.label)}${meta(n)}</h3><p class="role" style="color:var(--fg);max-width:90ch">${esc(n.note||'')}</p>
+    <div class="chips">${G.links.filter(l=>l.a===n.id||l.b===n.id).map(l=>{const o=G.nodes.find(x=>x.id===(l.a===n.id?l.b:l.a));return `<button class="pbtn" data-n="${esc(o.id)}">${esc(GRN[l.rel]||l.rel)}: ${esc(o.label)}${l.t?' ('+esc(l.t)+')':''}</button>`}).join('')}</div>`
+    :`<span class="lbl">How to read it</span><p class="role" style="color:var(--fg);max-width:90ch">${esc(G.help)}</p>`;
+}
+/* companies directory: list (by layer or country) + profile */
+let csel=null, cq='', cgrp='tier', ctier='all';
+const CO=()=>D.companies||[];
+const cName=i=>byIso[i]?byIso[i].name:i;
+function coFiltered(){ const q=cq.trim().toLowerCase(); return CO().filter(c=>(ctier==='all'||c.tier===ctier)&&(!q||(c.name+' '+c.countries.map(cName).join(' ')+' '+(c.role||'')).toLowerCase().includes(q))); }
+function companiesBlock(){
+  return `<section><div class="co"><div class="panel">
+    <label class="lbl" for="cq" style="font-size:12px">Find a company or country</label>
+    <input id="cq" type="search" value="${esc(cq)}" placeholder="e.g. TSMC, Malaysia, memory" autocomplete="off">
+    <div class="pbtns"><button class="pbtn" data-cg="tier" aria-pressed="${cgrp==='tier'}">By layer</button><button class="pbtn" data-cg="country" aria-pressed="${cgrp==='country'}">By country</button><button class="pbtn" data-cg="risk" aria-pressed="${cgrp==='risk'}">By risk</button></div>
+    <div class="pbtns">${[{id:'all',short:'ALL'},...D.tiers].map(t=>`<button class="pbtn" data-ct="${t.id}" aria-pressed="${ctier===t.id}">${esc(t.short)}</button>`).join('')}</div>
+    <div id="coList" class="colist"></div></div>
+    <div class="panel" id="coProf"></div></div></section>`;
+}
+const LV=['high','elevated','moderate','low','unknown'], LVN={high:'High',elevated:'Elevated',moderate:'Moderate',low:'Low',unknown:'Not rated'};
+function drawCo(){
+  const list=coFiltered(), el=$('#coList'); if(!el) return;
+  if(!list.some(c=>c.id===csel)) csel=list[0]?list[0].id:null;
+  const key=c=>cgrp==='tier'?tierOf[c.tier].name:cgrp==='risk'?LVN[c.lvl||'unknown']+' risk':(c.countries[0]?cName(c.countries[0]):'Not on the globe');
+  const groups={}; list.forEach(c=>(groups[key(c)]=groups[key(c)]||[]).push(c));
+  const order=cgrp==='tier'?D.tiers.map(t=>t.name):cgrp==='risk'?LV.map(l=>LVN[l]+' risk'):Object.keys(groups).sort();
+  el.innerHTML=order.filter(k=>groups[k]).map(k=>`<div class="cogrp">${esc(k)} · ${groups[k].length}</div>`+groups[k].sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<button class="prow" style="--c:${tierOf[c.tier].color}" data-co="${esc(c.id)}" aria-current="${c.id===csel}"><i></i><span>${esc(c.name)}<small>${esc(c.countries.map(cName).join(', '))}${c.lvl?' · '+LVN[c.lvl]:''}</small></span></button>`).join('')).join('')||'<p class="note">No company matches.</p>';
+  const c=CO().find(x=>x.id===csel), pf=$('#coProf');
+  if(!c){ pf.innerHTML='<p class="note">Pick a company on the left.</p>'; return; }
+  pf.innerHTML=`<span class="lbl" style="font-size:12px">${esc(tierOf[c.tier].name)}</span>
+   <h3 class="coh">${esc(c.name)}${meta(c)}</h3><p class="role" style="color:var(--fg);max-width:80ch">${esc(c.role||'')}</p>
+   <div class="chips">${c.lvl?`<span class="pill lv-${c.lvl==='unknown'?'moderate':c.lvl}">${LVN[c.lvl]} risk</span>`:''}${c.countries.map(i=>`<a class="pbtn" href="#globe" data-c="${i}">${esc(cName(i))} on the globe</a>`).join('')}</div>
+   ${c.why?`<p class="note">${esc(c.why)}</p>`:''}
+   ${(c.sections||[]).map(s=>`<div class="cosec"><h2 class="lbl" style="font-size:12px">${esc(s.t)}</h2>${s.items.map(it=>typeof it==='string'?`<div class="rule"><p style="color:var(--fg)">${esc(it)}</p></div>`:`<div class="rule">${it.b?`<b>${esc(it.b)}</b>`:''}${it.st?' '+pill(it.st):''}${meta(it)}<p style="color:var(--fg)">${esc(it.t||'')}</p></div>`).join('')}</div>`).join('')}
+   ${(c.rules||[]).length?`<div class="cosec"><h2 class="lbl" style="font-size:12px">Rules that bite</h2>${c.rules.map(id=>REGS.find(r=>r.id===id)).filter(Boolean).map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}${meta(r)}<p>${esc(r.what)}</p></div>`).join('')}</div>`:''}
+   ${(c.products||[]).length?`<div class="cosec"><h2 class="lbl" style="font-size:12px">What it makes, in 3D</h2><div class="pbtns">${c.products.map(id=>prodById[id]).filter(Boolean).map(p=>`<a class="pbtn" href="#hardware" data-hpx="${p.id}">${esc(p.name)}</a>`).join('')}</div></div>`:''}`;
+  pf.scrollTop=0;
+}
+function matrixBlock(b){
+  const L=['Very High','High','Moderate','Low','Very Low'], I=['Very Low','Low','Moderate','High','Very High'];
+  const T=[['Very Low','Low','Moderate','High','Very High'],['Very Low','Low','Moderate','High','Very High'],['Very Low','Low','Moderate','Moderate','High'],['Very Low','Low','Low','Low','Moderate'],['Very Low','Very Low','Very Low','Low','Low']];
+  const col={'Very High':'rgba(255,107,98,.42)','High':'rgba(255,107,98,.24)','Moderate':'rgba(242,195,91,.20)','Low':'rgba(95,224,181,.14)','Very Low':'rgba(95,224,181,.07)'};
+  return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><div class="tw"><table class="mx"><thead><tr><th>Likelihood ↓ · Impact →</th>${I.map(i=>`<th>${i}</th>`).join('')}</tr></thead><tbody>${L.map((l,r)=>`<tr><th>${l}</th>${I.map((i,c)=>`<td style="background:${col[T[r][c]]}"><small style="color:var(--dim)">${T[r][c]}</small>${D.risks.filter(k=>k.l===l&&k.i===i).map(k=>`<b title="${esc(k.name)}">${esc(k.id)}</b>`).join(' ')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+}
+function drawDoc(p){
+  if(hv){hv.dispose();hv=null}
+  $('#doc').innerHTML=`<div><h2>${esc(p.title)}</h2><p class="sub">${esc(p.lede||'')}</p></div>`+p.blocks.map(b=>{
+    if(b.type==='companies') return companiesBlock();
+    if(b.type==='graph') return graphBlock();
+    if(b.type==='matrix') return matrixBlock(b);
+    if(b.type==='hardware') return hardwareBlock();
+    if(b.type==='regs') return regsBlock();
+    if(b.type==='warn') return `<div class="warn">${b.html}</div>`;
+    if(b.type==='prose') return `<section><h2>${esc(b.title)}</h2><div class="prose">${b.html}</div></section>`;
+    if(b.type==='sources') return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><ol class="sources">${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.publisher)}${s.date?' · '+esc(s.date):''}</small></li>`).join('')}</ol></section>`;
+    if(b.type==='table') return `<section><h2>${esc(b.title)}</h2>${b.note?`<p class="sub">${esc(b.note)}</p>`:''}<div class="tw"><table><thead><tr>${b.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r=>`<tr>${r.map(c=>`<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+    return '';
+  }).join('');
+}
+
+/* routing */
+function route(){
+  const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
+  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(page?id:'globe')?'page':'false'));
+  $('#v-globe').hidden=!!page; $('#v-doc').hidden=!page;
+  if(page){ const keep=$('#v-doc').scrollTop, same=route.last===id; drawDoc(page); $('#v-doc').scrollTop=same?keep:0; route.last=id;
+    if(page.blocks.some(b=>b.type==='companies')) drawCo();
+    if(page.blocks.some(b=>b.type==='graph')) drawGraph();
+    if(page.blocks.some(b=>b.type==='hardware')){ const p=prodById[hsel]||PRODUCTS[0]; if(p) hv=mountViewer($('#hv'),$('#hvk'),p.model); } }
+  else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); }
+}
+drawRail(); drawRead(); initGlobe(); paint(); route();
+addEventListener('hashchange',route);
+})();
+</script>
