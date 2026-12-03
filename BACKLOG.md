@@ -50,7 +50,7 @@ Browser checks (WebGL was off in the test browser)
   - Applied Materials Inc (ReZv7glolH1utWS4aG4ACg): the parent record returned no sanctions flag. Two-hop paths run through Applied Materials Web Coating GmbH to OOO Evrosel (OFAC SDN) and through Applied Materials Europe BV to Kroku Nanoelectronika (OFAC SDN). Paths also reach SMIC and Yangtze Memory (BIS-listed).
   - Amkor Technology Inc (aRoZHuOLq_HmwihQ6UHlIA): the record is not flagged. The top five paths do not pass through Amkor's own record (they run through Samsung Vietnam and Flextronics Penang), so this is inconclusive for Amkor itself.
   - Dell: the parent record was not found in the top search results. Denali Holding (432PBeJE4TzzMIfMyPkjfw) is still unresolved.
-- Visibility decision: NOT done. Repo is public and Pages is building; the owner has to decide.
+- Visibility decision: DONE. Owner chose to keep the repo public (Pages stays live).
 
 ## Done in this pass
 - Companies directory: 80 entries, with a ratings rule on the page.
