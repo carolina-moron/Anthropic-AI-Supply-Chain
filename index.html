@@ -947,12 +947,13 @@ function tvRender(id){
   const gc={}; rows.forEach(r=>r.forEach(c=>{ if(c&&typeof c==='object'&&c.g) gc[c.g]=(gc[c.g]||0)+1; }));
   const gtot=Object.values(gc).reduce((a,x)=>a+x,0);
   let bc=-1;
-  for(let ci=1;ci<cols.length&&bc<0;ci++){ const n=new Set(rows.map(r=>txt(r[ci]))).size; if(n>=2&&n<=12) bc=ci; }
+  for(let ci=1;ci<cols.length&&bc<0;ci++){ const vs=rows.map(r=>txt(r[ci])); const n=new Set(vs).size; if(n>=2&&n<=12&&n<vs.length) bc=ci; }
   const pass=r=>(!st.q||r.some(c=>txt(c).toLowerCase().includes(st.q.toLowerCase())))&&(!st.f||txt(r[st.f.c])===st.f.v);
   const shown=rows.filter(pass);
   let h=`<div class="tvsum"><span><b>${rows.length}</b> rows${shown.length!==rows.length?` · showing ${shown.length}`:''}</span>`;
   if(gtot) h+=`<div class="gstack" aria-label="Evidence grades">${Object.keys(GCOL).filter(k=>gc[k]).map(k=>`<i style="flex:${gc[k]};background:${GCOL[k]}" title="${k}: ${GRADE[k]} (${gc[k]})"></i>`).join('')}</div><div class="keys">${Object.keys(GCOL).filter(k=>gc[k]).map(k=>`<span><span class="g ${k}">${k}</span> ${esc(GRADE[k])} · ${gc[k]}</span>`).join('')}</div>`;
   h+='</div>';
+  if(bc<0&&rows.length) h+=`<p class="note" style="margin:8px 0">Every row has a different answer, so there is no pattern to chart. Read the cards below.</p>`;
   if(bc>=0){
     const counts={}; rows.forEach(r=>{const v=txt(r[bc]); counts[v]=(counts[v]||0)+1;});
     const vals=Object.keys(counts); st.vals=vals; const max=Math.max(...Object.values(counts),1);
@@ -963,6 +964,7 @@ function tvRender(id){
   el.innerHTML=h;
 }
 function statusBar(rows){
+  if(new Set(rows.map(r=>r.status)).size===rows.length) return `<p class="note">Each measure has its own status, so there is no pattern to chart. Read the cards below.</p>`;
   const cnt={}; rows.forEach(r=>cnt[r.status]=(cnt[r.status]||0)+1); const n=rows.length||1, pal=['#5fe0b5','#f2c35b','#6fd3ff','#8f9bff','#8aa0bb'];
   return `<div class="gstack">${Object.keys(cnt).map((k,i)=>`<i style="flex:${cnt[k]};background:${pal[i%pal.length]}" title="${esc(k)}: ${cnt[k]}"></i>`).join('')}</div><div class="keys">${Object.keys(cnt).map((k,i)=>`<span><i class="dot" style="background:${pal[i%pal.length]}"></i>${esc(k)} · ${cnt[k]} of ${n}</span>`).join('')}</div>`;
 }
