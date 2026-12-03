@@ -714,6 +714,7 @@ function drawDoc(p){
     if(b.type==='concentration') return concentrationBlock();
     if(b.type==='bom') return bomBlock();
     if(b.type==='teardown') return teardownBlock();
+    if(b.type==='suppliers') return suppliersBlock();
     if(b.type==='warn') return `<div class="warn">${b.html}</div>`;
     if(b.type==='prose') return `<section><h2>${esc(b.title)}</h2><div class="prose">${b.html}</div></section>`;
     if(b.type==='sources') return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><ol class="sources">${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.publisher)}${s.date?' · '+esc(s.date):''}</small></li>`).join('')}</ol></section>`;
@@ -1093,6 +1094,15 @@ function teardownBlock(){
   }).join('');
   const fr=(D.frameworks||[]).map(f=>`<article class="tvcard"><h3>${esc(f.id)}</h3><div class="tvf"><div>${esc(f.use)}</div></div><div class="tvf"><small>Applies to</small><div>${f.applies.map(a=>`<span class="pill" style="margin:2px">${esc(a)}</span>`).join(' ')}</div></div></article>`).join('');
   return `<section><p class="sub">Routes come from the site's trace data. Rules come from the regulations register. Frameworks are an analyst mapping of which method fits which risk. Transport legs and carriers are not in the sources yet.</p><h2>Products</h2><div class="tvcards">${cards}</div><h2>Frameworks</h2><div class="tvcards">${fr}</div></section>`;
+}
+/* suppliers: for each concentrated product, who makes it, where, and the share they hold */
+function suppliersBlock(){
+  const rows=D.products.filter(q=>(q.makers||[]).length).map(q=>{
+    const mk=q.makers.map(m=>{ const pct=(m.share||'').match(/(\d+(?:\.\d+)?)\s*%/); const n=pct?parseFloat(pct[1]):null;
+      return `<div class="tvbar" style="grid-template-columns:minmax(160px,260px) 1fr 180px;cursor:default"><span><b>${esc(m.n)}</b><br><small>${esc(m.c||'')}</small></span><i style="width:${n!=null?Math.min(100,n):0}%;background:var(--ice)"></i><b style="font-family:var(--mono);font-weight:400;font-size:12px">${esc(m.share||'share not given')} ${m.g?`<span class="g ${esc(m.g)}">${esc(m.g)}</span>`:''}</b></div>`; }).join('');
+    const tier=D.tiers.find(t=>t.id===q.tier);
+    return `<article class="tvcard"><span class="lbl" style="font-size:11px;color:${tier?tier.color:'var(--mute)'}">${esc(tier?tier.short:'')}</span><h3>${esc(q.name)}</h3><p class="note">${esc(q.what||'')}</p>${mk}${meta({g:(q.makers[0]||{}).g,s:(q.makers[0]||{}).s})}</article>`; }).join('');
+  return `<section><h2>Who supplies each concentrated part</h2><p class="sub">Makers and shares as stated in the site's product data. Bars show the share where a percentage is given. Grades: E = estimate, R = reported, D = disclosed.</p><div class="tvcards" style="grid-template-columns:repeat(auto-fill,minmax(380px,1fr))">${rows}</div></section>`;
 }
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
