@@ -340,6 +340,7 @@ svg text.big{font-size:18px !important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
 <script src="hw-risk.js"></script>
+<script src="hw-extras.js"></script>
 <script>
 (async function(){
 const $=s=>document.querySelector(s);
@@ -1714,7 +1715,7 @@ function hwModelTools(id,v){
 function hwBarHtml(){
   const b=(attr,text,extra='')=>`<button type="button" class="pbtn" ${attr} ${extra}>${text}</button>`;
   return `<div class="pbtns" role="group" aria-label="Teardown stage">${b('id="hwprev"','← Previous')}${HW_STAGES.map((n,i)=>b(`data-hwstep="${i}"`,`${i+1}. ${n}`,'aria-pressed="false"')).join('')}${b('id="hwnext"','Next →')}</div>
-   <div class="pbtns">${b('id="hwplay"','▶ Play teardown')}${b('id="hwiso"','Isolate selection','aria-pressed="false"')}${b('id="hwriskbtn"','Risk view','aria-pressed="false"')}<label class="lbl" data-hwkeep="1">Speed <select id="hwspeed">${HW_SPEEDS.map(v=>`<option value="${v}"${v===hwSpeed?' selected':''}>${v}×</option>`).join('')}</select></label><label class="lbl" data-hwkeep="1"><input type="checkbox" id="hwauto"${hwAuto?' checked':''}> Resume after ${HW_IDLE_MS/1000} s idle</label><span class="lbl">View</span>${HW_VIEWS.map(([id,n])=>b(`data-hwview="${id}"`,n,'aria-pressed="false"')).join('')}</div>`;
+   <div class="pbtns">${b('id="hwplay"','▶ Play teardown')}${b('id="hwiso"','Isolate selection','aria-pressed="false"')}${b('id="hwfans" data-hwkeep="1"','Fans','aria-pressed="false"')}${b('id="hwriskbtn"','Risk view','aria-pressed="false"')}<label class="lbl" data-hwkeep="1">Speed <select id="hwspeed">${HW_SPEEDS.map(v=>`<option value="${v}"${v===hwSpeed?' selected':''}>${v}×</option>`).join('')}</select></label><label class="lbl" data-hwkeep="1"><input type="checkbox" id="hwauto"${hwAuto?' checked':''}> Resume after ${HW_IDLE_MS/1000} s idle</label><span class="lbl">View</span>${HW_VIEWS.map(([id,n])=>b(`data-hwview="${id}"`,n,'aria-pressed="false"')).join('')}</div>`;
 }
 function hwStageIndex(){ return Math.round(hwUI.f*(HW_STAGES.length-1)); }
 function hwLog(){
@@ -1738,11 +1739,13 @@ function hwSync(){
     note.innerHTML=hwUI.risk?hwRiskNoteHtml():'';
   }
   hwLog();
+  if(HWX) HWX.sync();
 }
 /* stage movement: the slider sets it directly; the stepper eases to it */
 function hwApply(f){
   hwUI.f=Math.max(0,Math.min(1,f));
   if(hwModel) hwModel.explode(hwUI.f);
+  if(HWX) HWX.apply();
   const s=$('#hwexp'); if(s) s.value=String(Math.round(hwUI.f*100));
   document.querySelectorAll('#hwstage [data-hwstep]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.hwstep===hwStageIndex())));
   hwLog();
@@ -1847,6 +1850,7 @@ let hwUnbind=null;
 function hwDrop(){
   hwIdleCancel(); hwTourStop(); hwTour.i=0; hwHalt();
   if(hwUnbind){ hwUnbind(); hwUnbind=null; }
+  if(HWX) HWX.drop();
   if(hwModel){ hwModel.dispose(); hwModel=null; }
   if(hwTop){ hwTop.dispose(); hwTop=null; }
 }
@@ -1878,6 +1882,7 @@ function hwBarClick(e){
   else if(b.id==='hwplay') hwTourPlay();
   else if(b.id==='hwiso') hwToggle('iso');
   else if(b.id==='hwriskbtn') hwToggle('risk');
+  else if(HWX) HWX.click(b);
 }
 document.addEventListener('keydown',hwKeydown);
 function hwRender(){
@@ -1903,6 +1908,7 @@ function hwRender(){
   $('#hwbar').onclick=hwBarClick;
   $('#hwbar').onchange=e=>{ if(e.target.id==='hwspeed') hwSetSpeed(e.target.value); else if(e.target.id==='hwauto'){ hwAuto=e.target.checked; if(!hwAuto) hwIdleCancel(); } };
   hwDetail();
+  if(HWX) HWX.render();
   hwSync();
 }
 
@@ -2351,6 +2357,11 @@ function initViewsTour(){
   document.getElementById('viewsHud').addEventListener('click',go);
   document.getElementById('viewsTour').addEventListener('click',go);
 }
+/* what the add-on tools may see and do */
+if(window.HwExtras) HWX=HwExtras({D,$,esc,GRADE,reduce,cName,prodById,PRODUCTS,
+  state:()=>({p:hwCur,keys:hwKeys,model:hwModel,view:hwTop,sel:(hwPk&&hwCur&&hwPk.pid===hwCur.id)?hwPk.i:null,
+    flagged:hwKeys.map(k=>hwUI.risk&&!!hwRiskRecords(k).length)}),
+  pick:hwPick});
 drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); route(); initViewsTour();
 addEventListener('hashchange',route);
 })();
