@@ -289,6 +289,11 @@ svg text.big{font-size:18px !important}
         <div id="syn3d" style="height:440px;position:relative"></div>
         <button class="pbtn" id="syn3dreset" type="button" style="margin:8px 0">Reset view</button>
         <div id="syn3dinfo" class="netinfo"></div>
+        <div id="tour" class="netinfo" aria-label="Guided demo of the chain">
+          <div class="pbtns"><button class="pbtn" id="tourStart" type="button">Start demo</button><button class="pbtn" id="tourPrev" type="button">Previous</button><button class="pbtn" id="tourPause" type="button" disabled>Pause</button><button class="pbtn" id="tourNext" type="button">Next</button><button class="pbtn" id="tourStop" type="button">Stop</button></div>
+          <p class="note" id="tourStatus" aria-live="polite">Guided demo: it plays through the chain on its own. Click any layer or point to pause and inspect it.</p>
+          <div id="tourText"></div>
+        </div>
       </div>
     </div>
     <aside class="read" id="read" aria-live="polite"></aside>
@@ -873,27 +878,116 @@ function drawSynth(){
   const iso=id=>{ isoId=id; const nb=new Set(id?[id]:[]); if(id) links.forEach(([a,b])=>{ if(a===id) nb.add(b); if(b===id) nb.add(a); }); meshes.forEach(m=>{ m.material.opacity=(!id||nb.has(m.userData.n.id))?1:0.12; }); paint(id); };
   paint(null);
   const info=$('#syn3dinfo');
-  let zoomId=null;
+  let zoomId=null, sweepX=null;
   $('#synkey').innerHTML=D.chain14.layers.map(l=>`<span class="sk"><i style="background:hsl(${(l.n/15*360).toFixed(0)} 70% 62%)"></i>${l.n}. ${esc(l.name)}</span>`).join('')+'<p class="note">Each colour is one layer of the chain. Grey lines link each point to the points in the next layer. Click a point to zoom in; its providers and buyers appear below. Points outside a selected layer are dimmed.</p>';
-  $('#syn3dreset').onclick=()=>{ zoomId=null; hl(lsel); info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>'; };
-  const show=n=>{ zoomId=n.id; iso(n.id); const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
+  $('#syn3dreset').onclick=()=>{ tourUser(); zoomId=null; sweepX=null; hl(lsel); info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>'; };
+  const show=n=>{ zoomId=n.id; sweepX=null; iso(n.id); const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
     const list=(arr,none)=>arr.length?arr.map(x=>esc(x.name)).join('<br>'):`<small>${none}</small>`;
     info.innerHTML=`<b>${esc(n.name)}</b> <span class="pill">SYNTHETIC</span><br><small>Layer ${n.layer} · ${esc(n.stage)} · ${esc(n.iso)}</small>`+
       `<p><b>Providers (${sup.length})</b><br>${list(sup,'None in this model: the chain starts here, so this point has fewer than 3 providers.')}</p>`+
       `<p><b>Buyers (${buy.length})</b><br>${list(buy,'None in this model: the chain ends here, so this point has fewer than 3 buyers.')}</p>`+
       `<p class="note">Invented for illustration. Not a company and not a link to any real firm. The real companies for each layer are in the readout.</p>`; };
   const hl=layer=>{ isoId=null; paint(null); meshes.forEach(m=>{ const on=!layer||m.userData.n.layer===layer; m.material.opacity=on?1:0.14; m.scale.setScalar(layer&&on?1.8:1); }); };
-  SYN={hl}; hl(lsel);
+  SYN={hl,show,iso,sweep:x=>{ zoomId=null; sweepX=x; },pt:(l,k)=>nodes.find(q=>q.layer===l&&q.k===k),providers:id=>links.filter(([,b])=>b===id).map(([a])=>nodes.find(q=>q.id===a))};
+  hl(lsel);
   info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>';
   const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let drag=null, moved=0;
   const c=renderer.domElement;
   c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY}; moved=0;});
   c.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); G.rotation.y+=dx*0.006; G.rotation.x+=dy*0.006; drag={x:e.clientX,y:e.clientY}; });
-  c.addEventListener('pointerup',e=>{ if(moved<5){ const r=c.getBoundingClientRect(); mouse.x=((e.clientX-r.left)/r.width)*2-1; mouse.y=-((e.clientY-r.top)/r.height)*2+1; ray.setFromCamera(mouse,cam); const h=ray.intersectObjects(meshes)[0]; if(h) show(h.object.userData.n); } drag=null; });
+  c.addEventListener('pointerup',e=>{ if(moved<5){ const r=c.getBoundingClientRect(); mouse.x=((e.clientX-r.left)/r.width)*2-1; mouse.y=-((e.clientY-r.top)/r.height)*2+1; ray.setFromCamera(mouse,cam); const h=ray.intersectObjects(meshes)[0]; if(h){ tourUser(); show(h.object.userData.n); } } drag=null; });
   (function loop(){ if(!el.isConnected) return;
     if(zoomId){ G.updateMatrixWorld(true); const p=P[zoomId].clone(); G.localToWorld(p); cam.position.lerp(p.clone().add(new THREE.Vector3(0,0,6)),0.08); cam.lookAt(p); }
+    else if(sweepX!==null){ G.rotation.x*=0.9; G.rotation.y*=0.9; cam.position.lerp(new THREE.Vector3(sweepX,0,12),0.1); cam.lookAt(sweepX,0,0); }
     else { cam.position.lerp(new THREE.Vector3(0,0,30),0.08); cam.lookAt(0,0,0); if(!drag) G.rotation.y+=0.002; }
     renderer.render(scene,cam); requestAnimationFrame(loop); })();
+}
+
+/* ---- Guided demo of the synthetic network: autoplays; any layer or point click pauses it ---- */
+const TOUR_MS=7000, TOUR_SWEEP_MS=500, TOUR_LAYER=7;
+const TOUR_PRODUCTS={1:['mineral'],2:['gas','resist'],3:['quartz'],4:['euv','resist'],5:['layout'],7:['wafer'],8:['hbm'],9:['package','substrate']};
+let tourState='idle', tourQuiet=false, tourI=0, tourPend=null;
+function tourSay(html){ const el=$('#tourText'); if(el) el.innerHTML=html; }
+function tourArm(){ if(!tourPend||tourPend.id) return; tourPend.t0=Date.now(); tourPend.id=setTimeout(()=>{ const f=tourPend.fn; tourPend=null; f(); },tourPend?tourPend.ms:0); }
+function tourHold(){ if(!tourPend||!tourPend.id) return; clearTimeout(tourPend.id); tourPend.id=null; tourPend.ms=Math.max(0,tourPend.ms-(Date.now()-tourPend.t0)); }
+function tourClear(){ if(tourPend&&tourPend.id) clearTimeout(tourPend.id); tourPend=null; }
+function tourLater(ms,fn){ tourClear(); tourPend={fn,id:null,ms,t0:0}; if(tourState==='playing') tourArm(); }
+function tourRender(msg){
+  const n=TOUR_STEPS.length, t=TOUR_STEPS[tourI]||{title:''}, at=`step ${tourI+1} of ${n}: ${t.title}`;
+  const txt=msg||(tourState==='playing'?`Playing ${at}.`:tourState==='paused'?`Paused at ${at}. Resume continues the demo.`:tourState==='done'?'Demo finished. Start demo plays it again.':'Guided demo: it plays through the chain on its own. Click any layer or point to pause and inspect it.');
+  const st=$('#tourStatus'); if(st) st.textContent=txt;
+  const pb=$('#tourPause'); if(pb){ pb.textContent=tourState==='paused'?'Resume':'Pause'; pb.disabled=!(tourState==='playing'||tourState==='paused'); }
+}
+function tourPause(msg){ if(tourState!=='playing') return; tourState='paused'; tourHold(); tourRender(msg); }
+function tourResume(){ if(tourState!=='paused') return; tourState='playing'; tourArm(); tourRender(); }
+function tourUser(){ if(tourQuiet) return; tourPause('Paused because you clicked. Resume continues the demo.'); }
+function tourQuietly(fn){ tourQuiet=true; try{ fn(); } finally{ tourQuiet=false; } }
+function tourClearLayer(){ tourQuietly(()=>{ if(lsel!=null) setLayer(lsel); }); }
+function tourSetLayer(n){ tourQuietly(()=>{ if(lsel!==n){ if(lsel!=null) setLayer(lsel); setLayer(n); } }); }
+function tourGoto(i){
+  tourClear(); const last=TOUR_STEPS.length-1; tourI=Math.max(0,Math.min(i,last));
+  const k=tourI, next=()=>{ if(k<last) tourGoto(k+1); else tourFinish(); };
+  TOUR_STEPS[k].run(next); tourRender();
+}
+function tourFinish(){ tourClear(); tourState='done'; tourRender(); }
+function tourStop(){
+  tourClear(); tourState='idle'; tourClearLayer();
+  const r=$('#syn3dreset'); if(r) r.click();
+  tourSay(''); tourRender('Stopped. The full network view is back. Start demo plays the tour again.');
+}
+const TOUR_STEPS=[
+ {title:'Anthropic', run(next){
+   tourClearLayer();
+   const rec=(D.graph.nodes||[]).find(x=>x.id==='A')||{};
+   SYN.show(SYN.pt(13,0));
+   tourSay(`<h3 class="coh">1. ${esc(rec.label||'Anthropic, PBC')} <span class="pill">SYNTHETIC</span></h3>
+     <p>Anthropic is an AI company. It trains and runs frontier models (the most capable AI systems) and buys chips, memory, servers and data-centre capacity from the layers below it.</p>
+     <p class="note">The point in view is a synthetic stand-in for layer 13. Record note: ${esc(rec.note||'none')}</p>`);
+   tourLater(TOUR_MS,next);
+ }},
+ {title:'Fourteen layers', run(next){
+   const L=D.chain14.layers;
+   const tick=k=>{ const l=L[k-1]; SYN.hl(l.n); SYN.sweep((l.n-7.5)*1.6);
+     tourSay(`<h3 class="coh">2. Fourteen layers</h3>
+       <p class="note">Terms: fab = chip factory; EDA = electronic design automation (chip design software); HBM = high-bandwidth memory; EUV = extreme ultraviolet light, used to print the finest chip features.</p>
+       <p><b>Layer ${l.n} of 14: ${esc(l.name)}</b></p><p>${esc(l.desc)}</p>`);
+     tourLater(TOUR_SWEEP_MS, k<L.length?()=>tick(k+1):next); };
+   tick(1);
+ }},
+ {title:'Pick a layer', run(next){
+   tourSetLayer(TOUR_LAYER);
+   const L=D.chain14.layers[TOUR_LAYER-1];
+   tourSay(`<h3 class="coh">3. Pick a layer</h3>
+     <p>The demo picks layer ${L.n}, ${esc(L.name)} (${esc(L.desc)}). Click any layer in the legend, or any point, to pause the demo and inspect it. Resume continues.</p>`);
+   tourLater(TOUR_MS,next);
+ }},
+ {title:'Tear down its inputs', run(next){
+   const L=D.chain14.layers[TOUR_LAYER-1], n=SYN.pt(TOUR_LAYER,0);
+   SYN.show(n);
+   const sup=SYN.providers(n.id);
+   const list=sup.length?sup.map(x=>esc(x.name)).join('<br>'):`<small>None: this point sits at the start of the chain in this model.</small>`;
+   const prods=(TOUR_PRODUCTS[TOUR_LAYER]||[]).map(k=>prodById[k]).filter(Boolean);
+   const prodHtml=prods.length?prods.map(p=>`<p><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''}</p>`).join(''):`<p class="note">No product in the data matches layer ${L.n}, so none is shown.</p>`;
+   tourSay(`<h3 class="coh">4. Tear down its inputs</h3>
+     <p>One point in layer ${L.n} is zoomed in. Everything else is dimmed except that point and its direct providers and buyers.</p>
+     <p><b>Inputs from layer ${L.n-1}</b> <span class="pill">SYNTHETIC</span><br>${list}</p>
+     <p><b>Products for this layer</b></p>${prodHtml}`);
+   tourLater(TOUR_MS,next);
+ }},
+ {title:'Summary', run(next){
+   tourSay(`<h3 class="coh">5. Summary</h3>
+     <p>The chain is mapped only to direct providers: each point is linked to the points one layer back. Sanctioned or flagged parties and shell companies sit beyond these steps and are not shown here. The synthetic points are invented for illustration; they are not companies and do not show any real firm's suppliers.</p>`);
+   tourLater(TOUR_MS,next);
+ }}
+];
+function initTour(){
+  const go=(fn)=>{ if(!SYN){ tourSay('The 3D network did not load, so the demo cannot run.'); return; } fn(); };
+  $('#tourStart').onclick=()=>go(()=>{ tourState='playing'; tourGoto(0); });
+  $('#tourPause').onclick=()=>{ if(tourState==='playing') tourPause(); else tourResume(); };
+  $('#tourNext').onclick=()=>go(()=>{ if(tourState==='idle'||tourState==='done') tourState='paused'; tourGoto(tourI+1); });
+  $('#tourPrev').onclick=()=>go(()=>{ if(tourState==='idle'||tourState==='done') tourState='paused'; tourGoto(tourI-1); });
+  $('#tourStop').onclick=tourStop;
+  tourRender();
 }
 
 /* ---- Chip anatomy: schematic exploded view (teaching model, not to scale) ---- */
@@ -1170,6 +1264,7 @@ function legendRender(){
 }
 function clearLayer(){ lsel=null; legendRender(); if(SYN) SYN.hl(null); }
 function setLayer(n){
+  if(!tourQuiet) tourUser();
   if(lsel===n){ clearLayer(); drawRead(); return; }
   sel=null; rmode=null; lsel=n; legendRender(); if(SYN) SYN.hl(n);
   drawRail(); drawRead(); if(vmode!=='hardware') paint();
@@ -1454,7 +1549,7 @@ function renderLayers(){
   $('#layers').insertAdjacentHTML('afterbegin','<nav class="layerx" aria-label="Layers">'+nav.map(([id,n])=>`<a class="pbtn" href="#${esc(id)}">${esc(n)}</a>`).join('')+'</nav>');
   const T=new Set(D.pages.flatMap(p=>p.blocks.map(b=>b.type)));
   if(T.has('companies')) drawCo();
-  drawSynth();
+  drawSynth(); initTour();
   if(T.has('anatomy')) drawAnatomy();
   if(T.has('graph')) drawGraph();
   if(T.has('riskmap')) drawRiskmap();
