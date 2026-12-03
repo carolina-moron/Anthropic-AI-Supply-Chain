@@ -1899,6 +1899,7 @@ function hwRender(){
    <div class="pkeys" id="hwk"></div>
    <div id="hwrisknote"></div>
    <div id="hwrow"></div>
+   <div id="hwbom"></div>
    <p class="note">Keys while this view is on screen: 1–5 views, space play or pause, I isolate, R risk view, Esc clear, ← → stages. Teardown controls modelled on <a href="https://github.com/yorkerhodes3/teardown-3D" target="_blank" rel="noopener">teardown-3D</a> by yorkerhodes3 (MIT licence).</p>
    <p class="role" style="color:var(--fg);font-size:14px;margin:8px 0 0"><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''} <a href="#hardware">Full hardware page below →</a></p></div>
    <div class="hwside" id="hwside"></div></div>`;
@@ -1983,6 +1984,10 @@ function hwBomHtml(p){
   const B=D.bom, by=Object.fromEntries(B.parts.map(x=>[x.id,x])), order=[];
   B.stages.forEach(s=>s.parts.forEach(id=>{ if(by[id]&&!order.includes(id)) order.push(id); }));
   B.parts.forEach(x=>{ if(!order.includes(x.id)) order.push(x.id); });
+  if(HWX&&HWX.bomEdited()){ /* the list as edited in this browser; the sourced values are shown beside each change */
+    const rows=HWX.bomRows(), at=id=>{ const i=order.indexOf(id); return i<0?order.length:i; };
+    return `<div class="rule"><span class="lbl">Lenovo rack: bill of materials · edited locally</span><p class="note"><b>This list includes your own changes (${HWX.bomEdited()}), kept in this browser only. They are not sourced.</b> Original source: ${esc(B.source)}</p><ol style="margin:6px 0 0 18px;padding:0">${rows.sort((a,b)=>at(a.id)-at(b.id)).map(x=>`<li>${x.status==='removed'?'<s>':''}${esc(x.part||'(unnamed part)')}${x.count!==''?' · x'+esc(x.count):''} · maker: ${esc(x.maker||'not named in the file')}${x.status==='removed'?'</s>':''}${x.status!=='sourced'?` <span class="pill sus">${x.status} locally</span>`:''}${x.status==='edited'?`<br><small>Sourced: ${esc(x.orig.part)}${x.orig.count!=null?' · x'+esc(x.orig.count):''} · maker: ${esc(x.orig.maker||'not named in the file')}</small>`:''}</li>`).join('')}</ol></div>`;
+  }
   return `<div class="rule"><span class="lbl">Lenovo rack: full bill of materials</span><p class="note">${esc(B.title)}. ${esc(B.source)}</p><ol style="margin:6px 0 0 18px;padding:0">${order.map(id=>by[id]).map(x=>`<li>${esc(x.part)}${x.count!=null?' · x'+esc(x.count):''} · maker: ${esc(x.maker||'not named in the file')}</li>`).join('')}</ol></div>`;
 }
 function hwMaterialsHtml(){
@@ -2362,7 +2367,7 @@ function initViewsTour(){
 if(window.HwExtras) HWX=HwExtras({D,$,esc,GRADE,reduce,cName,prodById,PRODUCTS,RACK_MODELS,RACK_NODES,SCHEMA_NODES,
   state:()=>({p:hwCur,keys:hwKeys,model:hwModel,view:hwTop,sel:(hwPk&&hwCur&&hwPk.pid===hwCur.id)?hwPk.i:null,
     flagged:hwKeys.map(k=>hwUI.risk&&!!hwRiskRecords(k).length)}),
-  pick:hwPick});
+  pick:hwPick,detail:hwDetail,sync:hwSync});
 drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); route(); initViewsTour();
 addEventListener('hashchange',route);
 })();

@@ -159,12 +159,97 @@ window.HwExtras=function(ctx){
     drop:rowDrop
   });
 
+  /* ---- parts list edits: kept in this browser only. D.bom is never written to. ---- */
+  const BOM_KEY='accsc.bomEdits.v1', FIELDS=['part','count','maker'];
+  const SRC=((ctx.D.bom&&ctx.D.bom.parts)||[]), srcById=new Map(SRC.map(x=>[x.id,x]));
+  const text=v=>v==null?'':String(v);
+  let stored=true;
+  const blank=()=>({edits:new Map(),removed:new Set(),added:[]});
+  function loadBom(){
+    const out=blank();
+    try{
+      const j=JSON.parse(window.localStorage.getItem(BOM_KEY)||'null'); if(!j) return out;
+      const clean=o=>{ const r={}; FIELDS.forEach(f=>{ if(o&&typeof o[f]==='string') r[f]=o[f].slice(0,200); }); return r; };
+      Object.keys(j.edits||{}).forEach(id=>{ if(srcById.has(id)) out.edits.set(id,clean(j.edits[id])); });
+      (Array.isArray(j.removed)?j.removed:[]).forEach(id=>{ if(srcById.has(id)) out.removed.add(id); });
+      (Array.isArray(j.added)?j.added:[]).slice(0,200).forEach((a,i)=>out.added.push(Object.assign({part:'',count:'',maker:''},clean(a),{id:'local-'+(i+1)})));
+    }catch(e){ stored=false; }
+    return out;
+  }
+  let bom=loadBom(), bomOpen=false;
+  function saveBom(){
+    try{
+      if(!bom.edits.size&&!bom.removed.size&&!bom.added.length) window.localStorage.removeItem(BOM_KEY);
+      else window.localStorage.setItem(BOM_KEY,JSON.stringify({edits:Object.fromEntries(bom.edits),removed:[...bom.removed],added:bom.added}));
+      stored=true;
+    }catch(e){ stored=false; }
+  }
+  /* the sourced list with local edits laid over a copy of it */
+  function bomRows(){
+    const rows=SRC.map(x=>{
+      const e=bom.edits.get(x.id)||{}, r={id:x.id,part:text(x.part),count:text(x.count),maker:text(x.maker),orig:x};
+      const changed=FIELDS.filter(f=>e[f]!=null&&e[f]!==r[f]); changed.forEach(f=>{ r[f]=e[f]; });
+      r.changed=changed; r.status=bom.removed.has(x.id)?'removed':changed.length?'edited':'sourced';
+      return r;
+    });
+    return rows.concat(bom.added.map(a=>({id:a.id,part:a.part,count:a.count,maker:a.maker,orig:null,changed:[],status:'added'})));
+  }
+  const bomCount=()=>bomRows().filter(r=>r.status!=='sourced').length;
+  const bomTag=r=>r.status==='sourced'?'':`<span class="pill sus">${r.status==='added'?'added locally':r.status==='removed'?'removed locally':'edited locally'}</span>`;
+  const bomWas=r=>r.status==='edited'?`<small class="bxwas">Sourced: ${r.changed.map(f=>esc(f+' '+(text(r.orig[f])||'not given'))).join('; ')}</small>`:'';
+  function bomSummary(){ const n=bomCount(); return `Edit parts list (this browser only)${n?` · ${n} edited locally`:''}`; }
+  function bomBuild(){
+    const el=$('#hwbom'), st=ctx.state(); if(!el) return;
+    if(!st.p||!(st.p.id==='rack'||st.p.id==='gpuserver')||!SRC.length){ el.innerHTML='<p class="note">Parts-list editing applies to the rack and the GPU server: the only bill of materials in data.json is theirs.</p>'; return; }
+    el.innerHTML=`<details class="rule"${bomOpen?' open':''}><summary class="pbtn" data-bxsum="1">${esc(bomSummary())}</summary>
+      <p class="note">Your changes stay in this browser and are labelled “edited locally”. They are not sourced, and the data file, the risk view and the 3D model do not change.${stored?'':' <b>This browser is blocking storage, so edits last only until you reload.</b>'}</p>
+      <div class="bxwrap"><table class="bxt"><thead><tr><th>Part</th><th>Count</th><th>Maker</th><th></th></tr></thead><tbody>${bomRows().map(r=>`<tr data-bxrow="${esc(r.id)}">
+        ${FIELDS.map(f=>`<td><input type="text" data-bx="${esc(r.id)}" data-bxf="${f}" value="${esc(r[f])}" maxlength="200" aria-label="${esc(f+' of '+(r.part||'new part'))}"${f==='count'?' inputmode="numeric" size="4"':''}${r.status==='removed'?' disabled':''}></td>`).join('')}
+        <td><span class="bxtag">${bomTag(r)}${bomWas(r)}</span> <button type="button" class="pbtn" data-bxrm="${esc(r.id)}">${r.status==='removed'?'Restore':'Remove'}</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="pbtns"><button type="button" class="pbtn" id="bxadd">Add a part</button><button type="button" class="pbtn" id="bxreset">Reset to original</button></div></details>`;
+    const d=el.querySelector('details'); d.addEventListener('toggle',()=>{ bomOpen=d.open; });
+  }
+  function bomAfter(){ saveBom(); const s=$('#hwbom summary'); if(s) s.textContent=bomSummary(); ctx.detail(); }
+  function bomChange(e){
+    const t=e.target, id=t.dataset&&t.dataset.bx; if(!id) return;
+    const f=t.dataset.bxf; if(!FIELDS.includes(f)) return;
+    const v=t.value.slice(0,200), a=bom.added.find(x=>x.id===id);
+    if(a) a[f]=v;
+    else if(srcById.has(id)){
+      const e2=Object.assign({},bom.edits.get(id));
+      if(v===text(srcById.get(id)[f])) delete e2[f]; else e2[f]=v;
+      if(Object.keys(e2).length) bom.edits.set(id,e2); else bom.edits.delete(id);
+    }
+    const r=bomRows().find(x=>x.id===id), tr=t.closest('tr'); /* update the label in place, so focus is not lost */
+    if(r&&tr) tr.querySelector('.bxtag').innerHTML=bomTag(r)+bomWas(r);
+    bomAfter();
+  }
+  function bomClick(e){
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.bxrm!=null){
+      const id=b.dataset.bxrm;
+      if(srcById.has(id)){ if(bom.removed.has(id)) bom.removed.delete(id); else bom.removed.add(id); }
+      else bom.added=bom.added.filter(x=>x.id!==id);
+    } else if(b.id==='bxadd'){
+      let n=1; while(bom.added.some(x=>x.id==='local-'+n)) n++;
+      bom.added.push({id:'local-'+n,part:'',count:'',maker:''});
+    } else if(b.id==='bxreset'){ bom=blank(); }
+    else return;
+    bomOpen=true; saveBom(); bomBuild(); ctx.detail();
+  }
+  tools.push({
+    render(){ const el=$('#hwbom'); if(!el) return; el.addEventListener('change',bomChange); el.addEventListener('click',bomClick); bomBuild(); },
+    drop(){ const el=$('#hwbom'); if(el){ el.removeEventListener('change',bomChange); el.removeEventListener('click',bomClick); } }
+  });
+  (function(){ const s=document.createElement('style'); s.textContent='.bxwrap{overflow:auto;max-height:340px;margin-top:8px}table.bxt{min-width:520px}table.bxt td{padding:3px 5px}table.bxt input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line2);border-radius:3px;padding:3px 5px;font:inherit}.bxwas{display:block;color:var(--mute)}'; document.head.appendChild(s); })();
+
   return {
     render(){ run('render'); },
     sync(){ run('sync'); },
     apply(){ run('apply'); },
     drop(){ run('drop'); },
-    click(b){ run('click',b); }
+    click(b){ run('click',b); },
+    bomRows, bomEdited:()=>bomCount()
   };
 };
 })();
