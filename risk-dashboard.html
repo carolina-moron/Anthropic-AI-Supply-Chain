@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cyber risk assessment and response dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="risk-dashboard.css">
+</head>
+<body>
+<header class="top">
+  <div class="titlebar">
+    <a id="back" class="back" href="index.html">&larr; Back to the site</a>
+    <h1>Cyber risk assessment and response</h1>
+    <p class="sub">Read live from <a href="assessment/report.html" target="_blank" rel="noopener">the assessment report</a>. Due dates are judged against <span id="asof"></span>.</p>
+  </div>
+  <div class="searchbar" role="search">
+    <label for="q">Search every field of every risk</label>
+    <div class="searchrow">
+      <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Try: weights, AWS, 8.16, PR.AA, CISO, CA-04, &quot;prompt injection&quot;">
+      <button type="button" id="clear">Clear all</button>
+      <button type="button" id="csv">Export CSV</button>
+      <button type="button" id="print">Print view</button>
+    </div>
+  </div>
+  <div id="filters" class="filters"></div>
+  <p id="status" class="status" role="status" aria-live="polite">Loading the assessment&hellip;</p>
+</header>
+
+<div id="error" class="error" role="alert" hidden></div>
+
+<main id="app" hidden>
+  <div class="work" data-pane="list">
+    <section class="matrixpane" aria-labelledby="mxh">
+      <div class="panehead">
+        <h2 id="mxh">Likelihood &times; impact matrix</h2>
+        <div id="views" class="seg" role="group" aria-label="Matrix view">
+          <button type="button" data-view="inherent">Inherent</button>
+          <button type="button" data-view="residual">Residual</button>
+          <button type="button" data-view="movement">Movement</button>
+          <button type="button" data-view="layers">Layer &times; Tier</button>
+        </div>
+      </div>
+      <p id="mxnote" class="note"></p>
+      <div class="mxscroll risk"><div id="matrix" class="matrix"></div></div>
+      <div id="layerwrap" class="mxscroll" hidden><div id="layermap" class="layermap"></div></div>
+      <div id="legend" class="legend"></div>
+      <div id="moves"></div>
+      <details id="axes"><summary>Axis definitions and rating bands</summary><div id="axesbody"></div></details>
+    </section>
+    <div class="side">
+      <div class="seg panetabs" role="group" aria-label="Side panel">
+        <button type="button" data-pane="list">Ranked list</button>
+        <button type="button" data-pane="detail">Risk detail</button>
+      </div>
+      <section class="listpane" aria-labelledby="lsh">
+        <h2 id="lsh">Ranked risks</h2>
+        <ol id="list"></ol>
+      </section>
+      <section id="detail" class="detailpane" aria-label="Risk detail" tabindex="-1"></section>
+    </div>
+  </div>
+  <section id="tiles" class="tiles" aria-label="Register summary, all risks"></section>
+  <section class="timelinepane" aria-labelledby="tlh">
+    <h2 id="tlh">Response timeline: all due dates</h2>
+    <p class="note">Corrective action dates, risk target dates and interim milestones. Select a date to filter the dashboard.</p>
+    <ol id="timeline" class="timeline"></ol>
+  </section>
+</main>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+<div id="printarea"></div>
+<script src="risk-dashboard.js"></script>
+</body>
+</html>
