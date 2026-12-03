@@ -671,6 +671,7 @@ function hardwareBlock(){
    <div><div class="viewer big" id="hv"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div><label class="lbl" style="display:block;margin-top:8px;font-size:12px">Break the model apart: <input id="hvexp" type="range" min="0" max="100" value="0" style="width:60%;vertical-align:middle"></label><div class="pkeys" id="hvk"></div>${matsBlock(p)}</div>
    <div class="panel"><span class="lbl" style="font-size:12px">${esc(tierOf[p.tier].name)}</span><h3>${esc(p.name)}</h3><p class="role" style="color:var(--fg)">${esc(p.what)}</p>
     <hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><h2 class="lbl" style="font-size:12px">Who makes it</h2>
+    ${countryShares(p)}
     ${p.makers.map(m=>`<div class="ent"><b>${esc(m.n)}</b> <span class="chip">${esc(m.c)}</span>${meta(m)}<p>${esc(m.share||'')}</p></div>`).join('')}
     ${p.rules&&p.rules.length?`<hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><h2 class="lbl" style="font-size:12px">Rules that bite on it</h2>${p.rules.map(id=>REGS.find(r=>r.id===id)).filter(Boolean).map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}</div>`).join('')}`:''}
     <div class="pbtns" style="margin-top:12px">${p.countries.map(c=>`<a class="pbtn" href="#globe" data-c="${c}">${esc(byIso[c]?byIso[c].name:c)} on the globe</a>`).join('')}</div>
@@ -1312,6 +1313,18 @@ function rackBlock(){
     ${rackModel==='lenovo'?nodes.map(n=>`<div>${esc(n.label)}: <b>${n.watts} W</b></div>`).join(''):'<p class="note">Rated power is not in the sources for this model.</p>'}<p class="note" style="margin-top:8px">Sum of rated draws in the BOM. PSUs are 2600 W each, N+N. Not measured.</p></div></div></div></section>`;
 }
 let rkSelNode=null;
+/* who makes it, by country: the shares the sources state, summed per country; makers with no stated share are counted */
+function countryShares(p){
+  const ms=p.makers||[]; if(!ms.length) return '<p class="note">No makers sourced for this product yet.</p>';
+  const agg={};
+  ms.forEach(m=>{ const pct=(m.share||'').match(/(\d+(?:\.\d+)?)\s*%/); const v=pct?parseFloat(pct[1]):null;
+    (m.c||'Not recorded').split(',').map(s=>s.trim()).filter(Boolean).forEach(c=>{ const a=agg[c]=agg[c]||{n:0,pct:0,hasPct:false}; a.n++; if(v!=null){ a.pct+=v; a.hasPct=true; } }); });
+  const rows=Object.entries(agg).sort((a,b)=>b[1].pct-a[1].pct||b[1].n-a[1].n);
+  const max=Math.max(...rows.map(r=>r[1].pct),1);
+  return `<div class="panel" style="padding:12px;margin:10px 0"><span class="lbl">By country of maker</span>
+   ${rows.map(([c,a])=>`<div class="tvbar" style="grid-template-columns:minmax(140px,200px) 1fr 150px;cursor:default"><span>${esc(c)}</span><i style="width:${a.hasPct?(a.pct/max*100):0}%;background:var(--ice)"></i><b style="font-family:var(--mono);font-weight:400;font-size:13px">${a.hasPct?esc(a.pct)+'% stated':'no % stated'} · ${a.n} maker${a.n>1?'s':''}</b></div>`).join('')}
+   <p class="note" style="margin-top:6px">Percentages are the shares each source states, summed by country. They are not a full market split and do not add to 100%.</p></div>`;
+}
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
   document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(page?id:'globe')?'page':'false'));
