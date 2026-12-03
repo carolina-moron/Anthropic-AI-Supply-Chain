@@ -31,6 +31,8 @@ Sanctions and geography
 - [ ] Taiwan figures: the "over 90%" claim is not supported by the sources; the page says so. Find a source for a wider figure, or keep the narrower one.
 
 Transport and risk
+- [ ] Multi-layer ownership of Anthropic in Sayari. The beneficial-owner trace and the network traversal return only officers, directors and registered agents (30 results, one step out). State-backed investors (GIC, Temasek, QIA, MGX) are not in that trace. Next: search each investor in Sayari, then trace its parents two to three layers up, and record the state funding behind each. Screen at any percentage, not only at 50%.
+- [ ] Screen the built-in materials in Sayari: the makers of each material in the bills of materials, not only the chip and server makers.
 - [ ] Transport legs and carriers for each route (the Risk teardown page shows trace stages only).
 - [ ] Risk scores per product on the Risk teardown page (the page lists gaps but does not score).
 - [ ] Owners and due dates for the mitigation plan (not in the data).
