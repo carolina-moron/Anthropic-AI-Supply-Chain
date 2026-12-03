@@ -176,6 +176,21 @@ table.mx tbody th{white-space:nowrap;vertical-align:middle}
   .view{overflow:visible}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.tvsum{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0}
+.gstack{display:flex;height:10px;min-width:180px;flex:1;border-radius:3px;overflow:hidden;background:var(--line)}
+.gstack i{display:block;height:100%}
+.tvbars{margin:10px 0}
+.tvbar{display:grid;grid-template-columns:minmax(120px,240px) 1fr 40px;gap:10px;align-items:center;width:100%;background:none;border:0;color:var(--fg);padding:4px 0;cursor:pointer;text-align:left;font:inherit}
+.tvbar i{display:block;height:10px;background:var(--ice);border-radius:2px;opacity:.75}
+.tvbar.on i{opacity:1;background:#ffffff}
+.tvbar b{font-family:var(--mono);font-weight:400;color:var(--mute)}
+.tvq{width:100%;max-width:420px;margin:10px 0;padding:8px 10px;background:var(--panel2);color:var(--fg);border:1px solid var(--line2);border-radius:4px;font:inherit}
+.tvcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:8px}
+.tvcard{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px}
+.tvcard h3{font-family:var(--display);font-size:17px;text-transform:uppercase;letter-spacing:.03em;margin:0 0 8px;color:var(--fg)}
+.tvf{margin-top:6px}
+.tvf small{display:block;font-family:var(--mono);font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.tvf div{font-size:13.5px;color:var(--fg);line-height:1.45}
 </style>
 
 <div class="app">
@@ -390,6 +405,10 @@ document.addEventListener('click',e=>{
   const ct=e.target.closest('[data-ct]'); if(ct){ ctier=ct.dataset.ct; route(); return; }
   const hx=e.target.closest('[data-hpx]'); if(hx){ hsel=hx.dataset.hpx; return; }
   const cf=e.target.closest('[data-cqf]'); if(cf){ cq=cf.dataset.cqf; ctier='all'; cgrp='country'; csel=null; return; }
+  const fmb=e.target.closest('[data-fm]'); if(fmb){ fmSel=fmb.dataset.fm; route(); return; }
+  const nf=e.target.closest('[data-nistf]'); if(nf){ nistF=nf.dataset.nistf; nistC=null; route(); return; }
+  const nc=e.target.closest('[data-nistc]'); if(nc){ nistC=nc.dataset.nistc||null; route(); return; }
+  const tvf=e.target.closest('[data-tvf]'); if(tvf){ const [tid,bc,k]=tvf.dataset.tvf.split('|'), st=TV_STATE[+tid]; if(st){ st.f=bc==='-'?null:{c:+bc,v:st.vals[+k]}; tvRender(+tid); } return; }
   const rmc=e.target.closest('[data-rmc]'); if(rmc){ rmCat=rmc.dataset.rmc; rmSel=null; drawRiskmap(); return; }
   const rml=e.target.closest('[data-rml]'); if(rml){ rmLayer=rml.dataset.rml; drawRiskmap(); return; }
   const rmr=e.target.closest('[data-rmr]'); if(rmr){ rmSel=rmr.dataset.rmr; rmCo=null; drawRiskmap(); return; }
@@ -402,7 +421,7 @@ document.addEventListener('click',e=>{
   const gn=e.target.closest('[data-n]'); if(gn){ gsel=gsel===gn.dataset.n&&gn.tagName!=='BUTTON'?null:gn.dataset.n; drawGraph(); return; }
   if(e.target.closest('#gsvg')&&gsel){ gsel=null; drawGraph(); }
 });
-document.addEventListener('input',e=>{ if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } });
+document.addEventListener('input',e=>{ if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } if(e.target.matches&&e.target.matches('[data-tvq]')){ const id=+e.target.dataset.tvq; TV_STATE[id].q=e.target.value; tvRender(id); const again=document.querySelector(`[data-tvq="${id}"]`); if(again){ again.focus(); again.setSelectionRange(e.target.value.length,e.target.value.length); } } });
 document.addEventListener('change',e=>{ if(e.target.id==='tsel'){ tsel=e.target.value; sel=null; rsel=null; rmode=null; drawRail(); drawRead(); paint();
   const t=TR(); if(t&&globe&&vmode==='globe'){ const c=byIso[t.focus||t.stages[t.stages.length>2?Math.floor(t.stages.length/2):0].stops[0].iso]; if(c){ globe.controls().autoRotate=false; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:2.3},900); } } } });
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('g[data-n]')){ e.preventDefault(); gsel=e.target.dataset.n; drawGraph(); } });
@@ -546,11 +565,6 @@ function hardwareBlock(){
     <div class="pbtns" style="margin-top:12px">${p.countries.map(c=>`<a class="pbtn" href="#globe" data-c="${c}">${esc(byIso[c]?byIso[c].name:c)} on the globe</a>`).join('')}</div>
    </div></div></section>`;
 }
-function regsBlock(){
-  const sts=['all',...new Set(REGS.map(r=>r.status))], list=REGS.filter(r=>fsel==='all'||r.status===fsel), jur=[...new Set(REGS.map(r=>r.jur))];
-  return `<section><div class="pbtns">${sts.map(s=>`<button class="pbtn" data-f="${esc(s)}" aria-pressed="${s===fsel}">${esc(s)} (${s==='all'?REGS.length:REGS.filter(r=>r.status===s).length})</button>`).join('')}</div></section>`+
-   jur.map(j=>{const rows=list.filter(r=>r.jur===j); if(!rows.length) return ''; return `<section><h2>${esc(j)}</h2><div class="tw"><table><thead><tr><th>Measure</th><th>What it requires</th><th>Bites on</th><th>Status</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.name)}</b>${meta(r)}<small>${esc(r.cite||'')}</small></td><td>${esc(r.what)}</td><td>${esc(r.link||'')}</td><td>${pill(r.status)}<small>${esc(r.date||'')}</small></td></tr>`).join('')}</tbody></table></div></section>`}).join('');
-}
 /* ownership network: layered columns, positions from group + order */
 const GK={anthropic:'#ffffff',person:'#8f9bff',sub:'#c9d6e6',both:'#f2c35b',investor:'#6fd3ff',supplier:'#5fe0b5',owner:'#9fb4c9',risk:'#ff6b62',sanctioned:'#ff6b62',bridge:'#8aa0bb'};
 const GKN={anthropic:'Anthropic',person:'Control person',sub:'Subsidiary or vehicle',both:'Supplier and shareholder',investor:'Shareholder',supplier:'Supplier',owner:'Owner on record',risk:'Diversion-linked company',sanctioned:'Sanctioned party',bridge:'Intermediate company'};
@@ -625,12 +639,6 @@ function drawCo(){
    ${(c.products||[]).length?`<div class="cosec"><h2 class="lbl" style="font-size:12px">What it makes, in 3D</h2><div class="pbtns">${c.products.map(id=>prodById[id]).filter(Boolean).map(p=>`<a class="pbtn" href="#hardware" data-hpx="${p.id}">${esc(p.name)}</a>`).join('')}</div></div>`:''}`;
   pf.scrollTop=0;
 }
-function matrixBlock(b){
-  const L=['Very High','High','Moderate','Low','Very Low'], I=['Very Low','Low','Moderate','High','Very High'];
-  const T=[['Very Low','Low','Moderate','High','Very High'],['Very Low','Low','Moderate','High','Very High'],['Very Low','Low','Moderate','Moderate','High'],['Very Low','Low','Low','Low','Moderate'],['Very Low','Very Low','Very Low','Low','Low']];
-  const col={'Very High':'rgba(255,107,98,.42)','High':'rgba(255,107,98,.24)','Moderate':'rgba(242,195,91,.20)','Low':'rgba(95,224,181,.14)','Very Low':'rgba(95,224,181,.07)'};
-  return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><div class="tw"><table class="mx"><thead><tr><th>Likelihood ↓ · Impact →</th>${I.map(i=>`<th>${i}</th>`).join('')}</tr></thead><tbody>${L.map((l,r)=>`<tr><th>${l}</th>${I.map((i,c)=>`<td style="background:${col[T[r][c]]}"><small style="color:var(--dim)">${T[r][c]}</small>${D.risks.filter(k=>k.l===l&&k.i===i).map(k=>`<b title="${esc(k.name)}">${esc(k.id)}</b>`).join(' ')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
-}
 function drawDoc(p){
   if(hv){hv.dispose();hv=null}
   $('#doc').innerHTML=`<div><h2>${esc(p.title)}</h2><p class="sub">${esc(p.lede||'')}</p></div>`+p.blocks.map(b=>{
@@ -642,10 +650,12 @@ function drawDoc(p){
     if(b.type==='hardware') return hardwareBlock();
     if(b.type==='regs') return regsBlock();
     if(b.type==='riskmap') return riskmapBlock();
+    if(b.type==='fmac') return fmacBlock();
+    if(b.type==='nistcsf') return nistBlock();
     if(b.type==='warn') return `<div class="warn">${b.html}</div>`;
     if(b.type==='prose') return `<section><h2>${esc(b.title)}</h2><div class="prose">${b.html}</div></section>`;
     if(b.type==='sources') return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><ol class="sources">${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.publisher)}${s.date?' · '+esc(s.date):''}</small></li>`).join('')}</ol></section>`;
-    if(b.type==='table') return `<section><h2>${esc(b.title)}</h2>${b.note?`<p class="sub">${esc(b.note)}</p>`:''}<div class="tw"><table><thead><tr>${b.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map(r=>`<tr>${r.map(c=>`<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
+    if(b.type==='table') return tableViz(b);
     return '';
   }).join('');
 }
@@ -823,6 +833,117 @@ function drawRiskmap(){
   $('#rmmap').innerHTML=mh;
   $('#rmkeys').innerHTML=(rmLayer==='regs'?'<span>Darker blue = more regulations in the register</span>':D.riskcats.map(c=>`<span><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span>`).join(''))+'<span><i class="dot" style="background:#dbe7f5"></i>Country with at least one risk placed on it</span>';
 }
+/* visual replacements for tables: card view with bar filter, search and grade mix */
+const TV_BLOCKS=[], TV_STATE=[];
+const GCOL={S:'#5fe0b5',D:'#6fd3ff',R:'#f2c35b',E:'#ff9b6b',A:'#8aa0bb'};
+const txt=c=>c==null?'':typeof c!=='object'?String(c):(c.t||((c.h||'').replace(/<[^>]+>/g,''))||'');
+function tableViz(b){
+  const id=TV_BLOCKS.push(b)-1; TV_STATE[id]={q:'',f:null,vals:[]};
+  return `<section><h2>${esc(b.title)}</h2>${b.note?`<p class="sub">${esc(b.note)}</p>`:''}<div data-tvb="${id}"></div></section>`;
+}
+function tvRender(id){
+  const b=TV_BLOCKS[id], st=TV_STATE[id], el=document.querySelector(`[data-tvb="${id}"]`); if(!b||!el) return;
+  const rows=b.rows||[], cols=b.cols||[];
+  const gc={}; rows.forEach(r=>r.forEach(c=>{ if(c&&typeof c==='object'&&c.g) gc[c.g]=(gc[c.g]||0)+1; }));
+  const gtot=Object.values(gc).reduce((a,x)=>a+x,0);
+  let bc=-1;
+  for(let ci=1;ci<cols.length&&bc<0;ci++){ const n=new Set(rows.map(r=>txt(r[ci]))).size; if(n>=2&&n<=12) bc=ci; }
+  const pass=r=>(!st.q||r.some(c=>txt(c).toLowerCase().includes(st.q.toLowerCase())))&&(!st.f||txt(r[st.f.c])===st.f.v);
+  const shown=rows.filter(pass);
+  let h=`<div class="tvsum"><span><b>${rows.length}</b> rows${shown.length!==rows.length?` · showing ${shown.length}`:''}</span>`;
+  if(gtot) h+=`<div class="gstack" aria-label="Evidence grades">${Object.keys(GCOL).filter(k=>gc[k]).map(k=>`<i style="flex:${gc[k]};background:${GCOL[k]}" title="${k}: ${GRADE[k]} (${gc[k]})"></i>`).join('')}</div><div class="keys">${Object.keys(GCOL).filter(k=>gc[k]).map(k=>`<span><span class="g ${k}">${k}</span> ${esc(GRADE[k])} · ${gc[k]}</span>`).join('')}</div>`;
+  h+='</div>';
+  if(bc>=0){
+    const counts={}; rows.forEach(r=>{const v=txt(r[bc]); counts[v]=(counts[v]||0)+1;});
+    const vals=Object.keys(counts); st.vals=vals; const max=Math.max(...Object.values(counts),1);
+    h+=`<div class="tvbars"><p class="lbl" style="font-size:11px">By ${esc(cols[bc])}${st.f?` · <button class="pbtn" data-tvf="${id}|-|-">clear filter</button>`:''}</p>${vals.sort((a,b2)=>counts[b2]-counts[a]).map(v=>`<button class="tvbar${st.f&&st.f.v===v?' on':''}" data-tvf="${id}|${bc}|${vals.indexOf(v)}"><span>${esc(v||'—')}</span><i style="width:${counts[v]/max*100}%"></i><b>${counts[v]}</b></button>`).join('')}</div>`;
+  }
+  h+=`<input class="tvq" data-tvq="${id}" type="search" placeholder="Search this view" value="${esc(st.q)}" aria-label="Search this view">`;
+  h+=`<div class="tvcards">${shown.map(r=>`<article class="tvcard"><h3>${cell(r[0])}</h3>${r.slice(1).map((c,i)=>{const v=cell(c); return v&&v.trim()?`<div class="tvf"><small>${esc(cols[i+1]||'')}</small><div>${v}</div></div>`:'';}).join('')}</article>`).join('')}</div>`;
+  el.innerHTML=h;
+}
+function statusBar(rows){
+  const cnt={}; rows.forEach(r=>cnt[r.status]=(cnt[r.status]||0)+1); const n=rows.length||1, pal=['#5fe0b5','#f2c35b','#6fd3ff','#8f9bff','#8aa0bb'];
+  return `<div class="gstack">${Object.keys(cnt).map((k,i)=>`<i style="flex:${cnt[k]};background:${pal[i%pal.length]}" title="${esc(k)}: ${cnt[k]}"></i>`).join('')}</div><div class="keys">${Object.keys(cnt).map((k,i)=>`<span><i class="dot" style="background:${pal[i%pal.length]}"></i>${esc(k)} · ${cnt[k]} of ${n}</span>`).join('')}</div>`;
+}
+function regsBlock(){
+  const sts=['all',...new Set(REGS.map(r=>r.status))], list=REGS.filter(r=>fsel==='all'||r.status===fsel), jur=[...new Set(REGS.map(r=>r.jur))];
+  return `<section><div class="pbtns">${sts.map(s=>`<button class="pbtn" data-f="${esc(s)}" aria-pressed="${s===fsel}">${esc(s)} (${s==='all'?REGS.length:REGS.filter(r=>r.status===s).length})</button>`).join('')}</div></section>`+
+   jur.map(j=>{const rows=list.filter(r=>r.jur===j); if(!rows.length) return ''; return `<section><h2>${esc(j)}</h2>${statusBar(rows)}<div class="tvcards">${rows.map(r=>`<article class="tvcard"><h3>${esc(r.name)}</h3><div>${pill(r.status)} <small>${esc(r.date||'')}${r.cite?' · '+esc(r.cite):''}</small></div><div class="tvf"><small>What it requires</small><div>${esc(r.what)}</div></div><div class="tvf"><small>Bites on</small><div>${esc(r.link||'')}</div></div>${meta(r)}</article>`).join('')}</div></section>`;}).join('');
+}
+function matrixBlock(b){
+  const L=['Very High','High','Moderate','Low','Very Low'], I=['Very Low','Low','Moderate','High','Very High'];
+  const T=[['Very Low','Low','Moderate','High','Very High'],['Very Low','Low','Moderate','High','Very High'],['Very Low','Low','Moderate','Moderate','High'],['Very Low','Low','Low','Low','Moderate'],['Very Low','Very Low','Very Low','Low','Low']];
+  const fill={'Very High':'#ff6b62','High':'#f2a06b','Moderate':'#f2c35b','Low':'#5fe0b5','Very Low':'#2a7f66'};
+  const W=104,H=78,x0=108,y0=26;
+  let s='';
+  L.forEach((l,r)=>{ I.forEach((i,c)=>{ const lv=T[r][c]; s+=`<rect x="${x0+c*W}" y="${y0+r*H}" width="${W-4}" height="${H-4}" rx="4" fill="${fill[lv]}" opacity=".22"/><text x="${x0+c*W+6}" y="${y0+r*H+14}" font-size="9" fill="#8aa0bb">${lv}</text>`; });
+    s+=`<text x="${x0-8}" y="${y0+r*H+H/2}" text-anchor="end" font-size="11" fill="#8aa0bb">${l}</text>`; });
+  I.forEach((i,c)=>{ s+=`<text x="${x0+c*W+W/2}" y="${y0+5*H+14}" text-anchor="middle" font-size="11" fill="#8aa0bb">${i}</text>`; });
+  s+=`<text x="${x0+2.5*W}" y="${y0+5*H+34}" text-anchor="middle" font-size="12" fill="#dbe7f5">Impact</text><text transform="translate(18,${y0+2.5*H}) rotate(-90)" text-anchor="middle" font-size="12" fill="#dbe7f5">Likelihood</text>`;
+  const cells={}; b.risks=D.risks; D.risks.forEach(k=>{ const key=k.l+'|'+k.i; (cells[key]=cells[key]||[]).push(k); });
+  Object.entries(cells).forEach(([key,ks])=>{ const [l,i]=key.split('|'), r=L.indexOf(l), c=I.indexOf(i); if(r<0||c<0) return;
+    ks.forEach((k,j)=>{ const x=x0+c*W+W/2-2, y=y0+r*H+H/2-2+(j%2?14:-8)*(ks.length>1?1:0), dx=(j-(ks.length-1)/2)*24;
+      s+=`<g><title>${esc(k.name)}</title><circle cx="${x+dx}" cy="${y}" r="11" fill="#060a13" stroke="#dbe7f5" stroke-width="1.2"/><text x="${x+dx}" y="${y+3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#dbe7f5">${esc(k.id)}</text></g>`; }); });
+  return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><div class="panel" style="padding:8px"><svg viewBox="0 0 ${x0+5*W+10} ${y0+5*H+46}" style="width:100%;height:auto;display:block" role="img" aria-label="Risk matrix">${s}</svg></div></section>`;
+}
+/* FMA-C visual: mission, functions and tools, hazard x loss matrix, constraints, dependency (shop only) */
+let fmSel='kinka';
+function fmacBlock(){
+  const F=fmSel==='anth'?D.fmacAnth:D.fmac; if(!F) return '';
+  const H=F.hazards, L=F.losses, FC=F.constraints;
+  const toggle=`<div class="pbtns"><button class="pbtn" data-fm="kinka" aria-pressed="${fmSel==='kinka'}">Two-person plant shop (case)</button><button class="pbtn" data-fm="anth" aria-pressed="${fmSel==='anth'}">Anthropic</button></div>`;
+  const mission=['X','Y','Z'].map(k=>`<div class="tvcard"><span class="lbl" style="font-size:11px">${k}</span><div style="margin-top:6px;color:var(--fg);font-size:14px;line-height:1.45">${esc(F.mission[k])}</div></div>`).join('');
+  const streamsHtml=(F.streams&&F.streams.length)?`<h2>Revenue and what it runs on</h2><div class="tvsum">${F.streams.map(s=>`<div class="gstack" style="flex:${s.pct}"><i style="flex:1;background:var(--ice)" title="${esc(s.n)}"></i></div>`).join('')}</div><div class="keys">${F.streams.map(s=>`<span>${esc(s.n)}, ${esc(s.note)}</span>`).join('')}</div>`:'';
+  const fn=F.functions.map(f=>`<div class="tvcard"><h3>${esc(f.f)}</h3><div class="tvf"><small>Tools and providers</small><div>${f.tools.map(t=>`<span class="pill" style="margin:2px">${esc(t)}</span>`).join(' ')}</div></div><div class="tvf"><small>Fallback when it fails</small><div>${esc(f.backup)}</div></div></div>`).join('');
+  const cw=86,ch=62,x0=150,y0=60; let mx='';
+  L.forEach((l,c)=>{ mx+=`<text x="${x0+c*cw+cw/2}" y="${y0-14}" text-anchor="middle" font-size="11" fill="#8aa0bb">${esc(l.id)}</text>`; });
+  H.forEach((hz,r)=>{ mx+=`<text x="${x0-10}" y="${y0+r*ch+ch/2+4}" text-anchor="end" font-size="11" fill="#dbe7f5">${esc(hz.id)} ${esc(hz.n)}</text>`;
+    L.forEach((l,c)=>{ const on=hz.losses.includes(l.id); mx+=`<rect x="${x0+c*cw}" y="${y0+r*ch}" width="${cw-4}" height="${ch-4}" rx="4" fill="${on?'#ff6b62':'#0d1728'}" opacity="${on?.35:1}" stroke="#1d3352"/>${on?`<circle cx="${x0+c*cw+(cw-4)/2}" cy="${y0+r*ch+(ch-4)/2}" r="8" fill="#ff6b62"/>`:''}`; }); });
+  const matrix=`<svg viewBox="0 0 ${x0+L.length*cw+10} ${y0+H.length*ch+10}" style="width:100%;height:auto;display:block" role="img" aria-label="Hazards by unacceptable loss">${mx}</svg>`;
+  const fcs=FC.map(c=>`<article class="tvcard"><h3>${esc(c.id)} · ${esc(c.n)}</h3><div class="tvf"><small>Addresses hazard</small><div>${c.hz.map(x=>`<span class="pill" style="margin:2px">${esc(x)}</span>`).join(' ')}</div></div><div class="tvf"><small>Required action</small><div>${esc(c.action)}</div></div></article>`).join('');
+  let depHtml='';
+  if(F.people){
+    const W=960,Hh=340; let dep=''; const fns=F.functions; const ox=[300,660], oy=170;
+    fns.forEach((f,i)=>{ const x=60+(i%4)*210, y=20+Math.floor(i/4)*90+(i>=4?40:0), who=i%2?0:1;
+      dep+=`<line x1="${x+90}" y1="${y+22}" x2="${ox[who]}" y2="${oy}" stroke="#2a4a72" stroke-width="1.2"/><line x1="${x+90}" y1="${y+22}" x2="${ox[1-who]}" y2="${oy}" stroke="#2a4a72" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+      dep+=`<rect x="${x}" y="${y}" width="180" height="44" rx="4" fill="#111f35" stroke="#2a4a72"/><text x="${x+90}" y="${y+27}" text-anchor="middle" font-size="12" fill="#dbe7f5">${esc(f.f)}</text>`; });
+    dep+=`<circle cx="${ox[0]}" cy="${oy}" r="36" fill="#0d1728" stroke="#f2c35b" stroke-width="2"/><text x="${ox[0]}" y="${oy+4}" text-anchor="middle" font-size="13" fill="#f2c35b">Owner A</text>`;
+    dep+=`<circle cx="${ox[1]}" cy="${oy}" r="36" fill="#0d1728" stroke="#f2c35b" stroke-width="2"/><text x="${ox[1]}" y="${oy+4}" text-anchor="middle" font-size="13" fill="#f2c35b">Owner B</text>`;
+    depHtml=`<h2>Who holds each function</h2><p class="sub">${esc(F.people.note)}</p><div class="panel" style="padding:8px"><svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto;display:block" role="img" aria-label="Every function depends on one of two owners">${dep}</svg></div>`;
+  }
+  const crit=F.critical.map(c=>`<article class="tvcard"><h3>${esc(c.h)}</h3>${c.items.map(i=>`<div class="tvf"><div>${esc(i)}</div></div>`).join('')}</article>`).join('');
+  return `<section>${toggle}<p class="sub">${esc(F.source)}</p>
+   <h2>Mission</h2><div class="tvcards" style="grid-template-columns:repeat(3,minmax(0,1fr))">${mission}</div>
+   ${streamsHtml}
+   <h2>Functions, tools and fallbacks</h2><div class="tvcards">${fn}</div>
+   <h2>Hazards against losses</h2><p class="sub">An X marks a hazard that can cause that loss.</p><div class="panel" style="padding:8px">${matrix}</div>
+   <div class="tvcards" style="margin-top:10px">${H.map(hz=>`<article class="tvcard"><h3>${esc(hz.id)} · ${esc(hz.n)}</h3><div class="tvf"><div>${esc(hz.text)}</div></div><div class="tvf"><small>Losses</small><div>${hz.losses.map(l=>`<span class="pill" style="margin:2px">${esc(l)}</span>`).join(' ')}</div></div>${hz.riskmap?`<div class="tvf"><small>Register ids</small><div>${hz.riskmap.map(x=>`<span class="pill" style="margin:2px">${esc(x)}</span>`).join(' ')}</div></div>`:''}</article>`).join('')}</div>
+   <h2>Functional constraints</h2><div class="tvcards">${fcs}</div>
+   ${depHtml}
+   <h2>Most critical risks</h2><div class="tvcards">${crit}</div></section>`;
+}
+/* NIST CSF 2.0 ring: click a function, then a category */
+let nistF='GV', nistC=null;
+function nistArc(cx,cy,r0,r1,a0,a1){ const p=(r,a)=>[cx+r*Math.cos(a),cy+r*Math.sin(a)]; const [x0,y0]=p(r1,a0),[x1,y1]=p(r1,a1),[x2,y2]=p(r0,a1),[x3,y3]=p(r0,a0); const big=(a1-a0)>Math.PI?1:0;
+  return `M${x0},${y0} A${r1},${r1} 0 ${big} 1 ${x1},${y1} L${x2},${y2} A${r0},${r0} 0 ${big} 0 ${x3},${y3} Z`; }
+function nistBlock(){
+  const N=D.nist; if(!N) return '';
+  const cx=260,cy=260; const segs=N.functions.map((f,i)=>{ const a0=-Math.PI/2+i*Math.PI/3+0.02, a1=a0+Math.PI/3-0.04, am=(a0+a1)/2, on=f.id===nistF;
+    const [tx,ty]=[cx+165*Math.cos(am), cy+165*Math.sin(am)];
+    return `<g data-nistf="${f.id}" style="cursor:pointer" role="button" tabindex="0"><path d="${nistArc(cx,cy,95,230,a0,a1)}" fill="${on?'#6fd3ff':'#111f35'}" stroke="#2a4a72" opacity="${on?.95:.9}"/><text x="${tx}" y="${ty-4}" text-anchor="middle" font-size="18" font-weight="700" fill="${on?'#060a13':'#dbe7f5'}" style="font-family:var(--display)">${esc(f.name.toUpperCase())}</text><text x="${tx}" y="${ty+14}" text-anchor="middle" font-size="11" fill="${on?'#060a13':'#8aa0bb'}">${f.id} · ${f.cats.length}</text></g>`; }).join('');
+  const ring=`<svg viewBox="0 0 520 520" style="width:100%;max-width:520px;height:auto;display:block" role="img" aria-label="NIST CSF 2.0 functions ring">${segs}<circle cx="${cx}" cy="${cy}" r="92" fill="#060a13" stroke="#2a4a72"/><text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="13" fill="#8aa0bb">NIST CSF 2.0</text><text x="${cx}" y="${cy+14}" text-anchor="middle" font-size="11" fill="#5d7491">22 categories</text></svg>`;
+  const fn=N.functions.find(f=>f.id===nistF)||N.functions[0];
+  let detail='';
+  if(nistC){ const c=fn.cats.find(x=>x.id===nistC);
+    const rs=c.risks.map(id=>(D.riskmap||[]).find(r=>r.id===id)).filter(Boolean);
+    detail=`<button class="pbtn" data-nistc="">← ${esc(fn.name)}</button><h3 style="font-family:var(--display);font-size:22px;margin:10px 0 4px;text-transform:uppercase">${esc(c.id)} · ${esc(c.name)}</h3><p class="role" style="color:var(--fg)">${esc(c.desc)}</p>
+     <div class="cosec"><h2 class="lbl" style="font-size:12px">Risks on this site that touch it</h2>${rs.length?rs.map(r=>`<div class="rule"><b>${esc(r.id)} ${esc(r.name)}</b><p class="note">Score ${r.L*r.I} · ${esc(D.riskcats.find(k=>k.id===r.cat).name)}</p></div>`).join(''):'<p class="note">None mapped. This category has no risk in the register yet.</p>'}<p class="note">The link from category to risk is an analyst mapping, not part of NIST.</p></div>`;
+  } else {
+    detail=`<span class="lbl">${fn.id} · ${esc(fn.name)}</span><p class="role" style="color:var(--fg);margin:6px 0 10px">${esc(fn.desc)}</p><div class="chips">${fn.cats.map(c=>`<button class="pbtn" data-nistc="${c.id}">${esc(c.id)} ${esc(c.name)}</button>`).join('')}</div><p class="note" style="margin-top:12px">Pick a category for its meaning and the risks it touches.</p>`;
+  }
+  return `<section><p class="sub">${esc(N.source)} <a href="${esc(N.link)}" target="_blank" rel="noopener">Read the framework</a></p><div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start"><div class="panel" style="padding:8px">${ring}</div><div class="panel" id="nistpanel" style="min-height:320px">${detail}</div></div></section>`;
+}
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
   document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(page?id:'globe')?'page':'false'));
@@ -833,6 +954,7 @@ function route(){
     if(page.blocks.some(b=>b.type==='anatomy')) drawAnatomy();
     if(page.blocks.some(b=>b.type==='graph')) drawGraph();
     if(page.blocks.some(b=>b.type==='riskmap')) drawRiskmap();
+    document.querySelectorAll('[data-tvb]').forEach(el=>tvRender(+el.dataset.tvb));
     if(page.blocks.some(b=>b.type==='hardware')){ const p=prodById[hsel]||PRODUCTS[0]; if(p) hv=mountViewer($('#hv'),$('#hvk'),p.model); } }
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); }
 }
