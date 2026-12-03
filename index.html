@@ -374,7 +374,7 @@ function paint(){
 }
 function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 function select(iso){
-  sel=iso; rmode=null; drawRail(); drawRead(); paint();
+  sel=iso; rmode=null; drawRail(); drawRead(); $('#read').insertAdjacentHTML('beforeend', netLinks(iso)); paint();
   const c=byIso[iso]; if(globe&&c){globe.controls().autoRotate=false; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:1.7},900)}
 }
 $('#legend').innerHTML=D.tiers.map(t=>`<span><i style="background:${t.color}"></i>${esc(t.short)}</span>`).join('');
@@ -390,6 +390,11 @@ document.addEventListener('click',e=>{
   const ct=e.target.closest('[data-ct]'); if(ct){ ctier=ct.dataset.ct; route(); return; }
   const hx=e.target.closest('[data-hpx]'); if(hx){ hsel=hx.dataset.hpx; return; }
   const cf=e.target.closest('[data-cqf]'); if(cf){ cq=cf.dataset.cqf; ctier='all'; cgrp='country'; csel=null; return; }
+  const rmc=e.target.closest('[data-rmc]'); if(rmc){ rmCat=rmc.dataset.rmc; rmSel=null; drawRiskmap(); return; }
+  const rml=e.target.closest('[data-rml]'); if(rml){ rmLayer=rml.dataset.rml; drawRiskmap(); return; }
+  const rmr=e.target.closest('[data-rmr]'); if(rmr){ rmSel=rmr.dataset.rmr; rmCo=null; drawRiskmap(); return; }
+  const rmco=e.target.closest('[data-rmco]'); if(rmco){ rmCo=rmco.dataset.rmco; rmSel=null; drawRiskmap(); return; }
+  const gl=e.target.closest('[data-gn]'); if(gl){ pendingG=gl.dataset.gn; if(location.hash==='#network') drawGraph(); return; }
   const c=e.target.closest('[data-c]'); if(c){ select(c.dataset.c); return; }
   const p=e.target.closest('[data-p]'); if(p){ rsel=p.dataset.p; drawRead(); return; }
   const h=e.target.closest('[data-hp]'); if(h){ hsel=h.dataset.hp; route(); return; }
@@ -558,8 +563,14 @@ function graphBlock(){
   <div class="keys" style="margin-top:6px">${Object.keys(GRN).map(k=>`<span><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="${GR[k][0]}" stroke-width="2" stroke-dasharray="${GR[k][1]}"/></svg> ${GRN[k]}</span>`).join('')}</div>
   <div class="panel" id="gpanel" style="margin-top:12px;background:rgba(13,23,40,.72);border:1px solid var(--line);border-radius:4px;padding:14px"></div></section>`;
 }
+let pendingG=null;
+function netLinks(iso){
+  const ns=(D.graph.nodes||[]).filter(n=>n.iso===iso);
+  return ns.length?`<div class="cosec"><h2 class="lbl" style="font-size:12px">In the ownership network</h2><div class="chips">${ns.map(n=>`<a class="pbtn" href="#network" data-gn="${esc(n.id)}">${esc(n.label)}</a>`).join('')}</div></div>`:'';
+}
 function drawGraph(){
   const G=D.graph, svg=$('#gsvg'); if(!G||!svg) return;
+  if(pendingG){ gsel=pendingG; pendingG=null; }
   const pos={}, cnt={};
   G.nodes.forEach(n=>{ const g=G.groups[n.grp]; const i=cnt[n.grp]=(cnt[n.grp]??-1)+1; pos[n.id]={x:n.x??g.x, y:n.py??(g.y0+i*g.dy), lab:n.lab||g.lab||'r'}; });
   const nb=id=>new Set(G.links.filter(l=>l.a===id||l.b===id).flatMap(l=>[l.a,l.b]));
@@ -573,12 +584,12 @@ function drawGraph(){
     return `<g data-n="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.label)}" opacity="${dim?.18:1}" style="cursor:pointer">
       ${n.kind==='both'?`<circle cx="${p.x}" cy="${p.y}" r="${r+4}" fill="none" stroke="${c}" stroke-width="1.5"/>`:''}
       <circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${n.kind==='sanctioned'||n.kind==='anthropic'||n.kind==='both'?c:'#0d1728'}" stroke="${c}" stroke-width="2"/>
-      ${n.flag?`<circle cx="${p.x+r}" cy="${p.y-r}" r="4" fill="#ff6b62"/>`:''}
-      <text x="${tx}" y="${p.y+4.5}" text-anchor="${anchor}" class="glab${n.id===gsel?' on':''}">${esc(n.label)}</text></g>`; }).join('');
+      ${n.flag?`<circle cx="${p.x}" cy="${p.y}" r="${r+7}" fill="rgba(255,107,98,.18)" stroke="#ff6b62" stroke-width="2.5"/><g transform="translate(${p.x+r+4},${p.y-r-4})"><circle r="8" fill="#ff6b62"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#060a13">!</text></g>`:''}
+      <text x="${tx}" y="${p.y+4.5}" text-anchor="${anchor}" class="glab${n.id===gsel?' on':''}"${n.flag?' fill="#ff6b62" font-weight="700"':''}>${n.flag?'⚑ ':''}${esc(n.label)}</text></g>`; }).join('');
   svg.innerHTML=h;
   const n=G.nodes.find(x=>x.id===gsel);
   $('#gpanel').innerHTML=n?`<span class="lbl">${esc(GKN[n.kind])}${n.flag?' · flagged':''}</span><h3 style="font-family:var(--display);font-size:22px;margin:2px 0 6px;text-transform:uppercase;letter-spacing:.04em">${esc(n.label)}${meta(n)}</h3><p class="role" style="color:var(--fg);max-width:90ch">${esc(n.note||'')}</p>
-    <div class="chips">${G.links.filter(l=>l.a===n.id||l.b===n.id).map(l=>{const o=G.nodes.find(x=>x.id===(l.a===n.id?l.b:l.a));return `<button class="pbtn" data-n="${esc(o.id)}">${esc(GRN[l.rel]||l.rel)}: ${esc(o.label)}${l.t?' ('+esc(l.t)+')':''}</button>`}).join('')}</div>`
+    <div class="chips">${n.iso?`<a class="pbtn" href="#globe" data-c="${esc(n.iso)}">Show ${esc(cName(n.iso))} on the globe</a>`:''}${n.co?`<a class="pbtn" href="#companies" data-co="${esc(n.co)}">Open company profile</a>`:''}${G.links.filter(l=>l.a===n.id||l.b===n.id).map(l=>{const o=G.nodes.find(x=>x.id===(l.a===n.id?l.b:l.a));return `<button class="pbtn" data-n="${esc(o.id)}">${esc(GRN[l.rel]||l.rel)}: ${esc(o.label)}${l.t?' ('+esc(l.t)+')':''}</button>`}).join('')}</div>`
     :`<span class="lbl">How to read it</span><p class="role" style="color:var(--fg);max-width:90ch">${esc(G.help)}</p>`;
 }
 /* companies directory: list (by layer or country) + profile */
@@ -607,7 +618,7 @@ function drawCo(){
   if(!c){ pf.innerHTML='<p class="note">Pick a company on the left.</p>'; return; }
   pf.innerHTML=`<span class="lbl" style="font-size:12px">${esc(tierOf[c.tier].name)}</span>
    <h3 class="coh">${esc(c.name)}${meta(c)}</h3><p class="role" style="color:var(--fg);max-width:80ch">${esc(c.role||'')}</p>
-   <div class="chips">${c.lvl?`<span class="pill lv-${c.lvl==='unknown'?'moderate':c.lvl}">${LVN[c.lvl]} risk</span>`:''}${c.countries.map(i=>`<a class="pbtn" href="#globe" data-c="${i}">${esc(cName(i))} on the globe</a>`).join('')}</div>
+   <div class="chips">${c.lvl?`<span class="pill lv-${c.lvl==='unknown'?'moderate':c.lvl}">${LVN[c.lvl]} risk</span>`:''}${c.countries.map(i=>`<a class="pbtn" href="#globe" data-c="${i}">${esc(cName(i))} on the globe</a>`).join('')}${(D.graph.nodes||[]).filter(n=>n.co===c.id).map(n=>`<a class="pbtn" href="#network" data-gn="${esc(n.id)}">See in ownership network</a>`).join('')}</div>
    ${c.why?`<p class="note">${esc(c.why)}</p>`:''}
    ${(c.sections||[]).map(s=>`<div class="cosec"><h2 class="lbl" style="font-size:12px">${esc(s.t)}</h2>${s.items.map(it=>typeof it==='string'?`<div class="rule"><p style="color:var(--fg)">${esc(it)}</p></div>`:`<div class="rule">${it.b?`<b>${esc(it.b)}</b>`:''}${it.st?' '+pill(it.st):''}${meta(it)}<p style="color:var(--fg)">${esc(it.t||'')}</p></div>`).join('')}</div>`).join('')}
    ${(c.rules||[]).length?`<div class="cosec"><h2 class="lbl" style="font-size:12px">Rules that bite</h2>${c.rules.map(id=>REGS.find(r=>r.id===id)).filter(Boolean).map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}${meta(r)}<p>${esc(r.what)}</p></div>`).join('')}</div>`:''}
@@ -630,6 +641,7 @@ function drawDoc(p){
     if(b.type==='matrix') return matrixBlock(b);
     if(b.type==='hardware') return hardwareBlock();
     if(b.type==='regs') return regsBlock();
+    if(b.type==='riskmap') return riskmapBlock();
     if(b.type==='warn') return `<div class="warn">${b.html}</div>`;
     if(b.type==='prose') return `<section><h2>${esc(b.title)}</h2><div class="prose">${b.html}</div></section>`;
     if(b.type==='sources') return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><ol class="sources">${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.publisher)}${s.date?' · '+esc(s.date):''}</small></li>`).join('')}</ol></section>`;
@@ -698,7 +710,7 @@ function drawSynth(){
   const show=n=>{const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
     info.innerHTML=`<b>${esc(n.name)}</b> <span class="pill">SYNTHETIC</span><br><small>${esc(n.stage)} · ${esc(n.iso)}</small>`+
     (sup.length?`<p><b>Suppliers (${sup.length})</b><br>${sup.map(x=>esc(x.name)).join('<br>')}</p>`:'')+
-    (buy.length?`<p><b>Buyers (${buy.length})</b><br>${buy.map(x=>esc(x.name)).join('<br>')}</p>`:'');};
+    (buy.length?`<p><b>Buyers (${buy.length})</b><br>${buy.map(x=>esc(x.name)).join('<br>')}</p>`:'')+(n.iso?`<p><a class="pbtn" href="#globe" data-c="${esc(n.iso)}">Show ${esc(cName(n.iso))} on the globe</a> <small>country only; the firm is invented</small></p>`:'');};
   show(nodes.find(n=>n.anth));
   const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let drag=null, moved=0, auto=true;
   const c=renderer.domElement;
@@ -748,6 +760,69 @@ function drawAnatomy(){
 }
 
 /* routing */
+/* risk map: heat grid (likelihood x impact), category filters, country map of regulations and risks */
+let rmCat='all', rmLayer='regs', rmSel=null, rmCo=null;
+const RM_SCALE=['Rare','Unlikely','Possible','Likely','Almost certain'], RM_IMP=['Minimal','Minor','Moderate','Major','Severe'];
+function riskmapBlock(){
+  return `<section><p class="sub">Each dot is one risk. Across is likelihood over 12 months; up is impact. Colour is the risk type. The map shows regulations per country (or the highest risk score there). Judgments are marked A, and each risk says where its score comes from.</p>
+  <div class="pbtns" id="rmchips"></div><div class="pbtns" id="rmlayer" style="margin-top:6px"></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;margin-top:12px">
+    <div class="panel" style="padding:8px"><svg id="rmgrid" viewBox="0 0 560 470" style="width:100%;height:auto;display:block" role="img" aria-label="Risk grid: likelihood by impact"></svg></div>
+    <div class="panel" id="rmdetail" style="min-height:300px"></div></div>
+  <div class="panel" style="padding:0;margin-top:12px"><svg id="rmmap" viewBox="0 0 1000 500" style="width:100%;height:auto;display:block" role="img" aria-label="World map of regulations and risks"></svg></div>
+  <div class="keys" id="rmkeys" style="margin-top:8px"></div></section>`;
+}
+function rmColor(id){ const c=D.riskcats.find(x=>x.id===id); return c?c.color:'#8aa0bb'; }
+function rmRisks(iso){ return (D.riskmap||[]).filter(r=>r.iso.includes(iso)); }
+function rmRegs(iso){ return REGS.filter(r=>r.iso.includes(iso)); }
+function drawRiskmap(){
+  const R=D.riskmap||[], list=R.filter(r=>rmCat==='all'||r.cat===rmCat);
+  $('#rmchips').innerHTML=[{id:'all',name:'All types'},...D.riskcats].map(c=>`<button class="pbtn" data-rmc="${c.id}" aria-pressed="${c.id===rmCat}" style="--c:${c.color||'#dbe7f5'}">${esc(c.name)}${c.id!=='all'?` · ${R.filter(r=>r.cat===c.id).length}`:''}</button>`).join('');
+  $('#rmlayer').innerHTML=[['regs','Map: regulations per country'],['risk','Map: highest risk score per country']].map(([k,t])=>`<button class="pbtn" data-rml="${k}" aria-pressed="${k===rmLayer}">${t}</button>`).join('');
+  // grid
+  const x0=78, y0=18, cw=92, ch=84;
+  let g='';
+  for(let L=1;L<=5;L++) for(let I=1;I<=5;I++){ const s=L*I, f=s>=16?'#ff6b62':s>=10?'#f2c35b':s>=5?'#6fd3ff':'#5fe0b5';
+    g+=`<rect x="${x0+(L-1)*cw}" y="${y0+(5-I)*ch}" width="${cw-3}" height="${ch-3}" rx="4" fill="${f}" opacity=".16"/>`; }
+  for(let i=1;i<=5;i++) g+=`<text x="${x0-8}" y="${y0+(5-i)*ch+ch/2+4}" text-anchor="end" font-size="11" fill="#8aa0bb">${RM_IMP[i-1]}</text>`;
+  for(let l=1;l<=5;l++) g+=`<text x="${x0+(l-1)*cw+cw/2}" y="${y0+5*ch+16}" text-anchor="middle" font-size="11" fill="#8aa0bb">${RM_SCALE[l-1]}</text>`;
+  g+=`<text x="${x0+2.5*cw}" y="${y0+5*ch+36}" text-anchor="middle" font-size="12" fill="#dbe7f5">Likelihood, next 12 months</text><text transform="translate(16,${y0+2.5*ch}) rotate(-90)" text-anchor="middle" font-size="12" fill="#dbe7f5">Impact</text>`;
+  const cells={}; list.forEach(r=>{ (cells[r.L+'-'+r.I]=cells[r.L+'-'+r.I]||[]).push(r); });
+  Object.entries(cells).forEach(([k,rs])=>{ const [L,I]=k.split('-').map(Number), cx=x0+(L-1)*cw+cw/2-1.5, cy=y0+(5-I)*ch+ch/2-1.5;
+    rs.forEach((r,j)=>{ const n=rs.length, a=n===1?0:(j/n)*Math.PI*2, rad=n===1?0:16, x=cx+Math.cos(a)*rad, y=cy+Math.sin(a)*rad, on=rmSel===r.id;
+      g+=`<g data-rmr="${esc(r.id)}" style="cursor:pointer" role="button" tabindex="0"><title>${esc(r.name)}</title><circle cx="${x}" cy="${y}" r="${on?14:11}" fill="${rmColor(r.cat)}" stroke="${on?'#ffffff':'#060a13'}" stroke-width="${on?2.5:1.5}"/><text x="${x}" y="${y+3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#060a13">${esc(r.id)}</text></g>`; }); });
+  $('#rmgrid').innerHTML=g;
+  // detail
+  const det=$('#rmdetail');
+  const rsk=R.find(r=>r.id===rmSel);
+  if(rsk){ const cat=D.riskcats.find(c=>c.id===rsk.cat);
+    det.innerHTML=`<span class="lbl" style="color:${cat.color}">${esc(cat.name)}</span><h3 style="font-family:var(--display);font-size:22px;margin:2px 0 6px;text-transform:uppercase">${esc(rsk.id)} · ${esc(rsk.name)}</h3>
+     <p class="role" style="color:var(--fg)">Likelihood ${esc(RM_SCALE[rsk.L-1])} (${rsk.L}) · Impact ${esc(RM_IMP[rsk.I-1])} (${rsk.I}) · score ${rsk.L*rsk.I}</p>
+     <p class="note">${esc(rsk.note)}</p>${meta(rsk)}
+     <div class="chips">${rsk.iso.map(i=>`<a class="pbtn" href="#globe" data-c="${esc(i)}">${esc(cName(i))} on the globe</a>`).join('')}</div>
+     <div class="cosec"><h2 class="lbl" style="font-size:12px">Regulations that touch it</h2>${(rsk.regs||[]).length||rsk.iso.some(i=>rmRegs(i).length)?rsk.iso.flatMap(i=>rmRegs(i)).filter((r,k,a)=>a.indexOf(r)===k).map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}${meta(r)}<p>${esc(r.what)}</p></div>`).join(''):'<p class="note">No regulation in the register is tied to this country.</p>'}</div>`;
+    return; }
+  if(rmCo){ const rs=rmRisks(rmCo), rg=rmRegs(rmCo), nm=cName(rmCo);
+    det.innerHTML=`<span class="lbl">${esc(nm)}</span><h3 style="font-family:var(--display);font-size:22px;margin:2px 0 6px;text-transform:uppercase">${esc(nm)}</h3>
+     <p class="role" style="color:var(--fg)">${rg.length} regulation${rg.length===1?'':'s'} · ${rs.length} risk${rs.length===1?'':'s'} placed here</p>
+     <div class="chips"><a class="pbtn" href="#globe" data-c="${esc(rmCo)}">Show on the globe</a></div>
+     <div class="cosec"><h2 class="lbl" style="font-size:12px">Risks</h2>${rs.length?rs.map(r=>`<button class="prow" style="--c:${rmColor(r.cat)}" data-rmr="${esc(r.id)}"><i></i><span>${esc(r.id)} ${esc(r.name)}<small>${esc(D.riskcats.find(c=>c.id===r.cat).name)} · score ${r.L*r.I}</small></span></button>`).join(''):'<p class="note">None.</p>'}</div>
+     <div class="cosec"><h2 class="lbl" style="font-size:12px">Regulations</h2>${rg.length?rg.map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}${meta(r)}<p>${esc(r.what)}</p></div>`).join(''):'<p class="note">None in the register.</p>'}</div>`;
+    return; }
+  det.innerHTML=`<span class="lbl">How to read it</span><p class="role" style="color:var(--fg)">Pick a dot on the grid for one risk, or a country on the map for its rules and risks. Use the type buttons to filter both.</p>
+    ${D.riskcats.map(c=>`<div class="rule"><b style="color:${c.color}">${esc(c.name)}</b> · ${R.filter(r=>r.cat===c.id).length} risks<p>${esc(c.desc)}</p></div>`).join('')}`;
+  // map
+  if(!mapPaths) mapPaths=topojson.feature(world,world.objects.countries).features.filter(f=>f.id!=='010').map(f=>{ const polys=f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
+    return {id:f.id,d:polys.map(p=>p.map(r=>'M'+r.map(pt=>{const q=proj(pt[0],pt[1]);return q[0].toFixed(1)+','+q[1].toFixed(1)}).join('L')+'Z').join('')).join('')}; });
+  const fill=c=>{ if(!c) return 'rgba(22,38,62,.75)';
+    if(rmLayer==='regs'){ const n=rmRegs(c.iso).length; return n?hexA('#8f9bff',Math.min(.9,.3+n/25)):'rgba(22,38,62,.75)'; }
+    const rs=rmRisks(c.iso); if(!rs.length) return 'rgba(22,38,62,.75)'; const m=Math.max(...rs.map(r=>r.L*r.I));
+    return hexA(m>=16?'#ff6b62':m>=10?'#f2c35b':m>=5?'#6fd3ff':'#5fe0b5',.8); };
+  let mh=mapPaths.map(p=>{ const c=byId[p.id]; return `<path d="${p.d}" ${c?`data-rmco="${c.iso}" style="cursor:pointer"`:''} fill="${fill(c)}" stroke="${c&&c.iso===rmCo?'#ffffff':'#2a4a72'}" stroke-width="${c&&c.iso===rmCo?1.6:.4}"><title>${c?esc(c.name):''}</title></path>`; }).join('');
+  mh+=D.countries.filter(c=>rmRisks(c.iso).length).map(c=>{ const [x,y]=proj(c.lng,c.lat); return `<circle cx="${x}" cy="${y}" r="3.5" fill="#dbe7f5" stroke="#060a13" stroke-width="1" pointer-events="none"/>`; }).join('');
+  $('#rmmap').innerHTML=mh;
+  $('#rmkeys').innerHTML=(rmLayer==='regs'?'<span>Darker blue = more regulations in the register</span>':D.riskcats.map(c=>`<span><i class="dot" style="background:${c.color}"></i>${esc(c.name)}</span>`).join(''))+'<span><i class="dot" style="background:#dbe7f5"></i>Country with at least one risk placed on it</span>';
+}
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
   document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(page?id:'globe')?'page':'false'));
@@ -757,6 +832,7 @@ function route(){
     if(page.blocks.some(b=>b.type==='synth3d')) drawSynth();
     if(page.blocks.some(b=>b.type==='anatomy')) drawAnatomy();
     if(page.blocks.some(b=>b.type==='graph')) drawGraph();
+    if(page.blocks.some(b=>b.type==='riskmap')) drawRiskmap();
     if(page.blocks.some(b=>b.type==='hardware')){ const p=prodById[hsel]||PRODUCTS[0]; if(p) hv=mountViewer($('#hv'),$('#hvk'),p.model); } }
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); }
 }
