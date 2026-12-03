@@ -1630,7 +1630,10 @@ let hwTop=null, hwSel=null;
    Interaction design after teardown-3D by yorkerhodes3 (https://github.com/yorkerhodes3/teardown-3D, MIT licence); code written for this site. ---- */
 const HW_STAGES=['Closed','Opening','Half apart','Nearly apart','Fully apart'];
 const HW_VIEWS=[['AUTO','Auto'],['FRONT','Front'],['SIDE','Side'],['TOP','Top'],['REAR','Rear']];
-const HW_STEP_MS=1800, HW_TWEEN_MS=700;
+const HW_STEP_MS=1800, HW_TWEEN_MS=700, HW_IDLE_MS=25000;
+const HW_SPEEDS=[0.5,1,1.5,2];
+/* playback speed, and whether an interrupted tour picks up again; auto-resume starts off under reduced motion */
+let hwSpeed=1, hwAuto=!matchMedia('(prefers-reduced-motion: reduce)').matches, hwIdle=null;
 /* a mesh belongs to the key entry of its colour; these are secondary colours that belong to a named entry */
 const HW_ALIAS={package:[[C3.hbm2,C3.hbm]],hbm:[[C3.hbm2,C3.hbm]],rack:[[0x2a2412,C3.amber],[C3.ice,0x18263c]],datacenter:[[C3.ice,0x18263c]],server:[[C3.die,C3.steel],[C3.risk,C3.hbm]],layout:[[C3.sub,C3.hbm],[C3.risk,C3.hbm],[C3.violet,C3.hbm]]};
 const HW_DIE={wafer:0x5b6ee8,euv:C3.si}; /* the small squares drawn on a wafer */
@@ -1639,6 +1642,7 @@ const HW_DIE={wafer:0x5b6ee8,euv:C3.si}; /* the small squares drawn on a wafer *
    The patterns say which part names each record speaks about. The match is made by this site, so every flag is labelled derived. */
 const HW_RISK_LAYER={1:/quartz|gallium|germanium/i,4:/tin-plasma|mirror chain|13\.5 ?nm|EUV/i,7:/made by TSMC|compute die|logic die|GPU die|printed on it|chiplet/i,8:/HBM|stacked DRAM/i,9:/CoWoS|interposer|substrate|package/i};
 const HW_RISK_CONC=[[/advanced packaging/i,/CoWoS|interposer/i],[/server integration/i,/compute trays|tray chassis/i],[/Leading-edge foundry/i,/made by TSMC/i],[/HBM memory/i,/HBM|stacked DRAM/i],[/EUV/i,/13\.5 ?nm|EUV/i],[/Gallium/i,/gallium/i]];
+let HWX=null; /* add-on tools, set up at start (hw-extras.js) */
 let hwModel=null, hwUI={f:0,view:'AUTO',iso:false,risk:false,hover:null}, hwTween=0, hwTour={on:false,i:0,timer:null,off:null};
 
 const HW_SHARES=HwRisk.shareRecords(D);
@@ -1710,13 +1714,13 @@ function hwModelTools(id,v){
 function hwBarHtml(){
   const b=(attr,text,extra='')=>`<button type="button" class="pbtn" ${attr} ${extra}>${text}</button>`;
   return `<div class="pbtns" role="group" aria-label="Teardown stage">${b('id="hwprev"','← Previous')}${HW_STAGES.map((n,i)=>b(`data-hwstep="${i}"`,`${i+1}. ${n}`,'aria-pressed="false"')).join('')}${b('id="hwnext"','Next →')}</div>
-   <div class="pbtns">${b('id="hwplay"','▶ Play teardown')}${b('id="hwiso"','Isolate selection','aria-pressed="false"')}${b('id="hwriskbtn"','Risk view','aria-pressed="false"')}<span class="lbl">View</span>${HW_VIEWS.map(([id,n])=>b(`data-hwview="${id}"`,n,'aria-pressed="false"')).join('')}</div>`;
+   <div class="pbtns">${b('id="hwplay"','▶ Play teardown')}${b('id="hwiso"','Isolate selection','aria-pressed="false"')}${b('id="hwriskbtn"','Risk view','aria-pressed="false"')}<label class="lbl" data-hwkeep="1">Speed <select id="hwspeed">${HW_SPEEDS.map(v=>`<option value="${v}"${v===hwSpeed?' selected':''}>${v}×</option>`).join('')}</select></label><label class="lbl" data-hwkeep="1"><input type="checkbox" id="hwauto"${hwAuto?' checked':''}> Resume after ${HW_IDLE_MS/1000} s idle</label><span class="lbl">View</span>${HW_VIEWS.map(([id,n])=>b(`data-hwview="${id}"`,n,'aria-pressed="false"')).join('')}</div>`;
 }
 function hwStageIndex(){ return Math.round(hwUI.f*(HW_STAGES.length-1)); }
 function hwLog(){
   const el=$('#hwlog'); if(!el) return;
   const i=hwStageIndex(), sel=(hwPk&&hwCur&&hwPk.pid===hwCur.id&&hwKeys[hwPk.i])||'none';
-  el.textContent=`> stage ${i+1}/${HW_STAGES.length} ${HW_STAGES[i].toLowerCase()} (${Math.round(hwUI.f*100)}% apart) | view ${hwUI.view.toLowerCase()} | selected: ${sel} | isolate ${hwUI.iso?'on':'off'} | risk ${hwUI.risk?'on':'off'}${hwTour.on?' | playing':''}`;
+  el.textContent=`> stage ${i+1}/${HW_STAGES.length} ${HW_STAGES[i].toLowerCase()} (${Math.round(hwUI.f*100)}% apart) | view ${hwUI.view.toLowerCase()} | selected: ${sel} | isolate ${hwUI.iso?'on':'off'} | risk ${hwUI.risk?'on':'off'}${hwTour.on?' | playing '+hwSpeed+'×':''}${hwIdle?` | interrupted, resumes after ${HW_IDLE_MS/1000} s idle`:''}`;
 }
 /* push the state to the model, the buttons, the parts list and the risk note */
 function hwSync(){
@@ -1751,7 +1755,7 @@ function hwGo(f){
   hwTarget=to;
   if(reduce){ hwApply(to); return; }
   let t0=null;
-  const tick=now=>{ if(t0==null) t0=now; const u=Math.min(1,(now-t0)/HW_TWEEN_MS); hwApply(from+(to-from)*u*u*u*(u*(u*6-15)+10)); hwTween=u<1?requestAnimationFrame(tick):0; };
+  const tick=now=>{ if(t0==null) t0=now; const u=Math.min(1,(now-t0)*hwSpeed/HW_TWEEN_MS); hwApply(from+(to-from)*u*u*u*(u*(u*6-15)+10)); hwTween=u<1?requestAnimationFrame(tick):0; };
   hwTween=requestAnimationFrame(tick);
 }
 let hwTarget=0;
@@ -1763,7 +1767,8 @@ function hwView(name){ hwUI.view=name; if(hwModel) hwModel.view(name); hwSync();
 function hwToggle(key){ hwUI[key]=!hwUI[key]; hwSync(); }
 function hwClear(){ hwPk=null; hwUI.hover=null; hwDetail(); hwSync(); }
 
-/* played teardown: only starts when asked; every stage, then each part, then closes; any input stops it */
+/* played teardown: only starts when asked; every stage, then each part, then closes; any input stops it.
+   A tour stopped by other input picks up again after HW_IDLE_MS with no input; the Pause button or space keeps it paused. */
 function hwTourSteps(){
   const n=HW_STAGES.length-1;
   return [...HW_STAGES.map((_,i)=>()=>{ hwUI.iso=false; hwPk=null; hwDetail(); hwSync(); hwGo(i/n); }),
@@ -1776,15 +1781,36 @@ function hwTourStop(){
   const was=hwTour.on; hwTour.on=false; hwTour.timer=null; hwTour.off=null;
   if(was) hwSync();
 }
+/* wait out the idle time after an interruption; any input starts the wait again */
+const HW_IDLE_EVENTS=['pointerdown','pointermove','wheel','keydown','input','touchstart','scroll'];
+function hwIdleCancel(){ if(!hwIdle) return; clearTimeout(hwIdle.timer); HW_IDLE_EVENTS.forEach(t=>document.removeEventListener(t,hwIdle.bump,true)); hwIdle=null; hwLog(); }
+function hwIdleArm(){
+  hwIdleCancel();
+  if(!hwAuto||!hwTour.i) return;
+  const wait=()=>{ clearTimeout(idle.timer); idle.timer=setTimeout(fire,HW_IDLE_MS); };
+  const fire=()=>{
+    const el=$('#hwstage'), r=el&&el.getBoundingClientRect(), a=document.activeElement;
+    if(document.hidden||(HWX&&HWX.busy())||!r||(r.height&&(r.bottom<=0||r.top>=innerHeight))||(a&&a.matches&&a.matches('textarea,input[type="text"],input[type="number"]'))){ wait(); return; }
+    hwIdleCancel(); if(vmode==='hardware'&&!hwTour.on) hwTourPlay();
+  };
+  const idle=hwIdle={timer:null,bump:wait};
+  HW_IDLE_EVENTS.forEach(t=>document.addEventListener(t,wait,true));
+  wait(); hwLog();
+}
+function hwSetSpeed(v){ if(HW_SPEEDS.includes(+v)) hwSpeed=+v; hwLog(); }
 function hwTourPlay(){
+  hwIdleCancel();
   if(hwTour.on){ hwTourStop(); return; }
   const steps=hwTourSteps(); if(hwTour.i>=steps.length) hwTour.i=0;
   hwTour.on=true;
   const handBack=e=>{
     const t=e.target;
+    if(t&&t.closest&&t.closest('[data-hwkeep]')) return; /* speed and playback settings do not interrupt */
+    if(t&&t.closest&&t.closest('[data-hwact="play"]')) return;
     if(t&&t.id==='hwplay'&&(e.type!=='keydown'||e.key===' '||e.key==='Enter')) return; /* the button itself pauses */
     if(e.type==='keydown'&&e.key===' ') return; /* the space key handler pauses */
     hwTourStop();
+    hwIdleArm();
   };
   const types=['pointerdown','wheel','keydown','input'];
   types.forEach(t=>document.addEventListener(t,handBack,true));
@@ -1793,7 +1819,7 @@ function hwTourPlay(){
     const el=$('#hwstage'); if(!hwTour.on||!el||vmode!=='hardware'){ hwTourStop(); return; }
     if(hwTour.i>=steps.length){ hwTour.i=0; hwTourStop(); return; }
     steps[hwTour.i++](); hwSync();
-    hwTour.timer=setTimeout(next,HW_STEP_MS);
+    hwTour.timer=setTimeout(next,HW_STEP_MS/hwSpeed);
   };
   next();
 }
@@ -1819,7 +1845,7 @@ function hwBindViewer(el){
 let hwUnbind=null;
 /* release everything the hardware view holds; used before a re-render and when leaving the view */
 function hwDrop(){
-  hwTourStop(); hwTour.i=0; hwHalt();
+  hwIdleCancel(); hwTourStop(); hwTour.i=0; hwHalt();
   if(hwUnbind){ hwUnbind(); hwUnbind=null; }
   if(hwModel){ hwModel.dispose(); hwModel=null; }
   if(hwTop){ hwTop.dispose(); hwTop=null; }
@@ -1875,6 +1901,7 @@ function hwRender(){
   hwModel=hwModelTools(p.model,hwTop);
   hwUnbind=hwBindViewer($('#hwv'));
   $('#hwbar').onclick=hwBarClick;
+  $('#hwbar').onchange=e=>{ if(e.target.id==='hwspeed') hwSetSpeed(e.target.value); else if(e.target.id==='hwauto'){ hwAuto=e.target.checked; if(!hwAuto) hwIdleCancel(); } };
   hwDetail();
   hwSync();
 }
