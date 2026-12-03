@@ -36,7 +36,9 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
 - `investigation.html`: the investigation design page. It also opens as the "Investigation design" tab (`#investigation`).
 - `data.json`: all content. Tiers, countries, companies, risks (`risks`, `riskmap`, `riskcats`), regulations (`regs`), NIST CSF 2.0 (`nist`), the 14-layer grid (`chain14`), the FMA-C analysis (`fmac` for the plant-shop case, `fmacAnth` for Anthropic), ownership graph (`graph`), sources (`sources`), pages (`pages`).
 - `hw-risk.js`: risk rules for the hardware view (a recorded share of 50% or more flags the matched part) and the reader's own risk feed.
-- `hw-extras.js`: hardware view tools: fans, minimap, rack row, local parts-list edits, risk feed, narrow-screen controls.
+- `hw-extras.js`: hardware view tools: fans, minimap, rack row, local parts-list edits, risk feed.
+- `hw-models.js`: schematic models of the server rack and GPU server (ported from teardown-3D, MIT notice inside), the accelerator package and the EUV scanner.
+- `hw-stage.js`: the full-screen hardware stage: studio light, framing, leader-line part labels and its styles.
 - `teardown-film.js`: the self-playing teardown film ("Watch the film").
 - `net-data.js`: the network model (`{nodes, links}`), its rules for real and illustrative records, and the seeded generator.
 - `net-walk.js`: the walk tour (orbit, zoom visits, supply-path walks). `net-tools.css`: styles for it and the tools panel.
@@ -70,7 +72,7 @@ then open http://localhost:8000. Note: the page loads `data.json` with `fetch`, 
 
 ## Credits
 
-The teardown controls, tools and film are modelled on [teardown-3D](https://github.com/yorkerhodes3/teardown-3D) by yorkerhodes3 (MIT licence; the notice is kept in `teardown-film.js`). The Lenovo bill of materials in `data.json` comes from the same repository.
+The teardown controls, tools and film are modelled on [teardown-3D](https://github.com/yorkerhodes3/teardown-3D) by yorkerhodes3 (MIT licence; the notice is kept in `teardown-film.js` and `hw-models.js`, which ports its rack and server model). The Lenovo bill of materials in `data.json` comes from the same repository.
 
 ## Data and privacy
 

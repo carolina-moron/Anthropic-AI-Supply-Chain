@@ -293,7 +293,6 @@ svg text.big{font-size:18px !important}
 #detailsTop{scroll-margin-top:8px}
 .stage .hud.sub{top:44px;align-items:center}
 #toDetails{pointer-events:auto;background:rgba(6,10,19,.85);color:var(--fg);border-color:var(--ice)}
-#v-globe #hwstage{padding-top:84px !important}
 .stagehint{position:absolute;left:50%;transform:translateX(-50%);bottom:40px;margin:0;width:max-content;max-width:92%;text-align:center;pointer-events:none;z-index:4;font-size:12px !important;color:var(--mute);background:rgba(6,10,19,.8);border:1px solid var(--line);border-radius:3px;padding:2px 8px}
 .zoomon{outline:1px solid var(--ice);outline-offset:-1px}
 #syn3d{height:75vh;min-height:420px}
@@ -312,7 +311,6 @@ svg text.big{font-size:18px !important}
 .tourbar i{display:block;height:100%;width:0;background:var(--ice)}
 @media (max-width:900px){#tour.on{top:auto;right:8px;width:auto;max-height:55%}}
 .synbell{flex:1 1 100%;max-width:520px}
-#v-globe .viewer#hwv{height:min(62vh,560px) !important;min-height:300px}
 #readCue{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9000;max-width:92vw;padding:8px 14px;border:1px solid var(--ice);border-radius:20px;background:var(--panel);color:var(--fg);box-shadow:0 4px 16px rgba(0,0,0,.5);cursor:pointer}
 #readCue[hidden]{display:none}
 @media (max-width:900px){#v-globe{grid-template-columns:minmax(0,1fr)}.stagehint{bottom:70px}}
@@ -360,6 +358,8 @@ svg text.big{font-size:18px !important}
 .flags{font-family:var(--mono);font-size:11px;overflow-wrap:anywhere}
 .ev{border-left:2px solid var(--line2);padding-left:8px;margin:4px 0;font-size:12px}
 #syn3dinfo{overflow-wrap:anywhere}
+details.hwfold2{border-top:1px solid var(--line);padding:4px 0}
+details.hwfold2>summary{cursor:pointer;font-weight:600;padding:5px 0}
 /* investigation design tab: the committed page, shown in a frame that fills the screen under the header */
 #v-invest{overflow:visible;padding-block:8px 12px}
 .invbar{margin:0 0 6px;font-size:13px}
@@ -379,13 +379,14 @@ svg text.big{font-size:18px !important}
       <div class="stage">
         <div id="globe" aria-label="Interactive globe of supply-chain countries"></div>
         <svg id="fmap" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flat map of supply-chain countries" style="display:none"></svg>
-        <div id="hwstage" style="display:none;position:absolute;inset:0;overflow:auto;padding:56px 16px 16px"></div>
+        <div id="hwstage" style="display:none;position:absolute;inset:0"></div>
         <div class="hud t"><span id="hudmsg"></span><span class="vt"><button data-v="globe" aria-pressed="true">Globe</button><button data-v="map" aria-pressed="false">Map</button><button data-v="hardware" aria-pressed="false">Hardware</button></span></div>
         <div class="hud sub"><span id="hudsel">NO TARGET</span><button type="button" class="pbtn" id="toDetails">Details below ↓</button></div>
         <p class="zoomhint stagehint"></p>
         <div class="hud b"><div class="legend" id="legend"></div><span id="hudcount"></span></div>
       </div>
     </div>
+    <div id="hwbelow" hidden style="grid-column:1/-1"></div>
     <div class="layerhead" id="detailsTop"><h2>Network and layers</h2><p class="sub">The 14 layers of the chain are in the left column below. Pick one to see what it is, and to light up the closest layer in the 3D network further down. The globe, the flat map and the hardware viewer share the full-width stage above.</p></div>
     <aside class="rail">
       <h2 class="lbl">The 14 layers</h2>
@@ -443,6 +444,8 @@ svg text.big{font-size:18px !important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
 <script src="hw-risk.js"></script>
+<script src="hw-models.js"></script>
+<script src="hw-stage.js"></script>
 <script src="hw-research.js"></script>
 <script src="hw-extras.js"></script>
 <script src="teardown-film.js"></script>
@@ -734,6 +737,9 @@ function paint(){
   if(earth){ earth=false; drawRail(); }
   if(KEY) KEY.render();
   $('#hwstage').style.display=hw?'block':'none';
+  const mid=document.querySelector('#v-globe .mid'), box=mid&&mid.querySelector('.stage'), below=$('#hwbelow');
+  if(box){ mid.classList.toggle('hwmode',hw); box.classList.toggle('hwmode',hw); }
+  if(below){ below.hidden=!hw; if(!hw) below.innerHTML=''; }
   $('#fmap').style.display=vmode==='map'?'block':'none'; $('#globe').style.visibility=(vmode==='map'||hw)?'hidden':'visible';
   document.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vmode));
   if(hw){ hwRender(); return; }
@@ -792,7 +798,7 @@ document.addEventListener('click',e=>{
   const om=e.target.closest('[data-omode]'); if(om){ oMode=om.dataset.omode; oSel=null; route(); return; }
   const cm=e.target.closest('[data-chipm]'); if(cm){ chipSel=cm.dataset.chipm; route(); return; }
   const lay=e.target.closest('[data-lay]'); if(lay){ setLayer(+lay.dataset.lay); return; }
-  const hwkEl=e.target.closest('[data-hwk]'); if(hwkEl){ hwPick(hwkEl.dataset.hwk); return; }
+  const hwkEl=e.target.closest('[data-hwk]'); if(hwkEl){ hwPick(hwkEl.dataset.hwk,'user'); const m=$('#hwparts'); if(m&&innerWidth<760) m.open=false; return; }
   const hwb=e.target.closest('[data-hwp]'); if(hwb){ hwSel=hwb.dataset.hwp; hwRender(); return; }
   const nf=e.target.closest('[data-nistf]'); if(nf){ nistF=nf.dataset.nistf; nistC=null; route(); return; }
   const nc=e.target.closest('[data-nistc]'); if(nc){ nistC=nc.dataset.nistc||null; route(); return; }
@@ -868,17 +874,8 @@ const MODELS={
     grp('Heat spreader (lid)',q=>q.add(bx(3.4,.2,3.4,lid,0,.2,0)));
     return [[C3.sub,'Substrate: the SP5 package board'],[C3.steel,'I/O die: memory and PCIe'],[C3.ice,'Core chiplets: 64 cores in total'],[C3.cu,'Heat spreader and solder balls']];
   },
-  package(g){
-    g.add(bx(4,.16,4,M(C3.sub,{r:.7}),0,0,0));
-    const ball=M(C3.si,{m:.9,r:.3}); for(let x=-1.75;x<=1.75;x+=.35)for(let z=-1.75;z<=1.75;z+=.35) g.add(sp(.07,ball,x,-.13,z));
-    g.add(bx(3,.07,2.9,M(C3.steel,{m:.7,r:.35}),0,.12,0));
-    g.add(bx(1.5,.1,1.5,M(C3.die,{m:.9,r:.15}),0,.21,0));
-    const h1=M(C3.hbm,{m:.5,r:.35}),h2=M(C3.hbm2,{m:.5,r:.35});
-    [-1,1].forEach(s=>[-1.05,-.35,.35,1.05].forEach(x=>{for(let k=0;k<4;k++) g.add(bx(.56,.045,.5,k%2?h2:h1,x,.18+k*.05,s*1.12))}));
-    const st=M(C3.dark,{m:.6,r:.5}); [[0,1.85,3.9,.2],[0,-1.85,3.9,.2]].forEach(([x,z,w,d])=>g.add(bx(w,.14,d,st,x,.15,z))); [[1.85,0],[-1.85,0]].forEach(([x,z])=>g.add(bx(.2,.14,3.5,st,x,.15,z)));
-    g.add(bx(3.9,.12,3.9,M(0xc9a27a,{m:.8,r:.3,a:.28}),0,.62,0));
-    return [[C3.die,'Logic die: the accelerator itself, made by TSMC'],[C3.hbm,'HBM memory stacks, eight around the die'],[C3.steel,'Silicon interposer joining them (CoWoS)'],[C3.sub,'Organic substrate with ABF film'],[C3.si,'Solder balls to the board'],[C3.dark,'Stiffener ring: keeps the package from warping'],[0xc9a27a,'Heat spreader (lid) over a thermal interface layer']];
-  },
+  package(g){ return HwModels.package(g); },
+
   hbm(g){
     g.add(bx(2.2,.1,1.6,M(C3.die,{m:.9,r:.2}),0,0,0));
     const a=M(C3.hbm,{m:.5,r:.35}),b=M(C3.hbm2,{m:.5,r:.35}); for(let k=0;k<12;k++) g.add(bx(2.05,.085,1.48,k%2?b:a,0,.12+k*.105,0));
@@ -892,29 +889,10 @@ const MODELS={
     const ball=M(C3.si,{m:.9,r:.3}); for(let x=-1.75;x<=1.75;x+=.5)for(let z=-1.75;z<=1.75;z+=.5) g.add(sp(.09,ball,x,-.17,z));
     return [[C3.sub,'ABF build-up film layers'],[0x1f6f52,'Glass-cloth core'],[C3.cu,'Copper pads and traces']];
   },
-  rack(g){
-    const fr=M(C3.dark,{m:.7,r:.4}); [[-.85,-1.05],[.85,-1.05],[-.85,1.05],[.85,1.05]].forEach(([x,z])=>g.add(bx(.08,5,.08,fr,x,0,z)));
-    g.add(bx(1.8,.08,2.2,fr,0,2.5,0)); g.add(bx(1.8,.08,2.2,fr,0,-2.5,0));
-    const tray=M(0x18263c,{m:.6,r:.45}), led=M(C3.ice,{e:0x2a8fc0}), pw=M(C3.amber,{e:0x7a5a10});
-    for(let k=0;k<11;k++){ const y=-2.2+k*.44, power=k===5; g.add(bx(1.6,.34,2,power?M(0x2a2412,{m:.5}):tray,0,y,0)); g.add(bx(1.3,.03,.02,power?pw:led,0,y+.08,1.01)); }
-    g.add(cy(.06,.06,4.8,M(C3.hbm,{m:.6}),-.7,0,-1.15,12)); g.add(cy(.06,.06,4.8,M(C3.risk,{m:.6}),-.5,0,-1.15,12));
-    return [[0x18263c,'Compute trays, each holding accelerators'],[C3.amber,'Power shelf'],[C3.hbm,'Liquid cooling supply'],[C3.risk,'Liquid cooling return']];
-  },
-  euv(g){ /* schematic: drive laser plus the five modules of the research documents. One colour per key entry. */
-    g.add(bx(5.2,2.3,1.9,M(C3.steel,{a:.12,m:.4}),.35,.15,0));
-    const grp=(name,fn)=>{ const q=new THREE.Group(); q.userData.part=name; fn(q); g.add(q); };
-    const laser=M(C3.risk,{m:.5}), src=M(C3.amber,{e:0x8a6a10,a:.85}), ill=M(C3.white,{m:1,r:.05,ds:1}), ret=M(C3.violet,{m:.6}), pob=M(C3.ice,{m:.9,r:.1,ds:1}), stage=M(C3.dark,{m:.8});
-    grp('Drive laser',q=>{ for(let i=0;i<4;i++) q.add(bx(.55,.28,.5,laser,-2.1+i*.62,-1.55,0)); q.add(cy(.04,.04,1.1,laser,-2.1,-1,0,10)); });
-    grp('Source vessel',q=>{ q.add(sp(.42,src,-1.9,-.3,0)); const col=cy(.55,.3,.18,src,-2.35,-.3,0); col.rotation.z=Math.PI/2; q.add(col); q.add(cy(.06,.06,.35,src,-1.9,.25,0,10)); });
-    grp('Illuminator',q=>{ [[-1.1,.5],[-.55,-.2]].forEach(([x,y],i)=>{ const m=cy(.3,.3,.05,ill,x,y,0); m.rotation.z=i?.9:-.9; q.add(m); }); });
-    grp('Reticle stage',q=>{ q.add(bx(.85,.1,.85,ret,.25,1.05,0)); q.add(bx(.45,.04,.45,ret,.25,.96,0)); });
-    grp('Projection optics',q=>{ [[.85,.35],[.45,.05],[1.15,-.1],[.7,-.4]].forEach(([x,y],i)=>{ const m=cy(.28,.28,.05,pob,x,y,0); m.rotation.z=(i%2?-1:1)*.7; q.add(m); }); });
-    grp('Dual wafer stage',q=>{ q.add(bx(1,.1,1.1,stage,1.3,-.92,0)); q.add(bx(1,.1,1.1,stage,2.45,-.92,0)); });
-    waferOn(g,.45,-.84,1.3);
-    const pts=[[-1.9,-.3,0],[-1.1,.5,0],[-.55,-.2,0],[.25,.96,0],[.85,.35,0],[.45,.05,0],[1.15,-.1,0],[.7,-.4,0],[1.3,-.82,0]];
-    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(...p))),new THREE.LineBasicMaterial({color:C3.hbm})));
-    return [[C3.risk,'Drive laser (sub-floor): CO2 laser that hits the tin droplets'],[C3.amber,'Source vessel: tin-plasma source making 13.5 nm light'],[C3.white,'Illuminator: EUV mirror chain shaping light onto the mask'],[C3.violet,'Reticle stage: holds the mask face down'],[C3.ice,'Projection optics: EUV mirrors imaging the mask onto the wafer'],[C3.dark,'Dual wafer stage: one chuck measures while one exposes'],[C3.hbm,'Light path'],[C3.si,'Wafer being printed']];
-  },
+  rack(g){ return HwModels.rack(g); },
+
+  euv(g){ return HwModels.euv(g); },
+
   nvl72(g){ /* schematic rack for the three-engines view; not a data.json product */
     const fr=M(C3.steel,{a:.18,m:.4}); [[-1,-1.1],[1,-1.1],[-1,1.1],[1,1.1]].forEach(([x,z])=>g.add(bx(.07,6,.07,fr,x,0,z)));
     const comp=M(0x18263c,{m:.6}), sw=M(C3.sub,{m:.6}), cold=M(C3.cu,{m:.9,r:.3}), nvl=M(C3.violet,{m:.7}), man=M(C3.ice,{m:.7}), loop=M(C3.hbm,{m:.5}), cdu=M(C3.white,{m:.5}), pw=M(C3.amber,{e:0x5a4408}), bus=M(C3.risk,{m:.8});
@@ -969,43 +947,74 @@ const MODELS={
       for(let i=0;i<16;i++){const horiz=(k+i)%2; g.add(bx(horiz?.4+rnd()*2:.08,.04,horiz?.08:.4+rnd()*2,m,-1.5+rnd()*3,k*.5+.03,-1.5+rnd()*3))} });
     return [[C3.hbm,'Chip design layers drawn in EDA software'],[C3.amber,'Each layer becomes a mask for lithography']];
   },
-  server(g){
-    g.add(bx(4,.25,3,M(0x18263c,{m:.6,r:.45}),0,0,0));
-    const d=M(C3.die,{m:.9,r:.15}),h=M(C3.steel,{m:.8,r:.3}); for(let i=0;i<4;i++){ const x=-1.35+i*.9; g.add(bx(.7,.12,.7,h,x,.2,-.5)); g.add(bx(.4,.05,.4,d,x,.28,-.5)); }
-    const fan=M(C3.dark,{m:.4}); for(let i=0;i<5;i++) g.add(cy(.28,.28,.2,fan,-1.5+i*.75,.22,1.1,20));
-    g.add(cy(.05,.05,3.6,M(C3.hbm,{m:.6}),0,.35,-1,10).rotateZ(Math.PI/2)); g.add(cy(.05,.05,3.6,M(C3.risk,{m:.6}),0,.35,-.05,10).rotateZ(Math.PI/2));
-    return [[C3.steel,'Four accelerator modules under cold plates'],[C3.hbm,'Coolant lines'],[C3.dark,'Fans and power'],[0x18263c,'Tray chassis']];
-  }
+  server(g){ return HwModels.server(g); }
 };
-function mountViewer(el,keyEl,id,zoom=1,labels=false){
+const DIST_HOME=9.5;
+function mountViewer(el,keyEl,id,zoom=1,labels=false,opts={}){
   const none={dispose(){}};
   if(!el||!window.THREE||!MODELS[id]) return none;
   let renderer; try{ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); }catch(e){ el.insertAdjacentHTML('beforeend','<div class="fallback">3D view needs WebGL.</div>'); return none; }
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); el.appendChild(renderer.domElement);
+  const studio=!!(opts.studio&&window.HwStudio);
   const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(32,1,.1,100); cam.position.set(0,0,9.5);
-  scene.add(new THREE.HemisphereLight(0xcfe6ff,0x0a1120,.95)); const dl=new THREE.DirectionalLight(0xffffff,1.15); dl.position.set(4,6,5); scene.add(dl);
-  const pl=new THREE.PointLight(0x6fd3ff,.7,30); pl.position.set(-5,2,4); scene.add(pl);
+  if(!studio){ scene.add(new THREE.HemisphereLight(0xcfe6ff,0x0a1120,.95)); const dl=new THREE.DirectionalLight(0xffffff,1.15); dl.position.set(4,6,5); scene.add(dl);
+    const pl=new THREE.PointLight(0x6fd3ff,.7,30); pl.position.set(-5,2,4); scene.add(pl); }
   const g=new THREE.Group(), pivot=new THREE.Group(); const key=MODELS[id](g)||[];
   const parts=g.children.slice(); parts.forEach(o=>{o.userData.base=o.position.clone();});
-  const explode=f=>{ parts.forEach(o=>{ const dir=o.userData.dir||new THREE.Vector3(0,1,0); o.position.copy(o.userData.base).addScaledVector(dir,f*2.2); }); };
+  const posed=g.userData.pose||null, room=studio?HwStudio.studio(renderer,scene,pivot):null;
+  let amount=0, opened=null;
+  /* centre a box on the pivot and size it to the view */
+  const frameBox=box=>{
+    if(!box||box.isEmpty()) return;
+    const size=box.getSize(new THREE.Vector3()), mid=box.getCenter(new THREE.Vector3());
+    const k=studio?HwStudio.fitScale(size,cam.aspect||1.6,pitchOf(),!!posed):3.3*zoom/Math.max(size.x,size.y,size.z);
+    g.position.copy(mid).negate(); pivot.scale.setScalar(k);
+    if(room){ const wide=Math.max(size.x,size.z,size.y)*6; room.floor.scale.set(wide,wide,1); room.floor.position.set(0,box.min.y-mid.y-.01,0); }
+  };
+  const pitchOf=()=>posed&&g.userData.angle?g.userData.angle(amount)[0]:.5;
+  const boxNow=()=>{ const at=new THREE.Box3(); parts.forEach(o=>{ o.updateMatrix(); o.traverse(m=>{ if(m.geometry){ if(!m.geometry.boundingBox) m.geometry.computeBoundingBox(); let q=m, mx=new THREE.Matrix4(); while(q&&q!==g){ q.updateMatrix(); mx.premultiply(q.matrix); q=q.parent; } at.union(m.geometry.boundingBox.clone().applyMatrix4(mx)); } }); }); return at; };
+  const explode=f=>{ amount=f;
+    if(posed){ frameBox(posed(f,opened)); return; }
+    parts.forEach(o=>{ const dir=o.userData.dir||new THREE.Vector3(0,1,0); o.position.copy(o.userData.base).addScaledVector(dir,f*2.2); });
+    if(studio) frameBox(boxNow()); };
   const labs=[]; if(labels){ const ov=document.createElement('div'); ov.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden'; el.appendChild(ov);
     parts.forEach(o=>{ if(!o.userData.part) return; const t=document.createElement('div'); t.textContent=o.userData.part; t.style.cssText='position:absolute;left:0;top:0;white-space:nowrap;font:600 12px var(--body);background:rgba(244,240,232,.94);color:#101418;padding:3px 7px;border-left:3px solid #c0392b;border-radius:2px'; ov.appendChild(t); labs.push({o,t}); }); }
   const updLabels=()=>{ labs.forEach(({o,t})=>{ const v=new THREE.Vector3(); new THREE.Box3().setFromObject(o).getCenter(v); v.project(cam); const x=(v.x*.5+.5)*el.clientWidth, y=(-v.y*.5+.5)*el.clientHeight; t.style.transform=`translate(${x+8}px,${y-10}px)`; }); };
   const b=new THREE.Box3().setFromObject(g), size=b.getSize(new THREE.Vector3()), ctr=b.getCenter(new THREE.Vector3());
   g.position.sub(ctr); g.updateMatrixWorld(true); parts.forEach(o=>{ const c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); o.userData.dir=c.lengthSq()>1e-6?c.normalize():null; });
   pivot.add(g); pivot.scale.setScalar(3.3*zoom/Math.max(size.x,size.y,size.z)); pivot.rotation.set(.5,-.6,0); scene.add(pivot);
+  if(posed){ if(g.userData.angle) pivot.rotation.set(g.userData.angle(0)[0],g.userData.angle(0)[1],0); explode(0); } else if(studio) explode(0);
   if(keyEl) keyEl.innerHTML=key.map(([c,t])=>`<span><i style="background:${hex(c)}"></i>${esc(t)}</span>`).join('');
-  const fit=()=>{const w=el.clientWidth||300,h=el.clientHeight||220; renderer.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix()};
+  const fit=()=>{const w=el.clientWidth||300,h=el.clientHeight||220; renderer.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix(); if(studio) explode(amount); };
   fit(); const ro=new ResizeObserver(fit); ro.observe(el);
-  let drag=null, spin=!reduce, raf=0, dead=false;
-  const dn=e=>{drag=[e.clientX,e.clientY]; spin=false; el.setPointerCapture&&el.setPointerCapture(e.pointerId)};
+  let drag=null, spin=!reduce&&!studio, raf=0, dead=false;
+  const dn=e=>{drag=[e.clientX,e.clientY]; spin=false; auto=false; el.setPointerCapture&&el.setPointerCapture(e.pointerId)};
   const mv=e=>{ if(!drag) return; pivot.rotation.y+=(e.clientX-drag[0])*.01; pivot.rotation.x=Math.max(-1.3,Math.min(1.3,pivot.rotation.x+(e.clientY-drag[1])*.01)); drag=[e.clientX,e.clientY]; };
   const up=()=>{drag=null};
   el.addEventListener('pointerdown',dn); el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
-  const tick=()=>{ if(dead) return; if(!el.isConnected){ api.dispose(); return; } if(spin) pivot.rotation.y+=.004; renderer.render(scene,cam); if(labs.length) updLabels(); raf=requestAnimationFrame(tick); };
-  const api={dispose(){ if(dead) return; dead=true; cancelAnimationFrame(raf); ro.disconnect(); scene.traverse(o=>{o.geometry&&o.geometry.dispose(); o.material&&o.material.dispose()}); renderer.dispose(); renderer.forceContextLoss&&renderer.forceContextLoss(); renderer.domElement.remove(); el.removeEventListener('pointerdown',dn); el.removeEventListener('pointermove',mv); el.removeEventListener('pointerup',up); el.removeEventListener('pointercancel',up); }};
+  /* studio: left in the AUTO view the object eases to the angle of its stage and sways a little; the camera glides to the picked part */
+  let auto=studio, last=0, clock=0;
+  const aim=new THREE.Vector3(0,0,DIST_HOME);
+  const drift=(now)=>{
+    const dt=Math.min(.1,last?(now-last)/1000:.016); last=now; clock+=dt;
+    const ease=reduce?1:1-Math.exp(-dt*4);
+    if(auto){ const [p,y]=posed&&g.userData.angle?g.userData.angle(amount):[.5,-.6];
+      const sway=!reduce&&amount<.02&&!api.follow?Math.sin(clock*.35)*.22:0;
+      pivot.rotation.x+=(p-pivot.rotation.x)*ease; pivot.rotation.y+=Math.atan2(Math.sin(y+sway-pivot.rotation.y),Math.cos(y+sway-pivot.rotation.y))*ease; }
+    const box=api.follow&&api.follow();
+    if(box&&!box.isEmpty()){ const c=box.getCenter(new THREE.Vector3()), s=box.getSize(new THREE.Vector3()), r=Math.max(s.x,s.y,s.z,.2);
+      aim.set(c.x,c.y,c.z+Math.max(2.2,Math.min(DIST_HOME,r*2.3/Math.min(1,cam.aspect||1)))); }
+    else aim.set(0,0,DIST_HOME);
+    aim.z=(aim.z-(box?0:0))*api.zoom;
+    cam.position.lerp(aim,ease);
+  };
+  const tick=(now)=>{ if(dead) return; if(!el.isConnected){ api.dispose(); return; } if(spin) pivot.rotation.y+=.004; if(studio) drift(now||performance.now()); renderer.render(scene,cam); if(labs.length) updLabels(); if(api.onFrame) api.onFrame(); raf=requestAnimationFrame(tick); };
+  const api={zoom:1,follow:null,onFrame:null,studio,dispose(){ if(dead) return; dead=true; api.onFrame=api.follow=null; cancelAnimationFrame(raf); ro.disconnect(); if(room) room.dispose(); scene.traverse(o=>{o.geometry&&o.geometry.dispose(); o.material&&o.material.dispose()}); renderer.dispose(); renderer.forceContextLoss&&renderer.forceContextLoss(); renderer.domElement.remove(); el.removeEventListener('pointerdown',dn); el.removeEventListener('pointermove',mv); el.removeEventListener('pointerup',up); el.removeEventListener('pointercancel',up); }};
   api.stage3d={cam,pivot,g,canvas:renderer.domElement}; api.key=key;
-  api.explode=explode; api.view=(v)=>{ spin=false; const P={FRONT:[0,0,0],SIDE:[0,-Math.PI/2,0],TOP:[-Math.PI/2,0,0],REAR:[0,Math.PI,0]}; if(P[v]) pivot.rotation.set(P[v][0],P[v][1],P[v][2]); else spin=!reduce; }; tick(); return api;
+  api.explode=explode; api.posed=!!posed;
+  /* show one part apart on its own (posed models) */
+  api.open=q=>{ if(opened===q) return; opened=q; explode(amount); };
+  api.view=(v)=>{ spin=false; auto=false; const P={FRONT:[0,0,0],SIDE:[0,-Math.PI/2,0],TOP:[studio?Math.PI/2:-Math.PI/2,0,0],REAR:[0,Math.PI,0]}; if(P[v]) pivot.rotation.set(P[v][0],P[v][1],P[v][2]); else { auto=studio; spin=!reduce&&!studio; } }; tick(); return api;
 }
 
 /* document pages */
@@ -1913,20 +1922,22 @@ let hwTop=null, hwSel=null;
    Interaction design after teardown-3D by yorkerhodes3 (https://github.com/yorkerhodes3/teardown-3D, MIT licence); code written for this site. ---- */
 const HW_STAGES=['Closed','Opening','Half apart','Nearly apart','Fully apart'];
 const HW_VIEWS=[['AUTO','Auto'],['FRONT','Front'],['SIDE','Side'],['TOP','Top'],['REAR','Rear']];
-const HW_STEP_MS=1800, HW_TWEEN_MS=700, HW_IDLE_MS=25000;
+const HW_STEP_MS=1800, HW_TWEEN_MS=700, HW_IDLE_MS=25000, HW_FIRST_MS=14000;
 const HW_SPEEDS=[0.5,1,1.5,2];
 /* playback speed, and whether an interrupted tour picks up again; auto-resume starts off under reduced motion */
 let hwSpeed=1, hwAuto=!matchMedia('(prefers-reduced-motion: reduce)').matches, hwIdle=null;
 /* a mesh belongs to the key entry of its colour; these are secondary colours that belong to a named entry */
-const HW_ALIAS={package:[[C3.hbm2,C3.hbm]],hbm:[[C3.hbm2,C3.hbm]],rack:[[0x2a2412,C3.amber],[C3.ice,0x18263c]],datacenter:[[C3.ice,0x18263c]],server:[[C3.die,C3.steel],[C3.risk,C3.hbm]],layout:[[C3.sub,C3.hbm],[C3.risk,C3.hbm],[C3.violet,C3.hbm]]};
-const HW_DIE={wafer:0x5b6ee8,euv:C3.si}; /* the small squares drawn on a wafer */
+const HW_ALIAS={hbm:[[C3.hbm2,C3.hbm]],datacenter:[[C3.ice,0x18263c]],layout:[[C3.sub,C3.hbm],[C3.risk,C3.hbm],[C3.violet,C3.hbm]]};
+const HW_DIE={wafer:0x5b6ee8}; /* the small squares drawn on a wafer */
 /* Risk rules. Three kinds of record in data.json can flag a part: a chain14 layer marked as a chokepoint, an entry in the concentration list,
    and a product maker share, the last two only at or above HwRisk.THRESHOLD (hw-risk.js).
    The patterns say which part names each record speaks about. The match is made by this site, so every flag is labelled derived. */
 const HW_RISK_LAYER={1:/quartz|gallium|germanium/i,4:/tin-plasma|mirror chain|13\.5 ?nm|EUV/i,7:/made by TSMC|compute die|logic die|GPU die|printed on it|chiplet/i,8:/HBM|stacked DRAM/i,9:/CoWoS|interposer|substrate|package/i};
-const HW_RISK_CONC=[[/advanced packaging/i,/CoWoS|interposer/i],[/server integration/i,/compute trays|tray chassis/i],[/Leading-edge foundry/i,/made by TSMC/i],[/HBM memory/i,/HBM|stacked DRAM/i],[/EUV/i,/13\.5 ?nm|EUV/i],[/Gallium/i,/gallium/i]];
+const HW_RISK_CONC=[[/advanced packaging/i,/CoWoS|interposer/i],[/server integration/i,/compute trays|tray chassis|GPU server/i],[/Leading-edge foundry/i,/made by TSMC/i],[/HBM memory/i,/HBM|stacked DRAM/i],[/EUV/i,/13\.5 ?nm|EUV/i],[/Gallium/i,/gallium/i]];
 let HWX=null, FILM=null, LAYOUT=null; /* add-on tools and the film, set up at start (hw-extras.js, teardown-film.js) */
 let hwModel=null, hwUI={f:0,view:'AUTO',iso:false,risk:false,hover:null}, hwTween=0, hwTour={on:false,i:0,timer:null,off:null};
+let hwDeep=null, hwDrawer=false, hwLab=null, hwBomIds=[], hwFlagCache=null;
+const hwVec=window.THREE?new THREE.Vector3():null;
 
 const HW_SHARES=HwRisk.shareRecords(D);
 const hwGrade=g=>g?`grade ${g}, ${GRADE[g]||'grade not described'}`:'no grade recorded';
@@ -1958,72 +1969,132 @@ const hwFlags=()=>hwKeys.map(hwRiskFor);
 function hwModelTools(id,v){
   if(!v||!v.stage3d) return null;
   const {cam,pivot,g,canvas}=v.stage3d, cols=v.key.map(k=>k[0]), alias=new Map(HW_ALIAS[id]||[]);
-  const meshes=[], originals=new Set();
+  const meshes=[], originals=new Set(), items=g.userData.items||null;
   g.children.forEach(top=>{
     let first=null; if(top.userData.part) top.traverse(o=>{ if(!first&&o.material) first=o; }); /* a named group counts as one part */
+    const subs=top.userData.subs||[];
     top.traverse(o=>{
       if(!o.material) return;
-      const hexv=(first||o).material.color.getHex();
-      const idx=(o.userData.die&&HW_DIE[id]!=null)?cols.indexOf(HW_DIE[id]):cols.indexOf(alias.has(hexv)?alias.get(hexv):hexv);
+      let idx, sub=null;
+      for(let q=o;q&&q!==top;q=q.parent) if(subs.includes(q)) sub=q;
+      if(items){ idx=o.userData.k; }
+      else{
+        const hexv=(first||o).material.color.getHex();
+        idx=cols.indexOf((o.userData.die&&HW_DIE[id]!=null)?HW_DIE[id]:alias.has(hexv)?alias.get(hexv):hexv);
+      }
       originals.add(o.material); o.material=o.material.clone();
-      meshes.push({o,idx:idx>=0?idx:null,color:o.material.color.getHex(),emissive:o.material.emissive?o.material.emissive.getHex():null,opacity:o.material.opacity,transparent:o.material.transparent});
+      if(!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      meshes.push({o,top,sub,idx:idx!=null&&idx>=0?idx:null,color:o.material.color.getHex(),emissive:o.material.emissive?o.material.emissive.getHex():null,opacity:o.material.opacity,transparent:o.material.transparent,depth:o.material.depthWrite});
     });
   });
-  const paint=(sel,hover,iso,flags,feed)=>meshes.forEach(m=>{
-    const fed=!!(feed&&m.idx!=null&&feed[m.idx]); /* the user's own feed */
-    const mat=m.o.material, flagged=fed||!!(flags&&m.idx!=null&&flags[m.idx]&&flags[m.idx].length), on=sel!=null&&m.idx===sel, over=hover!=null&&m.idx===hover;
-    const dim=iso&&sel!=null&&!on;
-    mat.color.setHex(flagged&&(flags||fed)?0xff2d20:flags?0x6a7280:m.color); /* risk view: only flagged parts are red, the rest grey; feed parts are always red */
-    if(mat.emissive) mat.emissive.setHex(on?(flagged&&(flags||fed)?0x7a1208:0x2a8fc0):over?0x223049:fed||(flags&&flagged)?0x3a0500:flags?0:m.emissive);
-    mat.opacity=dim?Math.min(0.07,m.opacity):m.opacity; mat.transparent=dim||m.transparent; mat.depthWrite=!dim; mat.needsUpdate=true;
-  });
+  /* how much of a mesh is left at this teardown level (parts that move out of the way fade) */
+  const fadeOf=m=>{ let f=1; for(let q=m.o;q&&q!==g;q=q.parent){ if(q.userData.fade!=null) f*=q.userData.fade; if(!q.visible) return 0; } return f; };
+  let last=null;
+  const paint=(sel,hover,iso,flags,feed,deep)=>{
+    last=[sel,hover,iso,flags,feed,deep];
+    meshes.forEach(m=>{
+      const fed=!!(feed&&m.idx!=null&&feed[m.idx]); /* the user's own feed */
+      const mat=m.o.material, flagged=fed||!!(flags&&m.idx!=null&&flags[m.idx]&&flags[m.idx].length);
+      const on=sel!=null&&m.idx===sel&&(!deep||((!deep.inst||m.top===deep.inst)&&(!deep.sub||m.sub===deep.sub))), over=hover!=null&&m.idx===hover;
+      const dim=iso&&sel!=null&&!on;
+      mat.color.setHex(flagged&&(flags||fed)?0xe0261b:flags?0x9aa0a8:m.color); /* risk view: only flagged parts are red, the rest grey; feed parts are always red */
+      if(mat.emissive) mat.emissive.setHex(on?(flagged&&(flags||fed)?0x7a1208:v.studio?0x16384a:0x2a8fc0):over?(v.studio?0x1c2128:0x223049):fed||(flags&&flagged)?0x3a0500:flags?0:m.emissive);
+      const op=m.opacity*fadeOf(m)*(dim?0.06:1);
+      mat.opacity=op; mat.transparent=m.transparent||op<0.999; mat.depthWrite=m.depth&&!dim&&op>0.5; mat.needsUpdate=true;
+      m.o.castShadow=op>0.5;
+    });
+  };
+  const shown=m=>{ for(let q=m.o;q&&q!==g;q=q.parent) if(!q.visible) return false; return true; };
   const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); ray.params.Line={threshold:0.03};
-  const pick=e=>{
+  const pickHit=e=>{
     const r=canvas.getBoundingClientRect(); if(!r.width||!r.height) return null;
     mouse.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
     pivot.updateMatrixWorld(true); cam.updateMatrixWorld(); ray.setFromCamera(mouse,cam);
-    const found=ray.intersectObjects(g.children,true).map(h=>meshes.find(m=>m.o===h.object)).filter(m=>m&&m.idx!=null);
-    const m=found.find(x=>x.opacity>=0.3)||found[0]; /* look through clear housings when something solid is behind */
-    return m?m.idx:null;
+    const found=ray.intersectObjects(g.children,true).map(h=>meshes.find(m=>m.o===h.object)).filter(m=>m&&m.idx!=null&&shown(m));
+    return found.find(x=>x.o.material.opacity>=0.3)||found[0]||null; /* look through clear housings when something solid is behind */
   };
+  const pick=e=>{ const m=pickHit(e); return m?m.idx:null; };
+  /* world box of some meshes, from each geometry's own box (cheap enough to follow every frame) */
+  const boxOfMeshes=list=>{ const box=new THREE.Box3(), one=new THREE.Box3(); list.forEach(m=>{ if(shown(m)&&fadeOf(m)>0.3) box.union(one.copy(m.o.geometry.boundingBox).applyMatrix4(m.o.matrixWorld)); }); return box; };
+  const matching=(i,deep)=>meshes.filter(m=>m.idx===i&&(!deep||((!deep.inst||m.top===deep.inst)&&(!deep.sub||m.sub===deep.sub))));
+  const level=f=>g.userData.level?g.userData.level(f):0;
+  const exposedItem=(q,X)=>X>=q.userData.sep-0.25&&X<q.userData.until&&q.userData.fade>0.3;
+  /* the teardown position at which part i can be seen; the present one if it already can */
+  const expose=(i,now)=>{
+    if(!items||!g.userData.level) return now;
+    const mine=items.filter(q=>q.userData.k===i), X=level(now);
+    if(!mine.length||mine.some(q=>X>=q.userData.sep-0.25&&X<q.userData.until)) return now;
+    const q=mine[0].userData, want=X>=q.until?q.until-1:q.sep+1;
+    return Math.max(0,Math.min(1,(want-level(0))/(level(1)-level(0))));
+  };
+  /* where to hang a label: the middle one of the part's visible pieces */
+  const anchor=(list)=>{
+    const live=list.filter(m=>shown(m)&&fadeOf(m)>0.3); if(!live.length) return null;
+    const m=live[Math.floor(live.length/2)];
+    return m.o.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(m.o.matrixWorld);
+  };
+  const exposed=(i,f)=>{ if(!items||!g.userData.level) return true; const X=level(f); return items.some(q=>q.userData.k===i&&exposedItem(q,X)); };
   let zoom=1, f=0;
-  const place=()=>{ cam.position.z=(9.5+f*2.2*pivot.scale.x*2.6)*zoom; }; /* pull back as the parts spread */
-  return {canvas,meshes,paint,pick,
-    explode(x){ f=x; v.explode(x); place(); },
+  const place=()=>{ if(v.studio){ v.zoom=zoom; return; } cam.position.z=(g.userData.pose?9.5:9.5+f*2.2*pivot.scale.x*2.6)*zoom; }; /* pull back as the parts spread */
+  return {canvas,meshes,paint,pick,pickHit,matching,boxOfMeshes,anchor,expose,exposed,items,stages:g.userData.stages||null,
+    explode(x){ f=x; v.explode(x); place(); if(last) paint.apply(null,last); },
     zoomBy(k){ zoom=Math.max(0.35,Math.min(2.4,zoom*k)); place(); },
-    view(name){ if(name==='AUTO'){ pivot.rotation.set(0.5,-0.6,0); zoom=1; place(); } v.view(name); },
+    view(name){ if(name==='AUTO'){ if(!v.studio) pivot.rotation.set(0.5,-0.6,0); zoom=1; place(); } v.view(name); },
     dispose(){ originals.forEach(m=>m.dispose()); }};
 }
 
-function hwBarHtml(){
-  const b=(attr,text,extra='')=>`<button type="button" class="pbtn" ${attr} ${extra}>${text}</button>`;
-  return `<div class="pbtns" role="group" aria-label="Teardown stage">${b('id="hwprev"','← Previous')}${HW_STAGES.map((n,i)=>b(`data-hwstep="${i}"`,`${i+1}. ${n}`,'aria-pressed="false"')).join('')}${b('id="hwnext"','Next →')}</div>
-   <div class="pbtns">${b('id="hwplay"','▶ Play teardown')}${b('id="hwiso"','Isolate selection','aria-pressed="false"')}${b('id="hwfans" data-hwkeep="1"','Fans','aria-pressed="false"')}${b('id="hwrowbtn" data-hwkeep="1"','Rack row','aria-pressed="false"')}${b('id="hwriskbtn"','Risk view','aria-pressed="false"')}<label class="lbl" data-hwkeep="1">Speed <select id="hwspeed">${HW_SPEEDS.map(v=>`<option value="${v}"${v===hwSpeed?' selected':''}>${v}×</option>`).join('')}</select></label><label class="lbl" data-hwkeep="1"><input type="checkbox" id="hwauto"${hwAuto?' checked':''}> Resume after ${HW_IDLE_MS/1000} s idle</label><span class="lbl">View</span>${HW_VIEWS.map(([id,n])=>b(`data-hwview="${id}"`,n,'aria-pressed="false"')).join('')}</div>`;
-}
-function hwStageIndex(){ return Math.round(hwUI.f*(HW_STAGES.length-1)); }
+function hwStages(){ return (hwModel&&hwModel.stages)||HW_STAGES; }
+function hwSel_(){ return (hwPk&&hwCur&&hwPk.pid===hwCur.id&&hwKeys[hwPk.i]!=null)?hwPk.i:null; }
+function hwStageIndex(){ return Math.round(hwUI.f*(hwStages().length-1)); }
 function hwLog(){
   const el=$('#hwlog'); if(!el) return;
-  const i=hwStageIndex(), sel=(hwPk&&hwCur&&hwPk.pid===hwCur.id&&hwKeys[hwPk.i])||'none';
-  el.textContent=`> stage ${i+1}/${HW_STAGES.length} ${HW_STAGES[i].toLowerCase()} (${Math.round(hwUI.f*100)}% apart) | view ${hwUI.view.toLowerCase()} | selected: ${sel} | isolate ${hwUI.iso?'on':'off'} | risk ${hwUI.risk?'on':'off'}${hwTour.on?' | playing '+hwSpeed+'×':''}${hwIdle?` | interrupted, resumes after ${HW_IDLE_MS/1000} s idle`:''}`;
+  const i=hwStageIndex(), S=hwStages(), sel=hwSel_()!=null?hwKeys[hwSel_()]:'none';
+  el.textContent=`> stage ${i+1}/${S.length} ${S[i].toLowerCase()} (${Math.round(hwUI.f*100)}% apart) | view ${hwUI.view.toLowerCase()} | selected: ${sel} | isolate ${hwUI.iso?'on':'off'} | risk ${hwUI.risk?'on':'off'}${hwTour.on?' | playing '+hwSpeed+'×':''}${hwIdle?(hwTour.i?' | interrupted, resumes after idle':' | auto tour starts when left alone'):''}`;
 }
-/* push the state to the model, the buttons, the parts list and the risk note */
+/* push the state to the model, the buttons, the parts list and the title */
 function hwSync(){
-  const sel=(hwPk&&hwCur&&hwPk.pid===hwCur.id)?hwPk.i:null, flags=hwFlags();
+  const sel=hwSel_(), flags=hwFlagCache||(hwFlagCache=hwFlags());
   const fed=HWX?HWX.feedFlags():[];
-  if(hwModel) hwModel.paint(sel,hwUI.hover,hwUI.iso,hwUI.risk?flags:null,fed);
+  if(hwModel) hwModel.paint(sel,hwUI.hover,hwUI.iso,hwUI.risk?flags:null,fed,sel!=null?hwDeep:null);
   const press=(q,on)=>document.querySelectorAll(q).forEach(x=>x.setAttribute('aria-pressed',String(on(x))));
   press('#hwiso',()=>hwUI.iso); press('#hwriskbtn',()=>hwUI.risk);
   press('#hwstage [data-hwstep]',x=>+x.dataset.hwstep===hwStageIndex());
   press('#hwstage [data-hwview]',x=>x.dataset.hwview===hwUI.view);
-  press('#hwstage [data-hwk]',x=>+x.dataset.hwk===sel);
+  press('#hwstage [data-hwk],#hwbelow [data-hwk]',x=>+x.dataset.hwk===sel);
   document.querySelectorAll('#hwk [data-hwk]').forEach(x=>x.classList.toggle('hwflag',!!fed[+x.dataset.hwk]||(hwUI.risk&&!!(flags[+x.dataset.hwk]||[]).length)));
   const play=$('#hwplay'); if(play) play.textContent=hwTour.on?'❚❚ Pause':'▶ Play teardown';
-  const note=$('#hwrisknote');
-  if(note){
-    note.innerHTML=hwUI.risk?hwRiskNoteHtml():'';
-  }
+  const risk=$('#hwflagline');
+  if(risk){ const n=flags.filter(x=>x&&x.length).length; risk.textContent=hwUI.risk?`Risk view · derived flags · ${n} of ${hwKeys.length} parts red`:''; }
   hwLog();
   if(HWX) HWX.sync();
+}
+/* the leader-line labels, redrawn with every frame: nothing but names on the stage */
+const hwShort=t=>String(t==null?'':t).split(':')[0].replace(/\s*\([^)]*\)\s*$/,m=>m.length>22?'':m);
+function hwLabelItems(){
+  if(!hwModel||!hwTop||!hwTop.stage3d) return [];
+  const {cam,canvas}=hwTop.stage3d, host=$('#hwv'); if(!host) return [];
+  const W=host.clientWidth||900, H=host.clientHeight||600;
+  const sel=hwSel_(), flags=hwFlagCache||[], fed=HWX?HWX.feedFlags():[];
+  const at=(p)=>{ const q=p.clone().project(cam); return q.z<1&&Math.abs(q.x)<1.05&&Math.abs(q.y)<1.05?{x:(q.x*.5+.5)*W,y:(-q.y*.5+.5)*H}:null; };
+  const red=i=>(hwUI.risk&&!!(flags[i]||[]).length)||!!fed[i];
+  const item=(id,text,list,cls)=>{ const p=hwModel.anchor(list), s=p&&at(p); return s?Object.assign({id,text,cls},s):null; };
+  if(sel!=null&&(hwUI.iso||hwDrawer)){
+    /* a part opened on its own: name its layers */
+    const inst=hwDeep&&hwDeep.inst, subs=inst&&inst.userData.subs;
+    if(subs&&subs.length) return subs.filter(q=>!hwDeep.sub||q===hwDeep.sub).map((q,n)=>item('s'+n,q.userData.part,hwModel.meshes.filter(m=>m.sub===q),(red(sel)?'risk ':'')+(hwDeep.sub===q?'on':''))).filter(Boolean);
+    const name=inst?inst.userData.part:hwShort(hwKeys[sel]);
+    return [item('k'+sel,name+(red(sel)?' · derived risk':''),hwModel.matching(sel,hwDeep),red(sel)?'risk':'on')].filter(Boolean);
+  }
+  const max=W<700?6:14;
+  const all=hwKeys.map((k,i)=>({k,i})).filter(x=>hwModel.exposed(x.i,hwUI.f))
+    .map(x=>{ const list=hwModel.matching(x.i); const it=item('k'+x.i,hwShort(x.k),list,red(x.i)?'risk':hwUI.hover===x.i?'on':''); if(it){ const s=hwModel.boxOfMeshes(list).getSize(hwVec); it.rank=(red(x.i)?1e6:0)+(s.x*s.y+s.y*s.z+s.x*s.z); } return it; }).filter(Boolean);
+  return all.sort((a,b)=>b.rank-a.rank).slice(0,max);
+}
+/* a label was clicked: pick that part, or the layer it names */
+function hwLabelPick(id){
+  if(id[0]==='k'){ hwPick(+id.slice(1),'user'); return; }
+  const inst=hwDeep&&hwDeep.inst; if(!inst) return;
+  const q=inst.userData.subs[+id.slice(1)]; hwDeep={inst,sub:hwDeep.sub===q?null:q}; hwDetail(); hwSync();
 }
 /* stage movement: the slider sets it directly; the stepper eases to it */
 function hwApply(f){
@@ -2047,20 +2118,21 @@ function hwGo(f){
 }
 let hwTarget=0;
 function hwStep(d){
-  const n=HW_STAGES.length-1, at=(hwTween?hwTarget:hwUI.f)*n;
+  const n=hwStages().length-1, at=(hwTween?hwTarget:hwUI.f)*n;
   hwGo((d>0?Math.floor(at+0.001)+1:Math.ceil(at-0.001)-1)/n);
 }
 function hwView(name){ hwUI.view=name; if(hwModel) hwModel.view(name); hwSync(); }
 function hwToggle(key){ hwUI[key]=!hwUI[key]; hwSync(); }
-function hwClear(){ hwPk=null; hwUI.hover=null; hwDetail(); hwSync(); }
+function hwFocus(){ if(hwTop) hwTop.follow=hwSel_()!=null&&hwModel?()=>hwModel.boxOfMeshes(hwModel.matching(hwSel_(),hwDeep)):null; }
+function hwClear(){ hwPk=null; hwDeep=null; hwDrawer=false; hwUI.hover=null; hwUI.iso=false; if(hwTop&&hwTop.open) hwTop.open(null); hwFocus(); hwDetail(); hwSync(); }
 
-/* played teardown: only starts when asked; every stage, then each part, then closes; any input stops it.
-   A tour stopped by other input picks up again after HW_IDLE_MS with no input; the Pause button or space keeps it paused. */
+/* played teardown: every stage, then each part, then closes; any input stops it. It starts by itself when the view is left alone
+   (never under reduced motion). A tour stopped by other input picks up again after HW_IDLE_MS with no input; Pause or space keeps it paused. */
 function hwTourSteps(){
-  const n=HW_STAGES.length-1;
-  return [...HW_STAGES.map((_,i)=>()=>{ hwUI.iso=false; hwPk=null; hwDetail(); hwSync(); hwGo(i/n); }),
-    ...hwKeys.map((_,i)=>()=>{ hwUI.iso=true; hwPick(i); }),
-    ()=>{ hwUI.iso=false; hwClear(); hwGo(0); }];
+  const n=hwStages().length-1;
+  return [...hwStages().map((_,i)=>()=>{ hwClear(); hwGo(i/n); }),
+    ...hwKeys.map((_,i)=>()=>{ hwUI.iso=true; hwPick(i,'tour'); }),
+    ()=>{ hwClear(); hwGo(0); }];
 }
 function hwTourStop(){
   if(hwTour.timer) clearTimeout(hwTour.timer);
@@ -2071,24 +2143,21 @@ function hwTourStop(){
 /* wait out the idle time after an interruption; any input starts the wait again */
 const HW_IDLE_EVENTS=['pointerdown','pointermove','wheel','keydown','input','touchstart','scroll'];
 function hwIdleCancel(){ if(!hwIdle) return; clearTimeout(hwIdle.timer); HW_IDLE_EVENTS.forEach(t=>document.removeEventListener(t,hwIdle.bump,true)); hwIdle=null; hwLog(); }
-function hwIdleArm(){
+function hwIdleArm(first){
   hwIdleCancel();
-  if(!hwAuto||!hwTour.i) return;
-  const wait=()=>{ clearTimeout(idle.timer); idle.timer=setTimeout(fire,HW_IDLE_MS); };
+  if(!hwAuto||(!first&&!hwTour.i)) return;
+  const ms=first||HW_IDLE_MS;
+  const wait=()=>{ clearTimeout(idle.timer); idle.timer=setTimeout(fire,ms); };
   const fire=()=>{
     const el=$('#hwstage'), r=el&&el.getBoundingClientRect(), a=document.activeElement;
-    if(document.hidden||(FILM&&FILM.isOpen())||!r||(r.height&&(r.bottom<=0||r.top>=innerHeight))||(a&&a.matches&&a.matches('textarea,input[type="text"],input[type="number"]'))){ wait(); return; }
+    if(document.hidden||(FILM&&FILM.isOpen())||hwDrawer||vtBusy||(el&&el.querySelector('details[open]'))||!r||(r.height&&(r.bottom<=innerHeight*.3||r.top>=innerHeight*.7))||(a&&a.matches&&a.matches('textarea,input[type="text"],input[type="number"]'))){ wait(); return; }
     hwIdleCancel(); if(vmode==='hardware'&&!hwTour.on) hwTourPlay();
   };
   const idle=hwIdle={timer:null,bump:wait};
   HW_IDLE_EVENTS.forEach(t=>document.addEventListener(t,wait,true));
   wait(); hwLog();
 }
-function hwSetSpeed(v){ if(!HW_SPEEDS.includes(+v)) return; hwSpeed=+v; document.querySelectorAll('#hwspeed,#hwmspeed').forEach(x=>{ x.value=String(hwSpeed); }); hwLog(); }
-/* the actions the narrow-screen panel shares with the toolbar */
-function hwAct(a){
-  if(a==='prev') hwStep(-1); else if(a==='next') hwStep(1); else if(a==='play') hwTourPlay(); else if(a==='iso') hwToggle('iso'); else if(a==='risk') hwToggle('risk');
-}
+function hwSetSpeed(v){ if(!HW_SPEEDS.includes(+v)) return; hwSpeed=+v; document.querySelectorAll('#hwspeed').forEach(x=>{ x.value=String(hwSpeed); }); hwLog(); }
 function hwTourPlay(){
   hwIdleCancel();
   if(hwTour.on){ hwTourStop(); return; }
@@ -2097,7 +2166,6 @@ function hwTourPlay(){
   const handBack=e=>{
     const t=e.target;
     if(t&&t.closest&&t.closest('[data-hwkeep]')) return; /* speed and playback settings do not interrupt */
-    if(t&&t.closest&&t.closest('[data-hwact="play"]')) return;
     if(t&&t.id==='hwplay'&&(e.type!=='keydown'||e.key===' '||e.key==='Enter')) return; /* the button itself pauses */
     if(e.type==='keydown'&&e.key===' ') return; /* the space key handler pauses */
     hwTourStop();
@@ -2115,18 +2183,20 @@ function hwTourPlay(){
   next();
 }
 
-/* pointer work on the viewer (drag to orbit is already in mountViewer) */
+/* pointer work on the viewer (drag to orbit is already in mountViewer): click a part, click again to go into it; pinch to zoom */
 function hwBindViewer(el){
   if(!hwModel) return ()=>{};
-  let down=null;
-  const dn=e=>{ down={x:e.clientX,y:e.clientY,moved:0}; };
+  let down=null, pinch=0; const touches=new Map();
+  const spread=()=>{ const [a,b]=[...touches.values()]; return Math.hypot(a.x-b.x,a.y-b.y); };
+  const dn=e=>{ down={x:e.clientX,y:e.clientY,moved:0}; if(e.pointerType==='touch'){ touches.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(touches.size===2){ pinch=spread(); down.moved=99; } } };
   const mv=e=>{
-    if(down){ down.moved+=Math.abs(e.clientX-down.x)+Math.abs(e.clientY-down.y); down.x=e.clientX; down.y=e.clientY; if(down.moved>=5&&hwUI.view!=='AUTO'){ hwUI.view='FREE'; hwSync(); } return; }
+    if(touches.has(e.pointerId)){ touches.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(touches.size===2){ const d=spread(); if(pinch&&d) hwModel.zoomBy(pinch/d); pinch=d; } }
+    if(down){ down.moved+=Math.abs(e.clientX-down.x)+Math.abs(e.clientY-down.y); down.x=e.clientX; down.y=e.clientY; if(down.moved>=5&&hwUI.view!=='FREE'){ hwUI.view='FREE'; hwSync(); } return; }
     const i=hwModel.pick(e); el.style.cursor=i!=null?'pointer':''; el.title=i!=null?hwKeys[i]||'':'';
     if(i!==hwUI.hover){ hwUI.hover=i; hwSync(); }
   };
-  const up=e=>{ if(down&&down.moved<5){ const i=hwModel.pick(e); if(i!=null) hwPick(i); else hwClear(); } down=null; };
-  const cancel=()=>{ down=null; };
+  const up=e=>{ touches.delete(e.pointerId); if(down&&down.moved<5){ const m=hwModel.pickHit(e); if(m) hwPick(m.idx,'user',m); else hwClear(); } down=null; };
+  const cancel=e=>{ if(e) touches.delete(e.pointerId); down=null; };
   const leave=()=>{ if(hwUI.hover!=null){ hwUI.hover=null; hwSync(); } };
   const wheel=e=>{ e.preventDefault(); hwModel.zoomBy(Math.exp(e.deltaY*0.0012)); };
   const list=[['pointerdown',dn],['pointermove',mv],['pointerup',up],['pointercancel',cancel],['pointerleave',leave],['wheel',wheel,{passive:false}]];
@@ -2139,6 +2209,7 @@ function hwDrop(){
   hwIdleCancel(); hwTourStop(); hwTour.i=0; hwHalt();
   if(hwUnbind){ hwUnbind(); hwUnbind=null; }
   if(HWX) HWX.drop();
+  if(hwLab){ hwLab.dispose(); hwLab=null; }
   if(hwModel){ hwModel.dispose(); hwModel=null; }
   if(hwTop){ hwTop.dispose(); hwTop=null; }
 }
@@ -2155,55 +2226,101 @@ function hwKeydown(e){
   else if(k===' '){ if(!e.repeat) hwTourPlay(); }
   else if(k==='i') hwToggle('iso');
   else if(k==='r') hwToggle('risk');
-  else if(k==='escape') hwClear();
+  else if(k==='escape'){ const menu=el.querySelector('details[open]'); if(menu) menu.open=false; else hwClear(); }
   else if(k==='arrowleft') hwStep(-1);
   else if(k==='arrowright') hwStep(1);
   else return;
   e.preventDefault();
 }
+/* open a fold below the stage and bring it into view */
+function hwShowBelow(id){
+  const el=$('#'+id); if(!el) return;
+  for(let q=el;q;q=q.parentElement) if(q.tagName==='DETAILS') q.open=true;
+  const inner=el.querySelector('details'); if(inner) inner.open=true;
+  if(el.scrollIntoView) el.scrollIntoView({block:'start'});
+}
 function hwBarClick(e){
   const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.hwstep!=null) hwGo(+b.dataset.hwstep/(HW_STAGES.length-1));
+  if(b.dataset.hwstep!=null) hwGo(+b.dataset.hwstep/(hwStages().length-1));
   else if(b.dataset.hwview) hwView(b.dataset.hwview);
+  else if(b.dataset.hwgo) hwShowBelow(b.dataset.hwgo);
   else if(b.id==='hwprev') hwStep(-1);
   else if(b.id==='hwnext') hwStep(1);
   else if(b.id==='hwplay') hwTourPlay();
   else if(b.id==='hwiso') hwToggle('iso');
   else if(b.id==='hwriskbtn') hwToggle('risk');
-  else if(HWX) HWX.click(b);
+  else if(b.id==='hwminib'){ const s=$('.hws'); if(s) b.setAttribute('aria-pressed',String(s.classList.toggle('showmini'))); }
+  else if(HWX){ HWX.click(b); if(b.id==='hwrowbtn'&&b.getAttribute('aria-pressed')==='true') hwShowBelow('hwrowfold'); }
 }
 document.addEventListener('keydown',hwKeydown);
+const hwFolds=new Set();
+const hwFold=(id,title,body)=>`<details class="hwfold" id="${id}"${hwFolds.has(id)?' open':''}><summary>${title}</summary>${body}</details>`;
 function hwRender(){
   hwDrop();
-  const el=$('#hwstage'); if(!el) return;
+  const el=$('#hwstage'), below=$('#hwbelow'); if(!el) return;
   const p=prodById[hwSel]||PRODUCTS[0]; if(!p){ el.innerHTML=''; return; }
-  hwCur=p; if(!hwPk||hwPk.pid!==p.id) hwPk=null;
+  hwCur=p; if(!hwPk||hwPk.pid!==p.id){ hwPk=null; hwDrawer=false; }
+  hwDeep=null; hwFlagCache=null; hwKeys=[]; hwBomIds=[];
   Object.assign(hwUI,{f:0,view:'AUTO',hover:null});
-  el.innerHTML=`<div class="hwgrid"><div class="hwmain"><div class="pbtns">${PRODUCTS.map(q=>`<button class="pbtn" data-hwp="${esc(q.id)}" aria-pressed="${q.id===p.id}">${esc(q.name)}</button>`).join('')}</div>
-   ${window.TeardownFilm?'<button type="button" class="hwfilm" id="hwfilm">▶ Watch the film</button>':''}
-   <p class="note"><a href="#hwresearch">Three engines: take apart the EUV scanner, the CoWoS package and the NVL72 rack, with evidence labels →</a></p>
-   <div class="viewer" id="hwv" style="height:300px"><span class="tag">DRAG TO TURN · WHEEL TO ZOOM · CLICK A PART · SCHEMATIC, NOT TO SCALE</span></div>
-   <div class="hwlog" id="hwlog"></div>
-   <div id="hwbar">${hwBarHtml()}</div>
-   <label class="lbl" style="display:block;font-size:12px;margin:8px 0 4px">Teardown: slide to take the product apart and see its parts <input id="hwexp" type="range" min="0" max="100" value="0" style="width:100%;margin-top:4px"></label>
-   <div class="pkeys" id="hwk"></div>
-   <div id="hwrisknote"></div>
-   <div id="hwrow"></div>
-   <div id="hwbom"></div>
-   <div id="hwfeed"></div>
-   <p class="note">Keys while this view is on screen: 1–5 views, space play or pause, I isolate, R risk view, Esc clear, ← → stages. Teardown controls modelled on <a href="https://github.com/yorkerhodes3/teardown-3D" target="_blank" rel="noopener">teardown-3D</a> by yorkerhodes3 (MIT licence).</p>
-   <p class="role" style="color:var(--fg);font-size:14px;margin:8px 0 0"><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''} <a href="#hardware">Full hardware page below →</a></p></div>
-   <div class="hwside" id="hwside"></div></div>`;
-  hwTop=mountViewer($('#hwv'),$('#hwk'),p.model);
+  const b=(attr,text,extra='')=>`<button type="button" class="pbtn" ${attr} ${extra}>${text}</button>`;
+  const note=p.id==='rack'?'Lenovo example rack from teardown-3D’s bill of materials · not stated to be Anthropic’s hardware · '
+    :p.id==='gpuserver'?'Lenovo SR675 V3 example from teardown-3D’s bill of materials · ':'';
+  el.innerHTML=`<div class="hws">
+   <div class="viewer" id="hwv" role="img" aria-label="${esc(p.name)}: schematic 3D model, not to scale. The parts list names every part."></div>
+   <div class="hws-top"><div class="hws-switch" role="group" aria-label="Product">${PRODUCTS.map(q=>`<button type="button" data-hwp="${esc(q.id)}" aria-pressed="${q.id===p.id}">${esc(q.name)}</button>`).join('')}</div></div>
+   <div class="hws-title"><b>${esc(p.name)}</b><small>${note}Schematic, not to scale</small><small class="hws-flag" id="hwflagline" aria-live="polite"></small></div>
+   <div class="hws-act">
+    ${window.TeardownFilm?'<button type="button" class="hwfilm" id="hwfilm">▶ Watch the film</button>':''}
+    <details class="hws-menu" id="hwtools" data-hwkeep="1"><summary>Tools ▾</summary><div id="hwbar">
+     <div class="pbtns">${b('id="hwplay"','▶ Play teardown')}${b('id="hwiso"','Isolate selection','aria-pressed="false"')}${b('id="hwriskbtn"','Risk view','aria-pressed="false"')}</div>
+     <div class="pbtns">${b('id="hwfans" data-hwkeep="1"','Fans','aria-pressed="false"')}${b('id="hwrowbtn" data-hwkeep="1"','Rack row','aria-pressed="false"')}${b('id="hwminib" data-hwkeep="1"','Minimap','aria-pressed="false"')}</div>
+     <div class="pbtns" role="group" aria-label="View"><span>View</span>${HW_VIEWS.map(([id,n])=>b(`data-hwview="${id}"`,n,'aria-pressed="false"')).join('')}</div>
+     <div class="pbtns"><label data-hwkeep="1">Speed <select id="hwspeed">${HW_SPEEDS.map(v=>`<option value="${v}"${v===hwSpeed?' selected':''}>${v}×</option>`).join('')}</select></label><label data-hwkeep="1"><input type="checkbox" id="hwauto"${hwAuto?' checked':''}> Auto tour when left alone</label></div>
+     <div class="pbtns">${b('data-hwgo="hwriskfold"','Risk findings ↓')}${b('data-hwgo="hwbomfold"','Edit parts list ↓')}${b('data-hwgo="hwfeedfold"','Your risk feed ↓')}</div>
+     <p><small>Keys: 1–5 views, space play or pause, I isolate, R risk view, Esc back, ← → stages. Drag to turn. Click the model once, then the wheel zooms. Look and controls after <a href="https://github.com/yorkerhodes3/teardown-3D" target="_blank" rel="noopener">teardown-3D</a> by yorkerhodes3 (MIT licence).</small></p>
+     <div class="hwlog" id="hwlog"></div></div></details>
+   </div>
+   <details class="hws-parts" id="hwparts"><summary>Parts</summary><div><div class="pkeys" id="hwk"></div></div></details>
+   <div class="hws-step" id="hwstep"><div class="hws-dots" role="group" aria-label="Teardown stage"></div><input id="hwexp" type="range" min="0" max="100" value="0" aria-label="Teardown: slide to take the product apart"></div>
+   <button type="button" class="hws-down" id="hwdown">Details ↓</button>
+   <aside class="hws-drawer" id="hwdrawer" aria-live="polite" hidden></aside>
+  </div>`;
+  if(below){
+    below.innerHTML=`${hwFold('hwaboutfold','About this product',`<p><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''}</p><p class="note">The 3D model is schematic, not to scale. <a href="#hardware">Full hardware page →</a> · <a href="#hwresearch">Three engines: the EUV scanner, the CoWoS package and the NVL72 rack, with evidence labels →</a></p>`)}
+     ${hwFold('hwpartfold','Part detail and every part','<div class="hwside" id="hwside"></div>')}
+     ${hwFold('hwriskfold','Risk findings (derived)','<div id="hwrisknote"></div>')}
+     ${hwFold('hwlistfold','Bill of materials','<div id="hwbomlist"></div>')}
+     ${hwFold('hwmatfold','Materials and inputs','<div id="hwmats"></div>')}
+     ${hwFold('hwrowfold','Rack row','<p class="note">Switch it on with Tools ▸ Rack row.</p><div id="hwrow"></div>')}
+     ${hwFold('hwbomfold','Edit the parts list (this browser only)','<div id="hwbom"></div>')}
+     ${hwFold('hwfeedfold','Your own risk feed','<div id="hwfeed"></div>')}`;
+    below.querySelectorAll('details.hwfold').forEach(d=>d.addEventListener('toggle',()=>{ if(d.open) hwFolds.add(d.id); else hwFolds.delete(d.id); }));
+  }
+  hwTop=mountViewer($('#hwv'),$('#hwk'),p.model,1,false,{studio:true});
+  let keys=hwTop.key;
+  if(!keys&&window.THREE&&MODELS[p.model]){ /* no WebGL: the parts are still named */
+    const g=new THREE.Group(); keys=MODELS[p.model](g)||[];
+    $('#hwk').innerHTML=keys.map(([c,t])=>`<span><i style="background:${hex(c)}"></i>${esc(t)}</span>`).join('');
+    $('#hwparts').open=true;
+  }
+  hwBomIds=(keys||[]).map(k=>k[2]||null);
   hwKeys=[...$('#hwk').children].map((s,j)=>{ s.dataset.hwk=j; s.tabIndex=0; s.setAttribute('role','button'); s.setAttribute('aria-pressed','false'); return s.textContent; });
+  $('#hwparts summary').textContent=`Parts (${hwKeys.length})`;
   hwModel=hwModelTools(p.model,hwTop);
   hwUnbind=hwBindViewer($('#hwv'));
-  $('#hwbar').onclick=hwBarClick;
+  const S=hwStages();
+  el.querySelector('.hws-dots').innerHTML=`<button type="button" class="arrow" id="hwprev" aria-label="Previous stage">‹</button>${S.map((n,i)=>`<button type="button" data-hwstep="${i}" aria-pressed="false" aria-label="Stage ${i+1}: ${esc(n)}"><i></i><small>${esc(n)}</small></button>`).join('')}<button type="button" class="arrow" id="hwnext" aria-label="Next stage">›</button>`;
+  if(hwModel&&window.HwStudio){ hwLab=HwStudio.labels($('#hwv').parentNode,hwLabelPick); hwTop.onFrame=()=>{ if(hwLab) hwLab.update(hwLabelItems()); }; }
+  $('#hwbar').onclick=hwBarClick; $('#hwstep').onclick=hwBarClick;
   if($('#hwfilm')) $('#hwfilm').onclick=()=>{ if(FILM) FILM.open(hwCur&&hwCur.id); };
   $('#hwbar').onchange=e=>{ if(e.target.id==='hwspeed') hwSetSpeed(e.target.value); else if(e.target.id==='hwauto'){ hwAuto=e.target.checked; if(!hwAuto) hwIdleCancel(); } };
+  $('#hwdrawer').onclick=e=>{ const x=e.target.closest('button'); if(!x) return; if(x.dataset.hwx!=null) hwClear(); else if(x.dataset.hwmore!=null) hwShowBelow('hwpartfold'); };
+  $('#hwdown').onclick=()=>{ const t=$('#hwbelow'); if(t&&t.scrollIntoView) t.scrollIntoView({block:'start'}); };
+  hwFocus();
   hwDetail();
   if(HWX) HWX.render();
   hwSync();
+  if(!reduce) hwIdleArm(HW_FIRST_MS);
 }
 
 /* ---- Part detail beside the hardware viewer, and the materials list ----
@@ -2239,18 +2356,11 @@ function hwLayerRow(n){
   return `<li><b>Layer ${L.n}: ${esc(L.name)}</b>${L.choke?' <span class="pill">chokepoint</span>':''}<br><small>${esc(L.desc)}</small><br><small>Firms the site maps to this layer (derived from the site's own mapping; not a claim that they make this part): ${cos.length?esc(cos.map(c=>c.name).join(' · ')):'none mapped'}${ctry.length?'. Their countries (derived): '+esc(ctry.join(', ')):''}</small></li>`;
 }
 function hwPartHtml(p,i){
-  const label=hwKeys[i]||'';
-  const rows=matsFor(p);
-  const bomHits=hwIsBom(p)?D.bom.parts.filter(x=>hwHit(label,x.part).length):[];
-  /* materials: a hand-matched anatomy row, else the Lenovo BOM line's note, else not stated */
-  const map=(HW_MAT_MAP[p.id]||[]).find(([k])=>k.test(label));
-  const mrow=map?rows.find(r=>map[1].test(r.part)):null;
+  const {label,rows,bomHits,mrow,pm}=hwFacts(p,i);
   let mat;
   if(mrow) mat=`<p>${esc(mrow.material)}</p><p class="note">Source: ${esc(mrow.src)}, row "${esc(mrow.part)}".</p>`;
   else if(bomHits.length) mat=bomHits.map(x=>{ const r=rows.find(q=>q.part===x.part); return `<p><b>${esc(x.part)}:</b> ${esc(r?r.material:'not stated in the file')} <span class="note">(Lenovo teardown BOM)</span></p>`; }).join('');
   else mat='<p>Not stated in the sources yet.</p>';
-  /* makers: BOM maker field, and product makers whose name shares words with this part's label (derived) */
-  const pm=(p.makers||[]).filter(m=>hwHit(label,m.n).length);
   let mk=bomHits.filter(x=>x.maker).map(x=>`<li>${esc(x.maker)} <span class="note">(Lenovo teardown BOM, line "${esc(x.part)}")</span></li>`).join('');
   mk+=pm.map(m=>`<li>${esc(m.n)}${m.c?', '+esc(m.c):''}${m.share?' · '+esc(m.share):''} <span class="note">(${esc(GRADE[m.g]||m.g)}; matched by name words, derived)</span></li>`).join('');
   const makers=mk?`<ul>${mk}</ul>`:'<p>No maker named in the sources for this part.</p>';
@@ -2298,20 +2408,79 @@ function hwMaterialsHtml(){
   }).join('');
   return `<div class="rule"><span class="lbl">Materials detail</span><p class="note">Each entry reuses the product's own record in data.json (what, used, makers, countries) and the chain14 layers that list the product. Where the record names no maker or country, it says so.</p><div class="tvcards" style="grid-template-columns:1fr !important">${items}</div></div>`;
 }
-function hwDetail(){
-  const el=$('#hwside'); if(!el||!hwCur) return;
-  const p=hwCur;
-  const head=`<p class="note" style="color:var(--fg)"><b>Sourced detail is shown where the record names it; the rest is marked as not stated.</b> The 3D model is schematic, not to scale.</p>`;
-  const pick=(hwPk&&hwPk.pid===p.id&&hwKeys[hwPk.i]!=null)?hwPartHtml(p,hwPk.i):'<p class="note">Click a part in the list under the model, or in the teardown list, to see its detail here.</p>';
-  el.innerHTML=head+pick+hwTeardown(p)+hwBomHtml(p)+hwMaterialsHtml();
+/* what the record and the models say about part i: materials, makers, evidence */
+function hwFacts(p,i){
+  const label=hwKeys[i]||'';
+  const rows=matsFor(p);
+  const id=hwBomIds[i];
+  const bomHits=hwIsBom(p)?D.bom.parts.filter(x=>id?x.id===id:hwHit(label,x.part).length):[];
+  /* materials: a hand-matched anatomy row, else the Lenovo BOM line's note, else not stated */
+  const map=(HW_MAT_MAP[p.id]||[]).find(([k])=>k.test(label));
+  const mrow=map?rows.find(r=>map[1].test(r.part)):null;
+  const research=window.HwResearch?HwResearch.partMaterials(p.id,label):[];
+  /* makers: BOM maker field, and product makers whose name shares words with this part's label (derived) */
+  const pm=(p.makers||[]).filter(m=>hwHit(label,m.n).length);
+  return {label,rows,bomHits,mrow,research,pm,risks:hwRiskFor(label)};
 }
-function hwPick(i){
+/* the small drawer a click opens: name, one line why, materials, maker, evidence */
+function hwDrawerHtml(p,i){
+  const f=hwFacts(p,i), cut=f.label.indexOf(':');
+  const inst=hwDeep&&hwDeep.inst, sub=hwDeep&&hwDeep.sub;
+  const name=sub?sub.userData.part:inst?inst.userData.part:hwShort(f.label);
+  const stage=f.bomHits.length&&(D.bom.stages||[]).find(s=>s.parts.includes(f.bomHits[0].id));
+  const first=t=>String(t).split(/(?<=\.)\s/)[0];
+  const bom=f.bomHits[0], what=bom?bom.part+(bom.count!=null?' · count '+bom.count:'')+(bom.note?' · '+bom.note:''):'';
+  const why=cut>=0?f.label.slice(cut+1).trim():stage?'Teardown stage “'+stage.t+'”: '+stage.text:p.used?'Not stated for this part. The product as a whole: '+first(p.used):'Not stated in the sources.';
+  const chip=(t,cls='')=>`<span class="hws-chip ${cls}">${esc(t)}</span>`;
+  let mat;
+  if(f.research.length) mat=f.research.map(r=>`${esc(r.text)} ${chip(r.status)}`).join('<br>');
+  else if(f.mrow) mat=`${esc(f.mrow.material)} ${chip('source: '+f.mrow.src)}`;
+  else{
+    const named=f.bomHits.map(x=>f.rows.find(q=>q.part===x.part)).filter(r=>r&&r.material&&!/^not stated/i.test(r.material));
+    mat=named.length?named.map(r=>esc(r.material)).join('<br>')+' '+chip('teardown-3D bill of materials'):'Not stated in the sources yet.';
+  }
+  const makers=[...f.bomHits.filter(x=>x.maker).map(x=>`${esc(x.maker)} ${chip('named in the teardown-3D file')}`),
+    ...f.pm.map(m=>`${esc(m.n)} ${chip((GRADE[m.g]||m.g||'no grade')+' · matched by name, derived')}`)];
+  const evidence=f.bomHits.length?chip('teardown-3D file · not vendor-official'):chip('schematic model · key name only');
+  const into=!inst&&hwModel&&hwModel.items?'Click the part again on the model to take one apart further.':inst&&inst.userData.subs.length&&!sub?'Click a layer to look at it alone.':'';
+  return `<button type="button" class="x" data-hwx aria-label="Close">×</button><h3>${esc(name)}</h3>
+   ${name!==hwShort(f.label)?`<small>${esc(hwShort(f.label))}</small>`:''}
+   <dl>${what?`<dt>What</dt><dd>${esc(what)}</dd>`:''}<dt>Why</dt><dd>${esc(why)}</dd><dt>Materials</dt><dd>${mat}</dd><dt>Maker</dt><dd>${makers.length?makers.join('<br>'):'No maker named in the sources.'}</dd>
+   <dt>Evidence and risk</dt><dd>${evidence}${f.risks.length?chip(f.risks.length+' derived risk flag'+(f.risks.length>1?'s':''),'risk'):chip('no risk recorded for this part name')}${HWX&&HWX.feedFlags()[i]?chip(HWX.FEED_TAG,'risk'):''}</dd></dl>
+   ${into?`<p><small>${into}</small></p>`:''}<button type="button" class="pbtn" data-hwmore>Full detail below ↓</button>`;
+}
+function hwDetail(){
+  const p=hwCur; if(!p) return;
+  const i=hwSel_();
+  const drawer=$('#hwdrawer');
+  if(drawer){ const on=hwDrawer&&i!=null; drawer.hidden=!on; drawer.innerHTML=on?hwDrawerHtml(p,i):''; }
+  const el=$('#hwside'); if(!el) return;
+  const head=`<p class="note" style="color:var(--fg)"><b>Sourced detail is shown where the record names it; the rest is marked as not stated.</b> The 3D model is schematic, not to scale.</p>`;
+  el.innerHTML=head+(i!=null?hwPartHtml(p,i):'<p class="note">Click a part on the model, or in the list below, to see its detail here.</p>')+hwTeardown(p);
+  const put=(id,html)=>{ const x=$(id); if(x) x.innerHTML=html; };
+  put('#hwbomlist',hwBomHtml(p)||'<p class="note">The only bill of materials in data.json is for the rack and the GPU server.</p>');
+  put('#hwmats',hwMaterialsHtml());
+  put('#hwrisknote',hwRiskNoteHtml());
+}
+/* how: 'user' opens the drawer (a second click on the same part goes into it), 'tour' only shows the part */
+function hwPick(i,how,hit){
   if(!hwCur) return;
-  hwPk={pid:hwCur.id,i:+i};
+  i=+i;
+  const same=hwSel_()===i&&hwDrawer;
+  if(same&&hit&&hwModel&&hwModel.items){
+    if(!hwDeep) hwDeep={inst:hit.top,sub:null};
+    else if(hwDeep.inst!==hit.top) hwDeep={inst:hit.top,sub:null};
+    else if(hit.sub) hwDeep={inst:hit.top,sub:hwDeep.sub===hit.sub?null:hit.sub};
+  } else hwDeep=null;
+  hwPk={pid:hwCur.id,i};
+  if(how!=='tour'){ hwDrawer=true; hwUI.iso=true; }
+  if(hwTop&&hwTop.open) hwTop.open(hwDeep?hwDeep.inst:null);
+  if(hwModel){ const f=hwModel.expose(i,hwUI.f); if(f!==hwUI.f) hwGo(f); }
+  hwFocus();
   hwDetail();
   hwSync();
 }
-document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-hwk]')) e.target.click(); });
+document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('span[data-hwk]')){ e.preventDefault(); e.target.click(); } });
 (function hwStyle(){
   if(document.getElementById('hwcss')) return;
   const s=document.createElement('style'); s.id='hwcss';
@@ -2556,6 +2725,14 @@ function countryShares(p){
 /* the six sections, in reading order. Pages merged into them are not stacked again; their ids stay as anchors through ALIAS and the section ids */
 const MERGED=['layers','concentration','chips','ownership','network','diversion','megaspeed'];
 const ALIAS={layers:'netlayers',chips:'concentration',ownership:'network',megaspeed:'diversion'};
+/* each heading of the research section, with what follows it, becomes a fold, closed until asked for */
+function foldResearch(root){
+  if(!root) return;
+  const engines=root.querySelector('#hwr-engines');
+  const fold=(h,rest)=>{ const d=document.createElement('details'), s=document.createElement('summary'); d.className='hwfold2'; s.textContent=h.textContent; d.appendChild(s); h.parentNode.insertBefore(d,h); rest.forEach(n=>d.appendChild(n)); h.remove(); };
+  if(engines){ const h=engines.querySelector('h3'); if(h){ const rest=[]; for(let n=h.nextSibling;n;n=n.nextSibling) rest.push(n); fold(h,rest); } }
+  [...root.children].filter(n=>n.tagName==='H3').forEach(h=>{ const rest=[]; for(let n=h.nextSibling;n&&n.nodeName!=='H3';n=n.nextSibling) rest.push(n); fold(h,rest); });
+}
 function renderLayers(){
   if(hv){hv.dispose();hv=null}
   const P=id=>D.pages.find(p=>p.id===id), B=(id,i)=>blockHtml(P(id).blocks[i]);
@@ -2569,6 +2746,7 @@ function renderLayers(){
   sec('hwresearch','Hardware teardown: engines, layers and materials','From two research documents, each item marked with how far it was checked.',HwResearch.html(D));
   HwResearch.init(document,D);
   HwResearch.engines(document,(el,key,id)=>mountViewer(el,key,id));
+  foldResearch($('#layer-hwresearch .hwr'));
   sec('diversion','Name check: diversion and risk',P('diversion').lede,P('diversion').blocks.map(blockHtml).join('')+B('megaspeed',0));
   const stacked=D.pages.filter(p=>!MERGED.includes(p.id));
   stacked.forEach(p=>drawDoc(p));
@@ -2621,7 +2799,7 @@ function route(){
   document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(invest?'investigation':'globe')?'page':'false'));
   showInvest(invest);
   if(invest){ window.scrollTo({top:0}); return; }
-  if(id!=='globe'){ const el=document.getElementById('layer-'+id); if(el) el.scrollIntoView({block:'start'}); }
+  if(id!=='globe'){ const el=document.getElementById('layer-'+id); if(el&&id==='hwresearch'){ const d=el.querySelector('details.hwfold2'); if(d) d.open=true; } if(el) el.scrollIntoView({block:'start'}); }
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); window.scrollTo({top:0}); }
   else window.scrollTo({top:0});
 }
@@ -2700,10 +2878,9 @@ function initViewsTour(){
 }
 /* what the add-on tools may see and do */
 if(window.HwExtras) HWX=HwExtras({D,$,esc,GRADE,reduce,cName,prodById,PRODUCTS,RACK_MODELS,RACK_NODES,SCHEMA_NODES,
-  act:hwAct,slide:hwSlide,speed:hwSetSpeed,speeds:HW_SPEEDS,
   state:()=>({iso:hwUI.iso,risk:hwUI.risk,f:hwUI.f,playing:hwTour.on,speed:hwSpeed,p:hwCur,keys:hwKeys,model:hwModel,view:hwTop,sel:(hwPk&&hwCur&&hwPk.pid===hwCur.id)?hwPk.i:null,
     flagged:hwKeys.map(k=>hwUI.risk&&!!hwRiskRecords(k).length)}),
-  pick:hwPick,detail:hwDetail,sync:hwSync});
+  pick:i=>hwPick(i,'user'),detail:hwDetail,sync:hwSync});
 if(window.TeardownFilm&&window.HwKit) FILM=TeardownFilm({esc,reduce,cName,PRODUCTS,MODELS,mountViewer,modelTools:hwModelTools,STAGES:HW_STAGES,speeds:HW_SPEEDS,speed:()=>hwSpeed,
   records:hwRiskRecords,shares:HW_SHARES,threshold:HwRisk.THRESHOLD,miniSvg:HwKit.miniSvg,addFanBlades:HwKit.addFanBlades,
   feedFor:(label,i,pid)=>HWX?HWX.feedFor(label,i,pid):[],

@@ -31,6 +31,10 @@ function miniSvg(view,model,{sel=null,flagged=null,labels=[]}={}){
 /* ---- fans: give each fan cylinder visible blades, so that turning it shows ---- */
 function addFanBlades(model,labels){
   const fans=[];
+  /* detailed models carry their rotors as parts of their own, turning about y */
+  const seen=new Set();
+  model.meshes.forEach(m=>{ const q=m.o.parent; if(q&&q.userData.rotor&&!seen.has(q)){ seen.add(q); fans.push(q); } });
+  if(fans.length) return fans;
   model.meshes.slice().forEach(m=>{
     const geo=m.o.geometry;
     if(m.idx==null||!/\bfans?\b/i.test(labels[m.idx]||'')||!geo||geo.type!=='CylinderGeometry') return;
@@ -300,44 +304,6 @@ window.HwExtras=function(ctx){
   tools.push({
     render(){ const el=$('#hwfeed'); if(!el) return; FEED_EVENTS.forEach(([t,f])=>el.addEventListener(t,f)); feedBuild(); },
     drop(){ const el=$('#hwfeed'); if(el) FEED_EVENTS.forEach(([t,f])=>el.removeEventListener(t,f)); }
-  });
-
-  /* ---- control panel for narrow screens: stays at the foot of the hardware view ---- */
-  let mob=null, mobOpen=true;
-  const MOB=[['prev','← Stage'],['play','▶ Play'],['next','Stage →'],['iso','Isolate'],['risk','Risk'],['fans','Fans'],['row','Rack row']];
-  (function(){ const s=document.createElement('style'); s.id='hwmobcss';
-    s.textContent='.hwmob{display:none}@media (max-width:700px){.hwmob{display:block;position:sticky;bottom:0;z-index:20;margin-top:10px;background:var(--panel);border:1px solid var(--ice);border-radius:6px;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.hwmob .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}.hwmob .pbtn{min-height:40px}.hwmob input[type=range]{width:100%;margin-top:6px}.hwmob select{min-height:40px;width:100%}}';
-    document.head.appendChild(s); })();
-  function mobSync(){
-    if(!mob) return;
-    const st=ctx.state(), press=(k,v)=>{ const b=mob.querySelector(`[data-hwact="${k}"]`); if(b) b.setAttribute('aria-pressed',String(v)); };
-    press('iso',st.iso); press('risk',st.risk); press('fans',!!fans.length&&fanOn); press('row',rowOn);
-    const f=mob.querySelector('[data-hwact="fans"]'); if(f) f.disabled=!fans.length;
-    const p=mob.querySelector('[data-hwact="play"]'); if(p) p.textContent=st.playing?'❚❚ Pause':'▶ Play';
-    const r=mob.querySelector('#hwmexp'); if(r) r.value=String(Math.round(st.f*100));
-  }
-  function mobClick(e){
-    const b=e.target.closest('[data-hwact]'); if(!b) return;
-    const a=b.dataset.hwact;
-    if(a==='hide'){ mobOpen=!mobOpen; mob.querySelector('.body').hidden=!mobOpen; b.setAttribute('aria-expanded',String(mobOpen)); b.textContent=mobOpen?'Controls ▾':'Controls ▴'; return; }
-    if(a==='fans') api.click($('#hwfans'));
-    else if(a==='row'){ api.click($('#hwrowbtn')); const el=$('#hwrow'); if(el&&rowOn&&el.scrollIntoView) el.scrollIntoView({block:'nearest'}); }
-    else ctx.act(a);
-    mobSync();
-  }
-  function mobInput(e){ if(e.target.id==='hwmexp') ctx.slide(e.target.value/100); else if(e.target.id==='hwmspeed') ctx.speed(e.target.value); }
-  tools.push({
-    render(){
-      const host=$('#hwstage'); if(!host) return;
-      mob=document.createElement('div'); mob.className='hwmob'; mob.setAttribute('role','group'); mob.setAttribute('aria-label','Teardown controls');
-      mob.innerHTML=`<button type="button" class="pbtn" data-hwact="hide" data-hwkeep="1" aria-expanded="${mobOpen}">${mobOpen?'Controls ▾':'Controls ▴'}</button>
-        <div class="body"${mobOpen?'':' hidden'}><input type="range" id="hwmexp" min="0" max="100" value="0" aria-label="Teardown"><div class="grid">${MOB.map(([a,n])=>`<button type="button" class="pbtn" data-hwact="${a}"${a==='fans'||a==='row'?' data-hwkeep="1"':''}>${n}</button>`).join('')}
-        <label data-hwkeep="1"><select id="hwmspeed" aria-label="Playback speed">${ctx.speeds.map(v=>`<option value="${v}"${v===ctx.state().speed?' selected':''}>${v}×</option>`).join('')}</select></label></div></div>`;
-      mob.addEventListener('click',mobClick); mob.addEventListener('input',mobInput); mob.addEventListener('change',mobInput);
-      host.appendChild(mob); mobSync();
-    },
-    sync:mobSync, apply:mobSync, click:mobSync,
-    drop(){ if(mob){ mob.remove(); mob=null; } }
   });
 
   const api={

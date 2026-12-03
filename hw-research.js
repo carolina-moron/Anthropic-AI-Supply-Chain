@@ -281,7 +281,7 @@
       const want=part>=0&&view.key[part]?view.key[part][0]:null;
       view.stage3d.g.traverse(o=>{ if(!o.material) return; if(o.userData.hex==null) o.userData.hex=o.material.color.getHex();
         if(!o.userData.own){ o.material=o.material.clone(); o.userData.own=true; o.userData.op=o.material.opacity; }
-        const hex=o.userData.die?0x9fb4c9:o.userData.hex, on=want==null||hex===want;
+        const hex=o.userData.die?0x9fb4c9:o.userData.hex, on=want==null||(o.userData.k!==undefined?o.userData.k===part:hex===want);
         o.material.transparent=!on||o.userData.op<1; o.material.opacity=on?o.userData.op:0.08; });
     }
     function show(i){
