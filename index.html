@@ -707,7 +707,8 @@ const SYN_STAGE=[
  {n:'Data centres and cloud',iso:['USA','IRL','ARE']}];
 function synData(){
   const nodes=[],links=[];
-  SYN_STAGE.forEach((st,s)=>st.iso.forEach((iso,k)=>nodes.push({id:`s${s}${k}`,s,k,iso,name:SYN_POOL[iso][k],stage:st.n})));
+  const used=new Set(), pick=iso=>{ const pool=SYN_POOL[iso]; const free=pool.find(n=>!used.has(n)); if(free){used.add(free);return free;} const extra=pool[0]+' Unit '+(used.size+1); used.add(extra); return extra; };
+  SYN_STAGE.forEach((st,s)=>st.iso.forEach((iso,k)=>nodes.push({id:`s${s}${k}`,s,k,iso,name:pick(iso),stage:st.n})));
   nodes.push({id:'anth',s:7,k:0,iso:'USA',name:'Anthropic PBC (real company; links illustrative)',stage:'Frontier AI lab',anth:true});
   SYN_POOL.BUY.forEach((nm,k)=>nodes.push({id:`b${k}`,s:8,k,iso:['USA','DEU','SGP'][k],name:nm,stage:'Enterprise customer'}));
   for(let s=0;s<6;s++) nodes.filter(n=>n.s===s).forEach(a=>nodes.filter(n=>n.s===s+1).forEach(b=>links.push([a.id,b.id])));
@@ -973,7 +974,7 @@ function chain14Block(){
   const sel=C.layers.find(l=>l.n===chainSel);
   const panel=!sel?`<p class="note">Pick a layer above to see its components in 3D.</p>`:
     (sel.models.length?`<div class="tvcards">${sel.models.map(k=>`<article class="tvcard"><h3>${esc(modelName(k))}</h3><div class="chainview" data-cview="${esc(k)}" style="height:260px;position:relative"></div></article>`).join('')}</div>`:`<p class="note">No 3D model is built for this layer yet. Layers 12 to 14 are services and organisations rather than physical parts.</p>`);
-  return `<section><p class="sub">${esc(C.source)}</p><div class="chaingrid">${cells}</div><h2>${sel?sel.n+'. '+esc(sel.name):'Components'}</h2>${panel}</section>`;
+  return `<section><p class="sub">${esc(C.source)}</p><p class="note">${esc(C.framework||"")}</p><div class="chaingrid">${cells}</div><h2>${sel?sel.n+'. '+esc(sel.name):'Components'}</h2>${panel}</section>`;
 }
 function chainMount(){
   chainViewers.forEach(v=>v.dispose()); chainViewers=[];
