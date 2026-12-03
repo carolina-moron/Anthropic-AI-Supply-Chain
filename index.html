@@ -459,6 +459,7 @@ document.addEventListener('click',e=>{
   const cf=e.target.closest('[data-cqf]'); if(cf){ cq=cf.dataset.cqf; ctier='all'; cgrp='country'; csel=null; return; }
   const fmb=e.target.closest('[data-fm]'); if(fmb){ fmSel=fmb.dataset.fm; route(); return; }
   const rk=e.target.closest('[data-rk]'); if(rk){ rkSel=rk.dataset.rk; const el=document.getElementById('rkdetail'); if(el) el.innerHTML=riskDetail(rkSel); return; }
+  const rmb=e.target.closest('[data-rm]'); if(rmb){ rackModel=rmb.dataset.rm; rkSelNode=null; route(); return; }
   const rn=e.target.closest('[data-rn]'); if(rn){ rkSelNode=rn.dataset.rn; route(); return; }
   const og=e.target.closest('[data-og]'); if(og){ oSel=og.dataset.og; route(); return; }
   const om=e.target.closest('[data-omode]'); if(om){ oMode=om.dataset.omode; oSel=null; route(); return; }
@@ -1252,29 +1253,42 @@ const RACK_NODES=[
  {id:'mgmt',u:40,h:1,label:'Management switch',kind:'net',parts:['sw.mgmt-1g'],watts:80,stated:true},
  {id:'gpu',u:34,h:3,label:'GPU server (SR675 V3)',kind:'gpu',parts:['chassis.sr675v3','gpu.h100-nvl','cpu.epyc-9554','mem.ddr5-64g','nic.cx7-400','psu.2600-ti','fan.80-dual'],watts:8*400+2*360,stated:true,note:'Rated draw: 8 GPUs at 400 W and 2 CPUs at 360 W. Memory, NICs and fans are not counted.'},
  {id:'head',u:30,h:2,label:'Head node (SR650 V3)',kind:'srv',parts:['sr650v3','ssd.u2-3t84'],watts:900,stated:true,note:'Rated 900 W in the BOM. Its U position is illustrative.'}];
+const RACK_MODELS=[
+ {id:'lenovo',name:'Lenovo SR675 V3 · AMD',status:'From the Lenovo teardown BOM'},
+ {id:'dell',name:'Dell R760xa · Intel',status:'Schematic. No teardown BOM yet'},
+ {id:'hpe',name:'HPE DL380a Gen11 · Intel',status:'Schematic. No teardown BOM yet'},
+ {id:'smc',name:'Supermicro AS-4125GS · AMD',status:'Schematic. No teardown BOM yet'}];
+let rackModel='lenovo';
+const SCHEMA_NODES={
+ dell:[{id:'d1',u:1,h:2,label:'Chassis (layers: CPU, memory, GPU, PSU)',kind:'srv',parts:[],watts:null,note:'Schematic 2U layout. Chassis height and layers are not from a teardown yet.'}],
+ hpe:[{id:'h1',u:1,h:2,label:'Chassis (layers: CPU, memory, GPU, PSU)',kind:'srv',parts:[],watts:null,note:'Schematic 2U layout. Chassis height and layers are not from a teardown yet.'}],
+ smc:[{id:'s1',u:1,h:4,label:'Chassis (layers: CPU, memory, 8 GPUs, PSU)',kind:'gpu',parts:[],watts:null,note:'Schematic 4U layout. Chassis height and layers are not from a teardown yet.'}]};
 function rackBlock(){
   const B=D.bom; if(!B) return '';
+  const nodes=rackModel==='lenovo'?RACK_NODES:(SCHEMA_NODES[rackModel]||[]);
+  const sel=nodes.find(n=>n.id===rkSelNode);
+  const tabs=`<div class="pbtns">${RACK_MODELS.map(m=>`<button class="pbtn" data-rm="${m.id}" aria-pressed="${m.id===rackModel}">${esc(m.name)}</button>`).join('')}</div><p class="note">${esc(RACK_MODELS.find(m=>m.id===rackModel).status)}</p>`;
+
   const byId=Object.fromEntries(B.parts.map(x=>[x.id,x]));
   const col={net:'#8f9bff',gpu:'#ff6b62',srv:'#6fd3ff'};
   const u=(n)=>{ const y=40+(42-n)*14; return y; };
   let svg='';
   for(let n=1;n<=42;n++) svg+=`<line x1="60" x2="250" y1="${u(n)+7}" y2="${u(n)+7}" stroke="#2a3a52" stroke-width="1"/>`;
   [1,5,10,15,20,25,30,35,40,42].forEach(n=>{ svg+=`<text x="50" y="${u(n)+11}" text-anchor="end" font-size="12" fill="#8aa0bb">${n}</text>`; });
-  RACK_NODES.forEach(nd=>{ const y=u(nd.u+nd.h-1), hh=nd.h*14-2;
+  nodes.forEach(nd=>{ const y=u(nd.u+nd.h-1), hh=nd.h*14-2;
     svg+=`<g data-rn="${nd.id}" style="cursor:pointer" role="button" tabindex="0"><rect x="60" y="${y}" width="190" height="${hh}" rx="3" fill="${col[nd.kind]}" opacity=".85"/></g>`;
     svg+=`<text x="262" y="${y+hh/2+4}" font-size="14" fill="#dbe7f5" data-rn="${nd.id}" style="cursor:pointer">${esc(nd.label)}</text><text x="400" y="${y+hh/2+4}" font-size="12" fill="#8aa0bb">U${nd.u}${nd.h>1?'–'+(nd.u+nd.h-1):''}</text>`; });
-  const total=RACK_NODES.reduce((a,n)=>a+n.watts,0);
-  const sel=RACK_NODES.find(n=>n.id===rkSelNode);
+  const total=nodes.reduce((a,n)=>a+(n.watts||0),0);
   const detail=sel?`<h3 style="font-family:var(--display);font-size:20px;margin:0 0 6px">${esc(sel.label)} · U${sel.u}${sel.h>1?'–'+(sel.u+sel.h-1):''}</h3>
      <p class="note">${esc(sel.note||'Placement from the BOM where stated; otherwise illustrative.')}</p>
      ${sel.parts.map(k=>{const x=byId[k]; return x?`<div class="rule"><b>${esc(x.part)}</b><p class="note">${x.count!=null?esc(x.count)+' per node · ':''}${esc(x.maker||'maker not named')}</p></div>`:'';}).join('')}`:
      '<p class="note">Click a node in the rack to see the parts in it.</p>';
-  return `<section><h2>Rack elevation (42U, front)</h2><p class="sub">Switch positions are from the BOM. Server positions are illustrative. Power is the rated draw in the BOM, not a measurement.</p>
+  return `<section>${tabs}<h2>Rack elevation (42U, front)</h2><p class="sub">Switch positions are from the BOM. Server positions are illustrative. Power is the rated draw in the BOM, not a measurement.</p>
    <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start">
     <div class="panel" style="padding:8px"><svg viewBox="0 0 560 620" style="width:100%;height:auto;display:block">${svg}</svg></div>
     <div><div class="panel" style="padding:14px">${detail}</div>
     <div class="panel" style="padding:14px;margin-top:12px"><span class="lbl">Rated power, this rack</span><div style="font-family:var(--display);font-size:34px;margin:4px 0">${(total/1000).toFixed(2)} kW</div>
-    ${RACK_NODES.map(n=>`<div>${esc(n.label)}: <b>${n.watts} W</b></div>`).join('')}<p class="note" style="margin-top:8px">Sum of rated draws in the BOM. PSUs are 2600 W each, N+N. Not measured.</p></div></div></div></section>`;
+    ${rackModel==='lenovo'?nodes.map(n=>`<div>${esc(n.label)}: <b>${n.watts} W</b></div>`).join(''):'<p class="note">Rated power is not in the sources for this model.</p>'}<p class="note" style="margin-top:8px">Sum of rated draws in the BOM. PSUs are 2600 W each, N+N. Not measured.</p></div></div></div></section>`;
 }
 let rkSelNode=null;
 function route(){
