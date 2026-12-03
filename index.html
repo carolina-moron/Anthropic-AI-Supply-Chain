@@ -201,6 +201,23 @@ table.mx tbody th{white-space:nowrap;vertical-align:middle}
 .synbell code{font-size:11px}
 .synsize{display:flex;align-items:center;gap:10px;margin:4px 0}
 .synsize i{display:inline-block;border-radius:50%;background:var(--fg)}
+.synbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0}
+.synbar .pbtns{margin-top:0;align-items:center}
+.synfind{position:relative;flex:1 1 200px;max-width:280px}
+.synfind input{width:100%;font:inherit;font-size:13px;padding:4px 8px;background:var(--bg2);color:var(--fg);border:1px solid var(--line2);border-radius:3px}
+.synres{position:absolute;left:0;right:0;top:100%;z-index:5;display:flex;flex-direction:column;gap:2px;background:var(--panel);max-height:200px;overflow:auto}
+.synres:empty{display:none}
+.synres .pbtn{text-align:left}
+.synchip{cursor:pointer;color:inherit;font:inherit;background:none;border:0;padding:0}
+.synchip[aria-pressed="false"]{opacity:.38;text-decoration:line-through}
+#syn3d{overflow:hidden}
+#syn3d canvas{touch-action:none;cursor:grab}
+.synlabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.synlabels span{position:absolute;left:0;top:0;white-space:nowrap;font-size:10px;color:var(--fg);text-shadow:0 0 3px #000,0 0 3px #000}
+.synlabels span.focal{font-size:13px;font-weight:700}
+.syntip{position:absolute;pointer-events:none;max-width:220px;font-size:12px;padding:4px 8px;background:var(--panel2);border:1px solid var(--line2);border-radius:3px;color:var(--fg)}
+.synzoom{position:absolute;right:8px;bottom:8px;display:flex;gap:4px}
+.synzoom .pbtn{min-width:28px;font-size:15px;background:var(--panel)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tvsum{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0}
 .gstack{display:flex;height:10px;min-width:180px;flex:1;border-radius:3px;overflow:hidden;background:var(--line)}
@@ -301,6 +318,7 @@ svg text.big{font-size:18px !important}
       </div>
       <div class="panel netpanel">
         <p class="netlbl"><span class="pill">SYNTHETIC</span> Every firm in this network is invented for illustration. Each has at least three providers and three buyers, except at the two ends of the chain. The real companies are in the readout on the right, each with the links its sources record.</p>
+        <div id="synctl"></div>
         <div class="synkey" id="synkey"></div>
         <div class="synwrap"><div id="syn3d" style="height:520px;position:relative"></div><aside id="synbell" class="synbell"></aside></div>
         <button class="pbtn" id="syn3dreset" type="button" style="margin:8px 0">Reset view</button>
@@ -1034,56 +1052,194 @@ function synBell(nodes){
     <p class="synsize"><i style="width:7px;height:7px"></i><i style="width:13px;height:13px"></i><i style="width:20px;height:20px"></i></p>
     <p class="note">Bigger dot = more links. The largest are the cross-layer suppliers. Anthropic is drawn largest as the company this chain is about; its links here are invented too.</p>
     <p class="note">When a point is selected: <b style="color:#5fe0b5">green</b> lines are what it buys (demand), <b style="color:#f2c35b">gold</b> lines are what it sells (supply).</p>
-    <p class="note">Shape adapted from <a href="https://github.com/Ethical-Tech-CoLab/felementum" target="_blank" rel="noopener">Felementum</a> (MIT licence).</p>`;
+    <p class="note">Shape and controls adapted from <a href="https://github.com/Ethical-Tech-CoLab/felementum" target="_blank" rel="noopener">Felementum</a> (MIT licence).</p>`;
 }
 let SYN=null;
+/* ---- Synthetic network controls: layer chips, search, connection mode, labels, zoom, idle orbit.
+   Interaction design after Felementum (https://github.com/Ethical-Tech-CoLab/felementum, MIT licence); code written for this site. ---- */
+const SYN_MODES=[['direct','Direct'],['up','Upstream'],['down','Downstream'],['both','Both']];
+const SYN_IDLE=6000;
+/* follow links one way ('up' = providers, 'down' = buyers) until nothing new is found */
+function synTrace(links,id,dir){
+  const out=new Set(), queue=[id];
+  while(queue.length){ const x=queue.shift(); links.forEach(([a,b])=>{ const from=dir==='up'?b:a, to=dir==='up'?a:b; if(from===x&&to!==id&&!out.has(to)){ out.add(to); queue.push(to); } }); }
+  return out;
+}
+/* the points lit around a selection, for one connection mode */
+function synSets(links,id,mode){
+  if(mode==='direct') return {up:new Set(links.filter(l=>l[1]===id).map(l=>l[0])), down:new Set(links.filter(l=>l[0]===id).map(l=>l[1]))};
+  return {up:mode==='down'?new Set():synTrace(links,id,'up'), down:mode==='up'?new Set():synTrace(links,id,'down')};
+}
+const synKeyOf=n=>n.hub?'x':n.layer;
+const synHue=n=>`hsl(${(n/15*360).toFixed(0)} 70% 62%)`;
+function synControls(){
+  const el=$('#synctl'); if(!el) return;
+  el.innerHTML=`<div class="synbar">
+    <span class="synfind"><input id="synq" type="search" placeholder="Find a point by name" aria-label="Find a synthetic point by name" autocomplete="off"><span id="synres" class="synres"></span></span>
+    <span class="pbtns" role="group" aria-label="Connection mode"><span class="lbl">Connections</span>${SYN_MODES.map(([id,n])=>`<button type="button" class="pbtn" data-synmode="${id}" aria-pressed="${id==='direct'}">${n}</button>`).join('')}</span>
+    <span class="pbtns"><button type="button" class="pbtn" id="synlab" aria-pressed="false">Labels</button><button type="button" class="pbtn" id="syncross" aria-pressed="false">Highlight cross-layer suppliers</button></span></div>`;
+}
+function synChips(){
+  const chip=(key,col,text)=>`<button type="button" class="sk synchip" data-synl="${key}" aria-pressed="true" title="Show or hide this group"><i style="background:${col}"></i>${esc(text)}</button>`;
+  $('#synkey').innerHTML=`<span class="pbtns" style="margin:0"><span class="lbl">Layers shown</span><button type="button" class="pbtn" id="synall">All</button><button type="button" class="pbtn" id="synnone">None</button></span>`+
+    D.chain14.layers.map(l=>chip(l.n,synHue(l.n),`${l.n}. ${l.name}`)).join('')+chip('x','#e08bd0','Cross-layer suppliers')+
+    `<p class="note">Each colour is one layer of the chain. Click a chip to show or hide it. Grey lines are supply links. Click a point or search to fly to it; drag to orbit; use the wheel or + and − to zoom. Controls adapted from <a href="https://github.com/Ethical-Tech-CoLab/felementum" target="_blank" rel="noopener">Felementum</a> (MIT licence).</p>`;
+}
+let synDispose=null;
 function drawSynth(){
+  if(synDispose){ synDispose(); synDispose=null; }
+  SYN=null;
   const el=$('#syn3d'); if(!el||!window.THREE) return;
-  const W=el.clientWidth||900, H=el.clientHeight||440;
-  const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); renderer.setSize(W,H);
-  el.innerHTML=''; el.appendChild(renderer.domElement);
-  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(42,W/H,0.1,200); cam.position.set(0,0,30);
-  const G=new THREE.Group(); scene.add(G);
-  const {nodes,links}=synData(), P={}, meshes=[];
+  const {nodes,links}=synData(), P={}, meshes=[], byId={};
+  nodes.forEach(n=>{ byId[n.id]=n; });
   synBell(nodes);
-  const homeZ=30*Math.max(1,1.35/(W/H)); cam.position.set(0,0,homeZ);
+  const W=el.clientWidth||900, H=el.clientHeight||440;
+  let renderer; try{ renderer=new THREE.WebGLRenderer({antialias:true}); }catch(e){ el.innerHTML='<p class="note fallback">The 3D network needs WebGL, which this browser did not provide.</p>'; return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); renderer.setSize(W,H);
+  el.innerHTML=''; el.appendChild(renderer.domElement);
+  const labelBox=document.createElement('div'); labelBox.className='synlabels'; el.appendChild(labelBox);
+  const tip=document.createElement('div'); tip.className='syntip'; tip.hidden=true; el.appendChild(tip);
+  const zoomBox=document.createElement('div'); zoomBox.className='synzoom';
+  zoomBox.innerHTML='<button type="button" class="pbtn" aria-label="Zoom in">+</button><button type="button" class="pbtn" aria-label="Zoom out">−</button>'; el.appendChild(zoomBox);
+  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(42,W/H,0.1,200);
+  const G=new THREE.Group(); scene.add(G);
+  let homeZ=30*Math.max(1,1.35/(W/H)); cam.position.set(0,0,homeZ);
   nodes.forEach(n=>{
     P[n.id]=new THREE.Vector3(...n.pos);
     const m=new THREE.Mesh(new THREE.SphereGeometry(n.r,20,14),new THREE.MeshBasicMaterial({color:n.focal?new THREE.Color(0xffffff):n.hub?new THREE.Color(0xe08bd0):new THREE.Color().setHSL(n.layer/15,0.7,0.62),transparent:true}));
     m.position.copy(P[n.id]); m.userData.n=n; G.add(m); meshes.push(m);
   });
-  const pts=[]; links.forEach(([a,b])=>{pts.push(P[a].x,P[a].y,P[a].z,P[b].x,P[b].y,P[b].z);});
-  const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
-  const BASEC=[0x6b/255,0x7a/255,0x8f/255], DIMC=[0.07,0.08,0.1], cols=new Float32Array(pts.length);
-  G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.28})));
-  let isoId=null;
-  const paint=id=>{ links.forEach(([a,b],i)=>{ const c=!id?BASEC:b===id?[0.37,0.88,0.71]:a===id?[0.95,0.76,0.36]:DIMC; for(let v=0;v<2;v++) for(let k=0;k<3;k++) cols[i*6+v*3+k]=c[k]; }); lg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3)); };
-  const iso=id=>{ isoId=id; const nb=new Set(id?[id]:[]); if(id) links.forEach(([a,b])=>{ if(a===id) nb.add(b); if(b===id) nb.add(a); }); meshes.forEach(m=>{ m.material.opacity=(!id||nb.has(m.userData.n.id))?1:0.12; }); paint(id); };
-  paint(null);
+  const lg=new THREE.BufferGeometry();
+  const lineMat=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.28});
+  const lineMesh=new THREE.LineSegments(lg,lineMat); lineMesh.frustumCulled=false; G.add(lineMesh);
+  const BASEC=[0x6b/255,0x7a/255,0x8f/255], DIMC=[0.07,0.08,0.1], DEMANDC=[0.37,0.88,0.71], SUPPLYC=[0.95,0.76,0.36], CROSSC=[0.88,0.55,0.82];
+  const hidden=new Set();
+  let mode='direct', labelsOn=false, crossOn=false, isoId=null, hlLayer=null, sets=null, zoomId=null, sweepAt=null, zoomK=1, drag=null, moved=0, lastInput=Date.now(), raf=0, dead=false;
   const info=$('#syn3dinfo');
-  let zoomId=null, sweepAt=null;
-  $('#synkey').innerHTML=D.chain14.layers.map(l=>`<span class="sk"><i style="background:hsl(${(l.n/15*360).toFixed(0)} 70% 62%)"></i>${l.n}. ${esc(l.name)}</span>`).join('')+'<p class="note">Each colour is one layer of the chain; pink points are cross-layer suppliers. Grey lines are supply links. Click a point to zoom in; its providers and buyers appear below. Points outside a selected layer are dimmed.</p>';
-  $('#syn3dreset').onclick=()=>{ tourUser(); zoomId=null; sweepAt=null; hl(lsel); info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>'; };
-  const show=n=>{ zoomId=n.id; sweepAt=null; iso(n.id); const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
+  const HINT='<p class="note">Click a point to see its providers and buyers.</p>';
+
+  /* one place that turns the state into point and line styles */
+  const linkColor=(a,b)=>{
+    if(isoId){
+      if(mode==='direct') return b===isoId?DEMANDC:a===isoId?SUPPLYC:DIMC;
+      if(sets.up.has(a)&&(b===isoId||sets.up.has(b))) return DEMANDC;
+      if(sets.down.has(b)&&(a===isoId||sets.down.has(a))) return SUPPLYC;
+      return DIMC;
+    }
+    if(crossOn) return (byId[a].hub||byId[b].hub)?CROSSC:DIMC;
+    return BASEC;
+  };
+  const restyle=()=>{
+    meshes.forEach(m=>{
+      const n=m.userData.n; m.visible=!hidden.has(synKeyOf(n));
+      let op=1, sc=1;
+      if(isoId) op=(n.id===isoId||sets.up.has(n.id)||sets.down.has(n.id))?1:0.12;
+      else if(hlLayer){ const on=n.layer===hlLayer; op=on?1:0.14; sc=on?1.35:1; }
+      else if(crossOn) op=(n.hub||n.focal)?1:0.2;
+      if(crossOn&&n.hub){ sc=Math.max(sc,1.5); if(!isoId) op=1; }
+      m.material.opacity=op; m.scale.setScalar(sc);
+    });
+    const pos=new Float32Array(links.length*6), cols=new Float32Array(links.length*6);
+    links.forEach(([a,b],i)=>{
+      const off=hidden.has(synKeyOf(byId[a]))||hidden.has(synKeyOf(byId[b]));
+      const A=P[a], B=off?P[a]:P[b], c=linkColor(a,b); /* a hidden link collapses to zero length */
+      pos.set([A.x,A.y,A.z,B.x,B.y,B.z],i*6); cols.set([c[0],c[1],c[2],c[0],c[1],c[2]],i*6);
+    });
+    lg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); lg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+    lineMat.opacity=(isoId||crossOn)?0.6:0.28;
+    document.querySelectorAll('#synkey [data-synl]').forEach(b=>b.setAttribute('aria-pressed',String(!hidden.has(b.dataset.synl==='x'?'x':+b.dataset.synl))));
+  };
+  const iso=id=>{ isoId=id||null; sets=isoId?synSets(links,isoId,mode):null; restyle(); };
+  const hl=layer=>{ isoId=null; sets=null; hlLayer=layer||null; if(layer) hidden.delete(layer); restyle(); };
+  const detail=n=>{
+    const sup=links.filter(([,b])=>b===n.id).map(([a])=>byId[a]), buy=links.filter(([a])=>a===n.id).map(([,b])=>byId[b]);
     const list=(arr,none)=>arr.length?arr.map(x=>esc(x.name)).join('<br>'):`<small>${none}</small>`;
-    info.innerHTML=`<b>${esc(n.name)}</b> <span class="pill">SYNTHETIC</span><br><small>${n.hub?'Layers '+n.at.join(', '):'Layer '+n.layer} · ${esc(n.stage)} · ${esc(n.iso)} · ${n.deg} links</small>`+
+    const trace=mode==='direct'?'':`<p class="note">${SYN_MODES.find(m=>m[0]===mode)[1]} trace, whole path: ${[mode!=='down'?`${sets.up.size} points upstream`:'',mode!=='up'?`${sets.down.size} points downstream`:''].filter(Boolean).join(' and ')}. The lists below are direct links only.</p>`;
+    info.innerHTML=`<b>${esc(n.name)}</b> <span class="pill">SYNTHETIC</span><br><small>${n.hub?'Layers '+n.at.join(', '):'Layer '+n.layer} · ${esc(n.stage)} · ${esc(n.iso)} · ${n.deg} links</small>${trace}`+
       `<p><b>Buys from (demand): ${sup.length} providers</b><br>${list(sup,'None in this model: the chain starts here, so this point has fewer than 3 providers.')}</p>`+
       `<p><b>Sells to (supply): ${buy.length} buyers</b><br>${list(buy,'None in this model: the chain ends here, so this point has fewer than 3 buyers.')}</p>`+
-      `<p class="note">Invented for illustration. Not a company and not a link to any real firm. The real companies for each layer are in the readout.</p>`; };
-  const hl=layer=>{ isoId=null; paint(null); meshes.forEach(m=>{ const on=!layer||m.userData.n.layer===layer; m.material.opacity=on?1:0.14; m.scale.setScalar(layer&&on?1.35:1); }); };
-  SYN={hl,show,iso,sweep:l=>{ zoomId=null; const sp=synSpine((l-1)/13); sweepAt=new THREE.Vector3(sp.x,sp.y,0); },pt:(l,k)=>nodes.find(q=>q.layer===l&&q.k===k),providers:id=>links.filter(([,b])=>b===id).map(([a])=>nodes.find(q=>q.id===a))};
+      `<p class="note">Invented for illustration. Not a company and not a link to any real firm. The real companies for each layer are in the readout.</p>`;
+  };
+  const show=n=>{ zoomId=n.id; sweepAt=null; hidden.delete(synKeyOf(n)); iso(n.id); detail(n); };
+  const clearFilters=()=>{ hidden.clear(); restyle(); };
+  const unselect=()=>{ zoomId=null; sweepAt=null; hl(lsel); info.innerHTML=HINT; };
+  const reset=()=>{ hidden.clear(); zoomK=1; G.rotation.set(0,0,0); const q=$('#synq'); if(q) q.value=''; const r=$('#synres'); if(r) r.innerHTML=''; unselect(); };
+  const zoomBy=f=>{ zoomK=Math.max(0.3,Math.min(2.2,zoomK*f)); };
+
+  /* controls */
+  synControls(); synChips();
+  const press=(id,on)=>{ const b=$(id); if(b) b.setAttribute('aria-pressed',String(on)); };
+  $('#synkey').onclick=e=>{
+    const b=e.target.closest('button'); if(!b) return; tourUser();
+    if(b.id==='synall') hidden.clear();
+    else if(b.id==='synnone'){ D.chain14.layers.forEach(l=>hidden.add(l.n)); hidden.add('x'); }
+    else { const k=b.dataset.synl==='x'?'x':+b.dataset.synl; if(hidden.has(k)) hidden.delete(k); else hidden.add(k); }
+    if(zoomId&&hidden.has(synKeyOf(byId[zoomId]))) unselect(); else restyle();
+  };
+  const find=()=>{ const q=$('#synq').value.trim().toLowerCase(); return q?nodes.filter(n=>n.name.toLowerCase().includes(q)).slice(0,8):[]; };
+  const pickFound=n=>{ tourUser(); $('#synq').value=n.name; $('#synres').innerHTML=''; show(n); };
+  $('#synctl').oninput=e=>{ if(e.target.id!=='synq') return; const f=find(); $('#synres').innerHTML=f.length?f.map(n=>`<button type="button" class="pbtn" data-synfind="${n.id}">${esc(n.name)}</button>`).join(''):(e.target.value.trim()?'<small>No point with that name.</small>':''); };
+  $('#synctl').onkeydown=e=>{ if(e.target.id!=='synq') return; if(e.key==='Enter'){ const f=find(); if(f[0]) pickFound(f[0]); e.preventDefault(); } else if(e.key==='Escape'){ e.target.value=''; $('#synres').innerHTML=''; } };
+  $('#synctl').onclick=e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.synfind){ pickFound(byId[b.dataset.synfind]); return; }
+    tourUser();
+    if(b.dataset.synmode){ mode=b.dataset.synmode; document.querySelectorAll('#synctl [data-synmode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.synmode===mode))); if(isoId){ iso(isoId); if(zoomId) detail(byId[zoomId]); } }
+    else if(b.id==='synlab'){ labelsOn=!labelsOn; press('#synlab',labelsOn); }
+    else if(b.id==='syncross'){ crossOn=!crossOn; press('#syncross',crossOn); restyle(); }
+  };
+  $('#syn3dreset').onclick=()=>{ tourUser(); reset(); };
+  const [zin,zout]=zoomBox.children;
+  if(zin) zin.onclick=()=>{ tourUser(); zoomBy(0.8); };
+  if(zout) zout.onclick=()=>{ tourUser(); zoomBy(1.25); };
+
+  /* pointer: drag to orbit, hover for a name, click to fly there */
+  const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(), c=renderer.domElement;
+  const hit=e=>{ const r=c.getBoundingClientRect(); mouse.x=((e.clientX-r.left)/r.width)*2-1; mouse.y=-((e.clientY-r.top)/r.height)*2+1; ray.setFromCamera(mouse,cam); const h=ray.intersectObjects(meshes.filter(m=>m.visible))[0]; return h?h.object.userData.n:null; };
+  const onDown=e=>{ drag={x:e.clientX,y:e.clientY}; moved=0; tip.hidden=true; if(c.setPointerCapture) c.setPointerCapture(e.pointerId); };
+  const onMove=e=>{
+    if(drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); G.rotation.y+=dx*0.006; G.rotation.x=Math.max(-1.4,Math.min(1.4,G.rotation.x+dy*0.006)); drag={x:e.clientX,y:e.clientY}; return; }
+    const n=hit(e); c.style.cursor=n?'pointer':'grab'; tip.hidden=!n;
+    if(n){ const r=c.getBoundingClientRect(); tip.textContent=`${n.name} · ${n.hub?'cross-layer':'layer '+n.layer} · synthetic`; tip.style.left=Math.min(e.clientX-r.left+12,Math.max(0,r.width-220))+'px'; tip.style.top=(e.clientY-r.top+12)+'px'; }
+  };
+  const onUp=e=>{ if(drag&&moved<5){ const n=hit(e); if(n){ tourUser(); show(n); } } drag=null; };
+  const onCancel=()=>{ drag=null; };
+  const onLeave=()=>{ tip.hidden=true; };
+  const onWheel=e=>{ e.preventDefault(); zoomBy(Math.exp(e.deltaY*0.0012)); };
+  const bound=[[c,'pointerdown',onDown],[c,'pointermove',onMove],[c,'pointerup',onUp],[c,'pointercancel',onCancel],[c,'pointerleave',onLeave],[c,'wheel',onWheel,{passive:false}]];
+  /* any input over the network panel stops the idle orbit */
+  const panel=(el.closest&&el.closest('.netpanel'))||el, wake=()=>{ lastInput=Date.now(); };
+  ['pointerdown','pointermove','wheel','keydown','input','click'].forEach(t=>bound.push([panel,t,wake,{passive:true}]));
+  bound.forEach(([t,type,fn,o])=>t.addEventListener(type,fn,o));
+  const ro=window.ResizeObserver?new ResizeObserver(()=>{ const w=el.clientWidth, h=el.clientHeight; if(!w||!h) return; renderer.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix(); homeZ=30*Math.max(1,1.35/(w/h)); }):null;
+  if(ro) ro.observe(el);
+
+  /* names drawn over the canvas: Anthropic always; the rest when Labels is on (dimmed and hidden points get none) */
+  const tags={}, v=new THREE.Vector3();
+  const labels=()=>{
+    const w=el.clientWidth||W, h=el.clientHeight||H;
+    meshes.forEach(m=>{
+      const n=m.userData.n, want=m.visible&&(n.focal||(labelsOn&&m.material.opacity>0.5));
+      let t=tags[n.id];
+      if(!want){ if(t) t.hidden=true; return; }
+      if(!t){ t=tags[n.id]=document.createElement('span'); t.textContent=n.name; if(n.focal) t.className='focal'; labelBox.appendChild(t); }
+      v.copy(P[n.id]); G.localToWorld(v); v.project(cam);
+      t.hidden=v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1;
+      t.style.transform=`translate(${((v.x*0.5+0.5)*w+6).toFixed(1)}px,${((-v.y*0.5+0.5)*h-7).toFixed(1)}px)`;
+    });
+  };
+  SYN={hl,show,iso,sweep:l=>{ zoomId=null; const sp=synSpine((l-1)/13); sweepAt=new THREE.Vector3(sp.x,sp.y,0); },pt:(l,k)=>nodes.find(q=>q.layer===l&&q.k===k),providers:id=>links.filter(([,b])=>b===id).map(([a])=>byId[a]),clearFilters};
   hl(lsel);
-  info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>';
-  const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let drag=null, moved=0;
-  const c=renderer.domElement;
-  c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY}; moved=0;});
-  c.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); G.rotation.y+=dx*0.006; G.rotation.x+=dy*0.006; drag={x:e.clientX,y:e.clientY}; });
-  c.addEventListener('pointerup',e=>{ if(moved<5){ const r=c.getBoundingClientRect(); mouse.x=((e.clientX-r.left)/r.width)*2-1; mouse.y=-((e.clientY-r.top)/r.height)*2+1; ray.setFromCamera(mouse,cam); const h=ray.intersectObjects(meshes)[0]; if(h){ tourUser(); show(h.object.userData.n); } } drag=null; });
-  (function loop(){ if(!el.isConnected) return;
-    if(zoomId){ G.updateMatrixWorld(true); const p=P[zoomId].clone(); G.localToWorld(p); cam.position.lerp(p.clone().add(new THREE.Vector3(0,0,10)),0.08); cam.lookAt(p); }
-    else if(sweepAt){ G.rotation.x*=0.9; G.rotation.y*=0.9; cam.position.lerp(sweepAt.clone().add(new THREE.Vector3(0,0,15)),0.1); cam.lookAt(sweepAt); }
-    else { cam.position.lerp(new THREE.Vector3(0,0,homeZ),0.08); cam.lookAt(0,0,0); if(!drag) G.rotation.y=Math.sin(Date.now()/9000)*0.35; }
-    renderer.render(scene,cam); requestAnimationFrame(loop); })();
+  info.innerHTML=HINT;
+  const loop=()=>{ if(dead||!el.isConnected) return;
+    G.updateMatrixWorld(true);
+    if(zoomId){ const p=P[zoomId].clone(); G.localToWorld(p); cam.position.lerp(p.clone().add(new THREE.Vector3(0,0,10*zoomK)),0.08); cam.lookAt(p); }
+    else if(sweepAt){ G.rotation.x*=0.9; G.rotation.y=Math.atan2(Math.sin(G.rotation.y),Math.cos(G.rotation.y))*0.9; cam.position.lerp(sweepAt.clone().add(new THREE.Vector3(0,0,15*zoomK)),0.1); cam.lookAt(sweepAt); }
+    else { cam.position.lerp(new THREE.Vector3(0,0,homeZ*zoomK),0.08); cam.lookAt(0,0,0); if(!reduce&&!drag&&tourState!=='playing'&&Date.now()-lastInput>SYN_IDLE) G.rotation.y+=0.0016; }
+    cam.updateMatrixWorld(); G.updateMatrixWorld(true);
+    renderer.render(scene,cam); labels(); raf=requestAnimationFrame(loop); };
+  synDispose=()=>{ dead=true; cancelAnimationFrame(raf); if(ro) ro.disconnect(); bound.forEach(([t,type,fn,o])=>t.removeEventListener(type,fn,o)); scene.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); renderer.dispose(); if(renderer.forceContextLoss) renderer.forceContextLoss(); };
+  loop();
 }
 
 /* ---- Guided demo of the synthetic network: autoplays; any layer or point click pauses it ---- */
@@ -1164,7 +1320,7 @@ const TOUR_STEPS=[
  }}
 ];
 function initTour(){
-  const go=(fn)=>{ if(!SYN){ tourSay('The 3D network did not load, so the demo cannot run.'); return; } fn(); };
+  const go=(fn)=>{ if(!SYN){ tourSay('The 3D network did not load, so the demo cannot run.'); return; } SYN.clearFilters(); fn(); };
   $('#tourStart').onclick=()=>go(()=>{ tourState='playing'; tourGoto(0); });
   $('#tourPause').onclick=()=>{ if(tourState==='playing') tourPause(); else tourResume(); };
   $('#tourNext').onclick=()=>go(()=>{ if(tourState==='idle'||tourState==='done') tourState='paused'; tourGoto(tourI+1); });
@@ -1190,7 +1346,8 @@ const ANAT_LEVELS=[
 function drawAnatomy(){
   const el=$('#anat3d'); if(!el||!window.THREE) return;
   const W=el.clientWidth||900, H=el.clientHeight||460;
-  const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(devicePixelRatio); renderer.setSize(W,H);
+  let renderer; try{ renderer=new THREE.WebGLRenderer({antialias:true}); }catch(e){ el.innerHTML='<p class="note fallback">3D view needs WebGL.</p>'; return; }
+  renderer.setPixelRatio(devicePixelRatio); renderer.setSize(W,H);
   el.innerHTML=''; el.appendChild(renderer.domElement);
   const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,W/H,0.1,100); cam.position.set(0,6,16); cam.lookAt(0,2,0);
   scene.add(new THREE.AmbientLight(0xffffff,0.7)); const dl=new THREE.DirectionalLight(0xffffff,0.8); dl.position.set(5,10,8); scene.add(dl);
