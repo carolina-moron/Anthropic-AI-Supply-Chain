@@ -1,5 +1,7 @@
 # Anthropic Compute Supply Chain
 
+**Live site:** https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/
+
 A single-page investigation site: a globe and flat map of Anthropic's compute and hardware supply chain, with risk, vendor, regulation, framework and 3D component views.
 
 ## Pages
@@ -8,26 +10,26 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
 
 | # | Page | Id | What it shows |
 |---|---|---|---|
-| 0 | Globe | globe | Countries by layer on a globe; each layer a country takes part in shows as a coloured dot. |
-| 0 | Flat map | globe (Flat map button) | The same countries and layers on a flat map. |
-| 1 | Hardware | hardware | Thirteen physical things between Anthropic's rented compute and the ground. Pick one to turn it over and see who makes it. |
-| 2 | Layers | layers | What procurement teams usually see is the first table. The concentration that matters sits in the three below it. |
-| 3 | 14 layers (3D) | chain14 | Click a layer to see the components it is made of, in 3D. Rust marks chokepoints; charcoal marks Anthropic. |
-| 4 | Chips | chips | Anthropic says it trains and serves Claude on AWS Trainium, Google TPUs and Nvidia GPUs, with AMD added in July 2026. Foundry and memory details come mostly from analysts, because the chip owners rarely disclose them. |
-| 5 | Ownership | ownership | Registry data and public filings answer different questions. Registries show who signs for the company; filings show who holds the equity. |
-| 6 | Network | network | Shareholders, control persons, suppliers and their owners on one graph, tested for two things: a name that sits on both sides of a deal, and a supplier whose parent is a flagged or sanctioned company. |
-| 7 | Diversion | diversion | None of this involves Anthropic as a party. It matters to Anthropic because diverted chips are the hardware its restricted competitors train on, and because its suppliers sit inside these cases. |
-| 8 | MSPs | msp | Any outside company that remotely hosts, manages, secures or supports part of Anthropic's systems on an ongoing basis. Anthropic publishes 22 of them. The ones behind this year's incidents are not on that list. |
-| 9 | Risk | risk | The five-step method: scope the assets, identify threats, rate likelihood and impact, rank and treat, then record and monitor. Ratings use NIST SP 800-30, controls map to NIST CSF 2.0, and four scenarios carry FAIR dollar ranges. |
-| 10 | Risk map | riskmap | Every risk on one grid, coloured by type, with the regulations that apply to each country on the map. Scores are the site's own register or analyst judgments, and each one says which. |
-| 11 | FMA-C (shop) | fmac | The mission, the tools it runs on, the hazards and losses, and the constraints that stop one person being the only point of failure. Drawn from the Gabaldon (2026) thesis, Appendix A. |
-| 12 | NIST CSF 2.0 | nist | Pick a function on the ring to see its categories. Pick a category to see what it means here and which risks on this site it touches. |
-| 13 | Companies | companies | Every company on the site, grouped by layer, country or risk. Each profile sets out ownership, trade records, the listed parties it touches, and the caveats. |
-| 14 | Findings | findings | What this site found, what the words mean, and how sure we are. Start here if the acronyms are new. |
-| 15 | Network 3D | network3d | A made-up supply network with the same shape as the real chain: each firm has three suppliers and three buyers. Use it to see how links fan out. It is not a map of real firms. |
-| 16 | Anatomy | anatomy | Take one AI accelerator apart. Start at the company and work down to the raw material. Slide the explode control to pull the layers apart. |
-| 17 | Regulations | regulations | Fifty-three measures that govern a link between Anthropic and the ground, with their status on 2 December 2026. Filter by status; each country's rules also appear on its globe readout. |
-| 18 | Methodology & sources | methodology | How this map was built, how firm each part is, and what it cannot show. |
+| 0 | [Globe](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/) | globe | Countries by layer on a globe; each layer a country takes part in shows as a coloured dot. |
+| 0 | [Flat map](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#globe) | globe (Flat map button) | The same countries and layers on a flat map. |
+| 1 | [Hardware](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#hardware) | hardware | Thirteen physical things between Anthropic's rented compute and the ground. Pick one to turn it over and see who makes it. |
+| 2 | [Layers](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#layers) | layers | What procurement teams usually see is the first table. The concentration that matters sits in the three below it. |
+| 3 | [14 layers (3D)](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#chain14) | chain14 | Click a layer to see the components it is made of, in 3D. Rust marks chokepoints; charcoal marks Anthropic. |
+| 4 | [Chips](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#chips) | chips | Anthropic says it trains and serves Claude on AWS Trainium, Google TPUs and Nvidia GPUs, with AMD added in July 2026. Foundry and memory details come mostly from analysts, because the chip owners rarely disclose them. |
+| 5 | [Ownership](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#ownership) | ownership | Registry data and public filings answer different questions. Registries show who signs for the company; filings show who holds the equity. |
+| 6 | [Network](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#network) | network | Shareholders, control persons, suppliers and their owners on one graph, tested for two things: a name that sits on both sides of a deal, and a supplier whose parent is a flagged or sanctioned company. |
+| 7 | [Diversion](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#diversion) | diversion | None of this involves Anthropic as a party. It matters to Anthropic because diverted chips are the hardware its restricted competitors train on, and because its suppliers sit inside these cases. |
+| 8 | [MSPs](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#msp) | msp | Any outside company that remotely hosts, manages, secures or supports part of Anthropic's systems on an ongoing basis. Anthropic publishes 22 of them. The ones behind this year's incidents are not on that list. |
+| 9 | [Risk](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#risk) | risk | The five-step method: scope the assets, identify threats, rate likelihood and impact, rank and treat, then record and monitor. Ratings use NIST SP 800-30, controls map to NIST CSF 2.0, and four scenarios carry FAIR dollar ranges. |
+| 10 | [Risk map](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#riskmap) | riskmap | Every risk on one grid, coloured by type, with the regulations that apply to each country on the map. Scores are the site's own register or analyst judgments, and each one says which. |
+| 11 | [FMA-C (shop)](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#fmac) | fmac | The mission, the tools it runs on, the hazards and losses, and the constraints that stop one person being the only point of failure. Drawn from the Gabaldon (2026) thesis, Appendix A. |
+| 12 | [NIST CSF 2.0](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#nist) | nist | Pick a function on the ring to see its categories. Pick a category to see what it means here and which risks on this site it touches. |
+| 13 | [Companies](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#companies) | companies | Every company on the site, grouped by layer, country or risk. Each profile sets out ownership, trade records, the listed parties it touches, and the caveats. |
+| 14 | [Findings](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#findings) | findings | What this site found, what the words mean, and how sure we are. Start here if the acronyms are new. |
+| 15 | [Network 3D](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#network3d) | network3d | A made-up supply network with the same shape as the real chain: each firm has three suppliers and three buyers. Use it to see how links fan out. It is not a map of real firms. |
+| 16 | [Anatomy](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#anatomy) | anatomy | Take one AI accelerator apart. Start at the company and work down to the raw material. Slide the explode control to pull the layers apart. |
+| 17 | [Regulations](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#regulations) | regulations | Fifty-three measures that govern a link between Anthropic and the ground, with their status on 2 December 2026. Filter by status; each country's rules also appear on its globe readout. |
+| 18 | [Methodology & sources](https://carolina-moron.github.io/Anthropic-AI-Supply-Chain/#methodology) | methodology | How this map was built, how firm each part is, and what it cannot show. |
 
 ## Files
 
