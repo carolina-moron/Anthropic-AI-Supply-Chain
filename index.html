@@ -629,7 +629,7 @@ const MODELS={
     return [[C3.steel,'Four accelerator modules under cold plates'],[C3.hbm,'Coolant lines'],[C3.dark,'Fans and power'],[0x18263c,'Tray chassis']];
   }
 };
-function mountViewer(el,keyEl,id,zoom=1){
+function mountViewer(el,keyEl,id,zoom=1,labels=false){
   const none={dispose(){}};
   if(!el||!window.THREE||!MODELS[id]) return none;
   let renderer; try{ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); }catch(e){ el.insertAdjacentHTML('beforeend','<div class="fallback">3D view needs WebGL.</div>'); return none; }
@@ -640,6 +640,9 @@ function mountViewer(el,keyEl,id,zoom=1){
   const g=new THREE.Group(), pivot=new THREE.Group(); const key=MODELS[id](g)||[];
   const parts=g.children.slice(); parts.forEach(o=>{o.userData.base=o.position.clone();});
   const explode=f=>{ parts.forEach(o=>{ const dir=o.userData.dir||new THREE.Vector3(0,1,0); o.position.copy(o.userData.base).addScaledVector(dir,f*2.2); }); };
+  const labs=[]; if(labels){ const ov=document.createElement('div'); ov.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden'; el.appendChild(ov);
+    parts.forEach(o=>{ if(!o.userData.part) return; const t=document.createElement('div'); t.textContent=o.userData.part; t.style.cssText='position:absolute;left:0;top:0;white-space:nowrap;font:600 12px var(--body);background:rgba(244,240,232,.94);color:#101418;padding:3px 7px;border-left:3px solid #c0392b;border-radius:2px'; ov.appendChild(t); labs.push({o,t}); }); }
+  const updLabels=()=>{ labs.forEach(({o,t})=>{ const v=new THREE.Vector3(); new THREE.Box3().setFromObject(o).getCenter(v); v.project(cam); const x=(v.x*.5+.5)*el.clientWidth, y=(-v.y*.5+.5)*el.clientHeight; t.style.transform=`translate(${x+8}px,${y-10}px)`; }); };
   const b=new THREE.Box3().setFromObject(g), size=b.getSize(new THREE.Vector3()), ctr=b.getCenter(new THREE.Vector3());
   g.position.sub(ctr); g.updateMatrixWorld(true); parts.forEach(o=>{ const c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); o.userData.dir=c.lengthSq()>1e-6?c.normalize():null; });
   pivot.add(g); pivot.scale.setScalar(3.3*zoom/Math.max(size.x,size.y,size.z)); pivot.rotation.set(.5,-.6,0); scene.add(pivot);
@@ -651,7 +654,7 @@ function mountViewer(el,keyEl,id,zoom=1){
   const mv=e=>{ if(!drag) return; pivot.rotation.y+=(e.clientX-drag[0])*.01; pivot.rotation.x=Math.max(-1.3,Math.min(1.3,pivot.rotation.x+(e.clientY-drag[1])*.01)); drag=[e.clientX,e.clientY]; };
   const up=()=>{drag=null};
   el.addEventListener('pointerdown',dn); el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
-  const tick=()=>{ if(dead) return; if(!el.isConnected){ api.dispose(); return; } if(spin) pivot.rotation.y+=.004; renderer.render(scene,cam); raf=requestAnimationFrame(tick); };
+  const tick=()=>{ if(dead) return; if(!el.isConnected){ api.dispose(); return; } if(spin) pivot.rotation.y+=.004; renderer.render(scene,cam); if(labs.length) updLabels(); raf=requestAnimationFrame(tick); };
   const api={dispose(){ if(dead) return; dead=true; cancelAnimationFrame(raf); ro.disconnect(); scene.traverse(o=>{o.geometry&&o.geometry.dispose(); o.material&&o.material.dispose()}); renderer.dispose(); renderer.forceContextLoss&&renderer.forceContextLoss(); renderer.domElement.remove(); }};
   api.explode=explode; api.view=(v)=>{ spin=false; const P={FRONT:[0,0,0],SIDE:[0,-Math.PI/2,0],TOP:[-Math.PI/2,0,0],REAR:[0,Math.PI,0]}; if(P[v]) pivot.rotation.set(P[v][0],P[v][1],P[v][2]); else spin=!reduce; }; tick(); return api;
 }
@@ -1322,7 +1325,7 @@ function route(){
     document.querySelectorAll('[data-tvb]').forEach(el=>tvRender(+el.dataset.tvb));
     if(page.blocks.some(b=>b.type==='chain14')) chainMount();
     if(page.blocks.some(b=>b.type==='chip3d')){ if(chipView) chipView.dispose(); chipView=mountViewer($('#chipv'),null,chipSel); }
-    if(page.blocks.some(b=>b.type==='bom')){ if(bomView) bomView.dispose(); bomView=mountViewer($('#bomv'),null,'lenovo-rack'); if(bomView&&bomView.explode) bomView.explode(bomStage/6); }
+    if(page.blocks.some(b=>b.type==='bom')){ if(bomView) bomView.dispose(); bomView=mountViewer($('#bomv'),null,'lenovo-rack',1,true); if(bomView&&bomView.explode) bomView.explode(bomStage/6); }
     if(page.blocks.some(b=>b.type==='hardware')){ const p=prodById[hsel]||PRODUCTS[0]; if(p) hv=mountViewer($('#hv'),$('#hvk'),p.model); } }
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); }
 }
