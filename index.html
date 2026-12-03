@@ -673,6 +673,7 @@ function drawDoc(p){
     if(b.type==='fmac') return fmacBlock();
     if(b.type==='nistcsf') return nistBlock();
     if(b.type==='chain14') return chain14Block();
+    if(b.type==='case') return caseBlock(D.cases[b.id]);
     if(b.type==='warn') return `<div class="warn">${b.html}</div>`;
     if(b.type==='prose') return `<section><h2>${esc(b.title)}</h2><div class="prose">${b.html}</div></section>`;
     if(b.type==='sources') return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><ol class="sources">${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.publisher)}${s.date?' · '+esc(s.date):''}</small></li>`).join('')}</ol></section>`;
@@ -981,6 +982,21 @@ function chain14Block(){
 function chainMount(){
   chainViewers.forEach(v=>v.dispose()); chainViewers=[];
   document.querySelectorAll('[data-cview]').forEach(el=>{ chainViewers.push(mountViewer(el,null,el.dataset.cview)); });
+}
+/* case study: summary, entities with flags, timeline, money, open questions, sources */
+function caseBlock(c){
+  if(!c) return '';
+  const ents=c.entities.map(e=>`<article class="tvcard"><h3><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a></h3>${e.facts.map(f=>`<div class="tvf"><div>${esc(f)}</div></div>`).join('')}${e.flags.length?`<div class="tvf"><small>Sayari flags</small><div>${e.flags.map(x=>`<span class="pill" style="margin:2px">${esc(x)}</span>`).join(' ')}</div></div>`:''}</article>`).join('');
+  const tl=c.timeline.map(t=>`<div style="display:grid;grid-template-columns:110px 14px 1fr;gap:10px;align-items:start;margin:10px 0"><span style="font-family:var(--mono);color:var(--mute);font-size:12px">${esc(t.date)}</span><span style="width:10px;height:10px;border-radius:50%;background:var(--ice);margin-top:5px"></span><div><div style="color:var(--fg)">${esc(t.text)}</div><small style="color:var(--dim)">${esc(t.src)}</small></div></div>`).join('');
+  const money=c.money.map(m=>`<div class="tvcard"><span class="lbl" style="font-size:11px">${esc(m.k)}</span><div style="font-family:var(--display);font-size:30px;margin-top:4px">${esc(m.v)}</div>${meta({g:m.g,s:m.s})}</div>`).join('');
+  const qs=c.questions.map(q=>`<div class="rule"><p style="color:var(--fg)">${esc(q)}</p></div>`).join('');
+  const src=c.sources.map(s=>{const x=D.sources.find(y=>y.id===s); return x?`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a> <small>${esc(x.publisher)}${x.date?' · '+esc(x.date):''}</small></li>`:'';}).join('');
+  return `<section><p class="role" style="color:var(--fg);max-width:90ch;font-size:16px">${esc(c.summary)}</p>
+   <h2>Money</h2><div class="tvcards">${money}</div>
+   <h2>Entities (Sayari records)</h2><p class="sub">Name matches across the group were checked by identifier. Flags are Sayari's; "possibly" means the link is not confirmed.</p><div class="tvcards">${ents}</div>
+   <h2>Timeline</h2><div class="panel">${tl}</div>
+   <h2>Open questions</h2><div class="tvcards">${qs}</div>
+   <h2>Sources</h2><ol class="sources">${src}</ol></section>`;
 }
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
