@@ -3,56 +3,147 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Investigation Design: Anthropic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600;700&family=Inter:wght@400;600;700&display=swap">
 <style>
-:root{--bg:#faf8f4;--panel:#fff;--fg:#1d1b18;--mute:#5f5a52;--line:#ddd7cc;--accent:#a84e28;--bar:#2f6f73}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e121d;--panel:#161c2c;--fg:#e3e9f4;--mute:#98a6bd;--line:#2a344a;--accent:#ff9b6b;--bar:#6fd3ff}}
+:root{color-scheme:light;--cream:#F4F0E8;--card:#FBF9F4;--ink:#23211E;--text:#4A463F;--rust:#A9482A;--rust-light:#E59A76;--line:#D8CFBF;--stone:#E8E4DB;--sand:#F1E4C6;--blush:#F6E3D8;
+  --serif:"EB Garamond",Garamond,"Iowan Old Style",Georgia,serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:960px;margin:0 auto;padding:24px 18px 60px}
-a{color:var(--accent)}
-h1{font-size:28px;line-height:1.2;margin:14px 0 8px}
-h2{font-size:21px;margin:38px 0 10px}
-nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:10px}
-.mute{color:var(--mute);font-size:13px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
-.stack{list-style:none;margin:0;padding:0}
-.stack li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 14px;text-align:center}
-.stack li span{display:block;color:var(--mute);font-size:13px}
-.stack li+li{margin-top:22px;position:relative}
-.stack li+li::before{content:"↓";position:absolute;top:-22px;left:50%;transform:translateX(-50%);color:var(--mute)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.chips span{border:1px solid var(--accent);color:var(--accent);border-radius:20px;padding:3px 11px;font-size:13px}
-.tree,.tree ul{list-style:none;margin:0;padding-left:18px;border-left:1px solid var(--line)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--text);font:19px/1.6 var(--sans);overflow-wrap:break-word}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 72px}
+a{color:var(--rust)}
+:focus-visible{outline:3px solid var(--rust);outline-offset:2px}
+small,sub,sup,code{font-size:inherit}
+h1,h2,h3{font-family:var(--serif);color:var(--ink);font-weight:700;line-height:1.18}
+h1{font-size:44px;margin:6px 0 14px}
+h2{font-size:34px;margin:0 0 16px}
+h3{font-size:26px;margin:34px 0 10px}
+h4{font:700 19px/1.4 var(--sans);color:var(--ink);margin:0 0 6px}
+.kicker{margin:0 0 6px;color:var(--rust);font:700 17px/1.4 var(--sans);text-transform:uppercase;letter-spacing:.06em}
+section{margin-top:64px;scroll-margin-top:12px}
+.hero{background:var(--ink);color:#D6CFC2;border-radius:14px;padding:30px 28px;margin-top:14px}
+.hero h1{color:var(--cream)}
+.hero .kicker{color:var(--rust-light)}
+.hero p:last-child{margin-bottom:0}
+nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+nav a{display:block;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-size:17px;text-decoration:none;color:var(--ink)}
+nav a.main{background:var(--rust);border-color:var(--rust);color:#fff;font-weight:700}
+.mute,.note{font-size:17px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;margin:16px 0}
+.panel,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card p{margin:0}
+.dark{background:var(--ink);border-color:var(--ink);color:#D6CFC2}
+.dark h4{color:var(--rust-light)}
+.dark a{color:var(--rust-light)}
+.num{display:inline-flex;flex:none;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--rust);color:#fff;font:700 18px/1 var(--sans)}
+.numbered{list-style:none;margin:16px 0;padding:0;display:grid;gap:14px}
+.numbered>li{display:flex;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.numbered>li>div{min-width:0}
+.numbered p{margin:4px 0 0}
+.stack{list-style:none;margin:0;padding:0;counter-reset:layer;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
+.stack li{counter-increment:layer;display:grid;grid-template-columns:40px 1fr;column-gap:14px;align-content:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;color:var(--ink)}
+.stack li::before{content:counter(layer);grid-row:span 2;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--rust);color:#fff;font:700 18px/1 var(--sans)}
+.stack li span{color:var(--text);font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.chips span{background:var(--blush);border:1px solid var(--rust-light);color:var(--ink);border-radius:999px;padding:4px 14px;font-size:17px}
+.tree,.tree ul{list-style:none;margin:0;padding-left:16px;border-left:2px solid var(--rust-light)}
 .tree{border:0;padding:0}
 .tree li{margin:6px 0}
+.tree b{color:var(--ink)}
 .tw{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
-th{background:var(--panel)}
-.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
-.sim label{display:block;margin:0 0 12px;font-weight:600}
-.sim input[type=range]{width:100%}
-.sim select{font:inherit;width:100%;padding:6px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px}
-.score{margin:0 0 14px}
-.score b{font-size:28px;font-variant-numeric:tabular-nums}
-.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
-.meter i{display:block;height:100%;background:var(--bar)}
-.bands{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.bands span{border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12px;color:var(--mute)}
-button{font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
-textarea{width:100%;font:13px ui-monospace,monospace;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px}
-blockquote{margin:16px 0;border-left:4px solid var(--accent);padding:6px 16px;font-size:18px}
+table{border-collapse:collapse;width:100%;font-size:17px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:var(--ink);color:var(--cream);font-weight:600}
+td:first-child{color:var(--ink);font-weight:600}
+/* 5x5 matrix: scrolls inside its own box on narrow screens */
+.hm{table-layout:fixed;min-width:660px}
+.hm th,.hm td{padding:8px;font-size:16px;line-height:1.4;overflow-wrap:normal}
+.hm tr>*:first-child{width:132px;background:var(--ink);color:var(--cream);font-weight:600}
+.hm td .score-label{display:block;font-weight:600}
+.hm td a{display:inline-block;margin:3px 6px 0 0;font-weight:700;color:inherit;white-space:nowrap}
+.hm td.none{font-weight:400}
+.b-low{background:var(--stone);color:var(--ink)}
+.b-moderate{background:var(--sand);color:var(--ink)}
+.b-high{background:var(--rust-light);color:var(--ink)}
+.b-vhigh{background:var(--rust);color:#fff}
+.b-critical{background:var(--ink);color:var(--cream)}
+.hm td.b-vhigh,.hm td.b-critical{font-weight:400}
+.pill{display:inline-block;border-radius:999px;padding:2px 12px;font-size:16px;font-weight:700;white-space:nowrap;border:1px solid var(--line)}
+.register td{font-size:17px}
+.register td:first-child{font-weight:400}
+.register td:first-child b{color:var(--ink)}
+.tw[role=region]{margin-bottom:24px}
+.register tr:target td{background:var(--blush)}
+.register summary,.fold>summary{cursor:pointer;color:var(--rust);font-weight:600}
+.register details p{margin:6px 0 0}
+.fold{margin:12px 0}
+.alert{background:var(--blush);border:2px solid var(--rust);border-radius:12px;padding:14px 18px;color:var(--ink)}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:24px}
+.sim label{display:block;margin:0 0 14px;font-weight:600;color:var(--ink)}
+.sim input[type=range]{width:100%;accent-color:var(--rust)}
+select,button,textarea,input{font:inherit}
+select{width:100%;padding:8px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.score{margin:0 0 18px}
+.score b{font:700 40px/1.2 var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}
+.meter{height:12px;background:var(--stone);border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--rust)}
+.bands{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{background:var(--rust);color:#fff;border:1px solid var(--rust);border-radius:8px;padding:8px 18px;cursor:pointer;font-weight:600}
+textarea{width:100%;font:16px/1.5 ui-monospace,Menlo,monospace;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px}
+blockquote{margin:16px 0;background:var(--ink);color:var(--cream);border-radius:12px;border-left:8px solid var(--rust-light);padding:22px 24px;font:500 26px/1.4 var(--serif)}
+/* phones: the register and the other wide lists become stacked cards */
+@media (max-width:900px){
+  h1{font-size:34px}h2{font-size:29px}
+  .hero{padding:22px 18px}
+  .stackable,.stackable tbody,.stackable tr,.stackable td{display:block;width:100%}
+  .stackable{background:none}
+  .stackable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .stackable tr{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 14px;padding:8px 0}
+  .stackable td{border:0;padding:3px 14px}
+  .stackable td::before{content:attr(data-label) ": ";font-weight:600;color:var(--rust)}
+}
 </style>
 </head>
 <body>
 <main>
-  <p><a href="index.html">← Supply chain site</a> · <a href="assessment/report.html">Risk assessment report</a></p>
-  <h1>How I would structure the investigation, using Anthropic as a case study</h1>
-  <p>The most important methodological decision is to avoid treating the supply chain as a simple linear relationship between Anthropic and its suppliers. It is a network of interconnected networks, where one company can be an investor, infrastructure provider, technology supplier, distribution partner and source of strategic dependence at the same time.</p>
-  <nav aria-label="Sections"><a href="#stack">1. Technology stack</a><a href="#tiers">2. Beyond Tier 1</a><a href="#frameworks">3. Frameworks</a><a href="#sim">4. Risk beyond probability and impact</a><a href="#questions">5. Research questions</a></nav>
+  <p><a href="index.html">← Supply chain site</a> · <a href="assessment/report.html" target="_blank" rel="noopener">Risk assessment report</a></p>
+  <header class="hero">
+    <p class="kicker">Investigation design</p>
+    <h1>How I would structure the investigation, using Anthropic as a case study</h1>
+    <p>The most important methodological decision is to avoid treating the supply chain as a simple linear relationship between Anthropic and its suppliers. It is a network of interconnected networks, where one company can be an investor, infrastructure provider, technology supplier, distribution partner and source of strategic dependence at the same time.</p>
+  </header>
+  <nav aria-label="Sections"><a class="main" href="#cyber">1. Cyber risk assessment</a><a href="#stack">2. Technology stack</a><a href="#tiers">3. Beyond Tier 1</a><a href="#frameworks">4. Frameworks</a><a href="#sim">5. Risk beyond probability and impact</a><a href="#questions">6. Research questions</a></nav>
 
-  <h2 id="stack">1. Reverse-engineering the AI technology stack</h2>
+  <section id="cyber" aria-labelledby="cra-head">
+    <p class="kicker">1 · Cyber risk assessment</p>
+    <h2 id="cra-head">The risks to Anthropic's compute supply chain, scored and ranked with a named owner for each</h2>
+    <p>Outside-in assessment from public records only. No internal systems, policies or controls were examined. It is a proposed risk assessment, not a certification.</p>
+
+    <h3>Scope and method</h3>
+    <div class="cards">
+      <div class="card"><h4>Scope</h4><p>Training and serving of Anthropic's AI models, model weights and evaluation environments, customer and billing data in those services, and the supplier chain for compute, chips, hardware, software and support.</p></div>
+      <div class="card"><h4>Frameworks</h4><p>ISO/IEC 27001:2022 for the risk assessment, treatment and controls. NIST CSF 2.0 for the functions and categories each treatment serves.</p></div>
+      <div class="card"><h4>Scoring</h4><p>Risk score = likelihood (1 to 5) × impact (1 to 5). Inherent is before treatment. Residual is the target after the 2027 treatment, not a measurement.</p></div>
+    </div>
+    <div class="bands" aria-label="Five-level rating scale"><span class="pill b-low">1–4 Low</span><span class="pill b-moderate">5–9 Moderate</span><span class="pill b-high">10–14 High</span><span class="pill b-vhigh">15–19 Very high</span><span class="pill b-critical">20–25 Critical</span></div>
+    <div class="cards">
+      <div class="card dark"><h4>Full report</h4><p><a href="assessment/report.html" target="_blank" rel="noopener">Open the risk assessment report</a></p></div>
+      <div class="card dark"><h4>Presentation</h4><p><a href="assessment/deck.html" target="_blank" rel="noopener">Open the slide deck</a></p></div>
+      <div class="card dark"><h4>Leadership summary</h4><p><a href="assessment/executive-report.html" target="_blank" rel="noopener">Open the executive report</a></p></div>
+    </div>
+
+    <p id="cra-status" role="status">Loading the matrix and register from the report…</p>
+    <noscript><p class="alert">The matrix and register are read from the report with JavaScript. <a href="assessment/report.html">Open the full report</a>.</p></noscript>
+    <div id="cra-data"><!--snapshot--><div data-snapshot="abb5feb"><p class="alert">Saved copy, generated from assessment/report.html at commit abb5feb. It is replaced by the live report when that loads.</p><h3>Likelihood × impact: where the risks sit</h3><p>22 risks in the register. By inherent score: 1 Critical, 10 Very high, 10 High, 1 Moderate. Select a risk ID to jump to its row.</p><div class="cards"><div class="card"><h4>Likelihood axis (rows)</h4><ul><li>1 Rare: not expected in five or more years</li><li>2 Unlikely: public incidents rare, about once in three to five years</li><li>3 Possible: about once a year in the sector, or a credible precursor</li><li>4 Likely: several times a year in the sector, or recorded for this supply chain</li><li>5 Almost certain: within twelve months, or occurring now</li></ul></div><div class="card"><h4>Impact axis (columns)</h4><ul><li>1 Negligible: type anchor 1 (routine data, no customer effect, no press)</li><li>2 Between anchors 1 and 3</li><li>3 Material: type anchor 3 (restricted data exposed, hours of outage, compliance finding, 1 to 5% of revenue)</li><li>4 Between anchors 3 and 5</li><li>5 Severe: type anchor 5 (weights or large datasets, released model altered, days of outage, sanctions violation, over 10% of revenue)</li></ul></div></div><div><h4>Inherent (before treatment)</h4><div class="tw" tabindex="0" role="region" aria-label="Inherent (before treatment) matrix"><table class="hm" id="cra-inherent"><thead><tr><th scope="col">Likelihood / Impact</th><th scope="col">Impact 1</th><th scope="col">Impact 2</th><th scope="col">Impact 3</th><th scope="col">Impact 4</th><th scope="col">Impact 5</th></tr></thead><tbody><tr><th scope="row">L5 Almost certain</th><td class="b-moderate" data-l="5" data-i="1"><span class="score-label">5 Moderate</span><span>No risk</span></td><td class="b-high" data-l="5" data-i="2"><span class="score-label">10 High</span><span>No risk</span></td><td class="b-vhigh" data-l="5" data-i="3"><span class="score-label">15 Very high</span><a href="#r-TPS-01">TPS-01</a></td><td class="b-critical" data-l="5" data-i="4"><span class="score-label">20 Critical</span><a href="#r-AI-01">AI-01</a></td><td class="b-critical" data-l="5" data-i="5"><span class="score-label">25 Critical</span><span>No risk</span></td></tr><tr><th scope="row">L4 Likely</th><td class="b-low" data-l="4" data-i="1"><span class="score-label">4 Low</span><span>No risk</span></td><td class="b-moderate" data-l="4" data-i="2"><span class="score-label">8 Moderate</span><span>No risk</span></td><td class="b-high" data-l="4" data-i="3"><span class="score-label">12 High</span><a href="#r-GOV-02">GOV-02</a><a href="#r-GOV-03">GOV-03</a></td><td class="b-vhigh" data-l="4" data-i="4"><span class="score-label">16 Very high</span><a href="#r-GOV-01">GOV-01</a><a href="#r-CYB-02">CYB-02</a><a href="#r-CYB-03">CYB-03</a><a href="#r-TPS-06">TPS-06</a><a href="#r-AI-03">AI-03</a><a href="#r-AI-04">AI-04</a></td><td class="b-critical" data-l="4" data-i="5"><span class="score-label">20 Critical</span><span>No risk</span></td></tr><tr><th scope="row">L3 Possible</th><td class="b-low" data-l="3" data-i="1"><span class="score-label">3 Low</span><span>No risk</span></td><td class="b-moderate" data-l="3" data-i="2"><span class="score-label">6 Moderate</span><span>No risk</span></td><td class="b-moderate" data-l="3" data-i="3"><span class="score-label">9 Moderate</span><span>No risk</span></td><td class="b-high" data-l="3" data-i="4"><span class="score-label">12 High</span><a href="#r-CYB-04">CYB-04</a><a href="#r-PHY-01">PHY-01</a><a href="#r-PHY-02">PHY-02</a><a href="#r-INS-02">INS-02</a><a href="#r-TPS-03">TPS-03</a><a href="#r-TPS-04">TPS-04</a></td><td class="b-vhigh" data-l="3" data-i="5"><span class="score-label">15 Very high</span><a href="#r-CYB-01">CYB-01</a><a href="#r-TPS-05">TPS-05</a><a href="#r-AI-02">AI-02</a></td></tr><tr><th scope="row">L2 Unlikely</th><td class="b-low" data-l="2" data-i="1"><span class="score-label">2 Low</span><span>No risk</span></td><td class="b-low" data-l="2" data-i="2"><span class="score-label">4 Low</span><span>No risk</span></td><td class="b-moderate" data-l="2" data-i="3"><span class="score-label">6 Moderate</span><a href="#r-AI-05">AI-05</a></td><td class="b-moderate" data-l="2" data-i="4"><span class="score-label">8 Moderate</span><span>No risk</span></td><td class="b-high" data-l="2" data-i="5"><span class="score-label">10 High</span><a href="#r-INS-01">INS-01</a><a href="#r-AI-06">AI-06</a></td></tr><tr><th scope="row">L1 Rare</th><td class="b-low" data-l="1" data-i="1"><span class="score-label">1 Low</span><span>No risk</span></td><td class="b-low" data-l="1" data-i="2"><span class="score-label">2 Low</span><span>No risk</span></td><td class="b-low" data-l="1" data-i="3"><span class="score-label">3 Low</span><span>No risk</span></td><td class="b-low" data-l="1" data-i="4"><span class="score-label">4 Low</span><span>No risk</span></td><td class="b-moderate" data-l="1" data-i="5"><span class="score-label">5 Moderate</span><span>No risk</span></td></tr></tbody></table></div></div><div><h4>Residual (after 2027 treatment, a target)</h4><div class="tw" tabindex="0" role="region" aria-label="Residual (after 2027 treatment, a target) matrix"><table class="hm" id="cra-residual"><thead><tr><th scope="col">Likelihood / Impact</th><th scope="col">Impact 1</th><th scope="col">Impact 2</th><th scope="col">Impact 3</th><th scope="col">Impact 4</th><th scope="col">Impact 5</th></tr></thead><tbody><tr><th scope="row">L5 Almost certain</th><td class="b-moderate" data-l="5" data-i="1"><span class="score-label">5 Moderate</span><span>No risk</span></td><td class="b-high" data-l="5" data-i="2"><span class="score-label">10 High</span><span>No risk</span></td><td class="b-vhigh" data-l="5" data-i="3"><span class="score-label">15 Very high</span><span>No risk</span></td><td class="b-critical" data-l="5" data-i="4"><span class="score-label">20 Critical</span><span>No risk</span></td><td class="b-critical" data-l="5" data-i="5"><span class="score-label">25 Critical</span><span>No risk</span></td></tr><tr><th scope="row">L4 Likely</th><td class="b-low" data-l="4" data-i="1"><span class="score-label">4 Low</span><span>No risk</span></td><td class="b-moderate" data-l="4" data-i="2"><span class="score-label">8 Moderate</span><span>No risk</span></td><td class="b-high" data-l="4" data-i="3"><span class="score-label">12 High</span><span>No risk</span></td><td class="b-vhigh" data-l="4" data-i="4"><span class="score-label">16 Very high</span><a href="#r-AI-01">AI-01</a></td><td class="b-critical" data-l="4" data-i="5"><span class="score-label">20 Critical</span><span>No risk</span></td></tr><tr><th scope="row">L3 Possible</th><td class="b-low" data-l="3" data-i="1"><span class="score-label">3 Low</span><span>No risk</span></td><td class="b-moderate" data-l="3" data-i="2"><span class="score-label">6 Moderate</span><span>No risk</span></td><td class="b-moderate" data-l="3" data-i="3"><span class="score-label">9 Moderate</span><a href="#r-GOV-02">GOV-02</a><a href="#r-TPS-01">TPS-01</a><a href="#r-TPS-06">TPS-06</a></td><td class="b-high" data-l="3" data-i="4"><span class="score-label">12 High</span><a href="#r-GOV-01">GOV-01</a><a href="#r-CYB-03">CYB-03</a><a href="#r-TPS-05">TPS-05</a><a href="#r-AI-03">AI-03</a><a href="#r-AI-04">AI-04</a></td><td class="b-vhigh" data-l="3" data-i="5"><span class="score-label">15 Very high</span><span>No risk</span></td></tr><tr><th scope="row">L2 Unlikely</th><td class="b-low" data-l="2" data-i="1"><span class="score-label">2 Low</span><span>No risk</span></td><td class="b-low" data-l="2" data-i="2"><span class="score-label">4 Low</span><span>No risk</span></td><td class="b-moderate" data-l="2" data-i="3"><span class="score-label">6 Moderate</span><a href="#r-GOV-03">GOV-03</a><a href="#r-TPS-04">TPS-04</a><a href="#r-AI-05">AI-05</a></td><td class="b-moderate" data-l="2" data-i="4"><span class="score-label">8 Moderate</span><a href="#r-CYB-02">CYB-02</a><a href="#r-CYB-04">CYB-04</a><a href="#r-PHY-01">PHY-01</a><a href="#r-PHY-02">PHY-02</a><a href="#r-INS-02">INS-02</a><a href="#r-TPS-03">TPS-03</a></td><td class="b-high" data-l="2" data-i="5"><span class="score-label">10 High</span><a href="#r-CYB-01">CYB-01</a><a href="#r-AI-02">AI-02</a><a href="#r-AI-06">AI-06</a></td></tr><tr><th scope="row">L1 Rare</th><td class="b-low" data-l="1" data-i="1"><span class="score-label">1 Low</span><span>No risk</span></td><td class="b-low" data-l="1" data-i="2"><span class="score-label">2 Low</span><span>No risk</span></td><td class="b-low" data-l="1" data-i="3"><span class="score-label">3 Low</span><span>No risk</span></td><td class="b-low" data-l="1" data-i="4"><span class="score-label">4 Low</span><span>No risk</span></td><td class="b-moderate" data-l="1" data-i="5"><span class="score-label">5 Moderate</span><a href="#r-INS-01">INS-01</a></td></tr></tbody></table></div></div><h3>Prioritised risk register</h3><p>In the report’s rank order. L, I and score are inherent. Open a treatment to read what is proposed. All scores are assessment judgements.</p><div class="tw"><table class="stackable register"><thead><tr><th scope="col">Risk</th><th scope="col">L</th><th scope="col">I</th><th scope="col">Score</th><th scope="col">Band</th><th scope="col">Owner</th><th scope="col">Treatment</th></tr></thead><tbody><tr id="r-AI-01"><td data-label="Risk"><div><b>AI-01 </b>Rivals distil Claude outputs into their own models, against terms<div class="note">Cyber (AI-specific) · Evidence confidence: Medium</div></div></td><td data-label="L"><span>5</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>20</span></td><td data-label="Band"><div><span class="pill b-critical">Critical</span><div class="note">Residual: 16 (Very high)</div></div></td><td data-label="Owner"><span>Head of Trust and Safety (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Detection targets for account networks and relayed traffic, verification and reseller controls, quarterly anti-extraction red team, legal route. Critical score justifies the full set; residual stays Very high because campaigns adapt.</p></details></div></td></tr><tr id="r-AI-03"><td data-label="Risk"><div><b>AI-03 </b>Prompt injection, direct or indirect, hijacks agentic or connected use<div class="note">Cyber (AI-specific) · Evidence confidence: Medium</div></div></td><td data-label="L"><span>4</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>16</span></td><td data-label="Band"><div><span class="pill b-vhigh">Very high</span><div class="note">Residual: 12 (High)</div></div></td><td data-label="Owner"><span>Head of Product Security (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Untrusted-content handling, confirmation for outbound or irreversible actions, attack-success tracking. Sized to limit what an injection can do, since it cannot be removed.</p></details></div></td></tr><tr id="r-AI-04"><td data-label="Risk"><div><b>AI-04 </b>Agents with excessive permissions or unsafe tools and connectors act harmfully<div class="note">Cyber (AI-specific) · Evidence confidence: Medium</div></div></td><td data-label="L"><span>4</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>16</span></td><td data-label="Band"><div><span class="pill b-vhigh">Very high</span><div class="note">Residual: 12 (High)</div></div></td><td data-label="Owner"><span>Head of Security Engineering (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Agent and connector inventory, least privilege, default-deny egress, connector re-approval, tool-call logs. Acts on reach, which the company controls.</p></details></div></td></tr><tr id="r-CYB-03"><td data-label="Risk"><div><b>CYB-03 </b>Malicious or vulnerable dependency reaches build or deployment<div class="note">Cyber · Evidence confidence: Medium</div></div></td><td data-label="L"><span>4</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>16</span></td><td data-label="Band"><div><span class="pill b-vhigh">Very high</span><div class="note">Residual: 12 (High)</div></div></td><td data-label="Owner"><span>Head of Engineering (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>SBOM for each release, pinned and reviewed dependencies, signed builds with attestations, protected CI secrets. Score 16 and a compromised build could alter every release, so the full set is proportionate. Residual stays High because a trusted package can still be compromised.</p></details></div></td></tr><tr id="r-GOV-01"><td data-label="Risk"><div><b>GOV-01 </b>Government or export action cuts model access<div class="note">Governance (outside the four types) · Evidence confidence: Medium</div></div></td><td data-label="L"><span>4</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>16</span></td><td data-label="Band"><div><span class="pill b-vhigh">Very high</span><div class="note">Residual: 12 (High)</div></div></td><td data-label="Owner"><span>General Counsel (risk owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Export-control map for each model and service, and an access-suspension playbook (customer notice, failover, contract clauses). Score 16 and the 18-day suspension in the site file justify the full set. Residual stays High: the directive is outside Anthropic's control, so the playbook shortens lost access but does not prevent directives.</p></details></div></td></tr><tr id="r-TPS-06"><td data-label="Risk"><div><b>TPS-06 </b>Cloud provider outage, account suspension or loss of a region<div class="note">Supplier · Evidence confidence: Medium</div></div></td><td data-label="L"><span>4</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>16</span></td><td data-label="Band"><div><span class="pill b-vhigh">Very high</span><div class="note">Residual: 9 (Moderate)</div></div></td><td data-label="Owner"><span>Head of Infrastructure (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Multi-provider failover for serving, a tested exit plan for AWS-hosted training, and an SLA and credit review. Score 16 with availability and financial impact. The case records capacity contracted from several providers, a base to build on. Residual Moderate because training concentration keeps likelihood at 3.</p></details></div></td></tr><tr id="r-CYB-02"><td data-label="Risk"><div><b>CYB-02 </b>Evaluation environment escapes to production or the internet<div class="note">Cyber · Evidence confidence: Medium</div></div></td><td data-label="L"><span>4</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>16</span></td><td data-label="Band"><div><span class="pill b-vhigh">Very high</span><div class="note">Residual: 8 (Moderate)</div></div></td><td data-label="Owner"><span>Head of Security Engineering (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Default-deny egress from evaluation networks, a breakout test before each major campaign, and logging of evaluation traffic. Score 16 comes from impact 4 and an escape path to the weight store; the controls act on that path. Residual falls to Moderate because impact stays 4 and likelihood falls.</p></details></div></td></tr><tr id="r-TPS-05"><td data-label="Risk"><div><b>TPS-05 </b>Taiwan concentration in advanced packaging and foundry<div class="note">Supplier · Evidence confidence: Medium</div></div></td><td data-label="L"><span>3</span></td><td data-label="I"><span>5</span></td><td data-label="Score"><span>15</span></td><td data-label="Band"><div><span class="pill b-vhigh">Very high</span><div class="note">Residual: 12 (High)</div></div></td><td data-label="Owner"><span>Head of Supply Chain, Hardware (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Qualify a second packaging or foundry source for key accelerators, hold an inventory buffer, and negotiate allocation clauses. Score 15 with impact 5, so single-source exposure cannot be accepted. Residual stays High because dual sourcing takes time.</p></details></div></td></tr><tr id="r-AI-02"><td data-label="Risk"><div><b>AI-02 </b>Training data or model is poisoned or backdoored<div class="note">Cyber (AI-specific) · Evidence confidence: Low</div></div></td><td data-label="L"><span>3</span></td><td data-label="I"><span>5</span></td><td data-label="Score"><span>15</span></td><td data-label="Band"><div><span class="pill b-vhigh">Very high</span><div class="note">Residual: 10 (High)</div></div></td><td data-label="Owner"><span>Head of Training Data (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Training-data provenance, restricted pipeline write access, backdoor tests before release, rollback. Impact 5, so acceptance is not allowed.</p></details></div></td></tr><tr id="r-CYB-01"><td data-label="Risk"><div><b>CYB-01 </b>Model weights copied out by an external or insider channel<div class="note">Cyber · Evidence confidence: Medium</div></div></td><td data-label="L"><span>3</span></td><td data-label="I"><span>5</span></td><td data-label="Score"><span>15</span></td><td data-label="Band"><div><span class="pill b-vhigh">Very high</span><div class="note">Residual: 10 (High)</div></div></td><td data-label="Owner"><span>CISO (risk owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Weight security standard with two-person approval for any copy or export, egress monitoring, managed keys, and a red-team test of weight access. Score 15 with impact 5: the weights are the core asset, so the full set is justified and acceptance is not allowed. Residual stays High; the CEO and board risk committee approve.</p></details></div></td></tr><tr id="r-TPS-01"><td data-label="Risk"><div><b>TPS-01 </b>Software vendor or contractor access to customer data is misused<div class="note">Supplier · Evidence confidence: Medium</div></div></td><td data-label="L"><span>5</span></td><td data-label="I"><span>3</span></td><td data-label="Score"><span>15</span></td><td data-label="Band"><div><span class="pill b-vhigh">Very high</span><div class="note">Residual: 9 (Moderate)</div></div></td><td data-label="Owner"><span>Head of Vendor Risk (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Inventory vendor access, least privilege and time-limited contractor accounts, security and breach-notice clauses, and inclusion of the support vendor in the next exercise. Score 15 is driven by confidentiality and legal impact. The published subprocessor list is transparency only, so the gap is access control. Residual Moderate because vendors still hold some data.</p></details></div></td></tr><tr id="r-CYB-04"><td data-label="Risk"><div><b>CYB-04 </b>Sign-on provider or administrator account phished or compromised<div class="note">Cyber · Evidence confidence: Medium</div></div></td><td data-label="L"><span>3</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>12</span></td><td data-label="Band"><div><span class="pill b-high">High</span><div class="note">Residual: 8 (Moderate)</div></div></td><td data-label="Owner"><span>CISO (risk owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Phishing-resistant multi-factor authentication for all administrators, conditional access, session monitoring, and identity-provider logs fed to monitoring. Score 12 with confidentiality and integrity impact; the set targets administrator takeover, where access is broadest.</p></details></div></td></tr><tr id="r-INS-02"><td data-label="Risk"><div><b>INS-02 </b>Loss of one or two people holding critical security knowledge<div class="note">Insider · Evidence confidence: Low</div></div></td><td data-label="L"><span>3</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>12</span></td><td data-label="Band"><div><span class="pill b-high">High</span><div class="note">Residual: 8 (Moderate)</div></div></td><td data-label="Owner"><span>Chief People Officer (risk owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>A named deputy for each critical security and operations role, runbooks for key controls, and quarterly cross-training. Score 12 with availability and integrity impact; the measures are low cost. The likelihood of 3 is an assumption (no internal concentration evidence in the record set).</p></details></div></td></tr><tr id="r-PHY-01"><td data-label="Risk"><div><b>PHY-01 </b>Power, cooling or site failure at a rented data centre<div class="note">Physical · Evidence confidence: Low</div></div></td><td data-label="L"><span>3</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>12</span></td><td data-label="Band"><div><span class="pill b-high">High</span><div class="note">Residual: 8 (Moderate)</div></div></td><td data-label="Owner"><span>Head of Infrastructure (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Independent assurance reports from each facility provider, a multi-site failover test, and a documented runbook. Score 12 from a site-level event; the failover test is the step that shortens duration. A cloud-region loss is handled under TPS-06, not here, to avoid double counting.</p></details></div></td></tr><tr id="r-PHY-02"><td data-label="Risk"><div><b>PHY-02 </b>GPU servers diverted in transit to restricted destinations<div class="note">Physical · Evidence confidence: Low</div></div></td><td data-label="L"><span>3</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>12</span></td><td data-label="Band"><div><span class="pill b-high">High</span><div class="note">Residual: 8 (Moderate)</div></div></td><td data-label="Owner"><span>Head of Procurement and Trade Compliance (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>End-user and end-use certificates in hardware contracts, serial-number tracking from delivery to site, and reseller screening against Sayari and export lists before purchase. Score 12 with legal and reputational impact; certificates and screening are the lowest-cost checks on diversion.</p></details></div></td></tr><tr id="r-TPS-03"><td data-label="Risk"><div><b>TPS-03 </b>Supplier that is also a shareholder influences decisions<div class="note">Supplier · Evidence confidence: Medium</div></div></td><td data-label="L"><span>3</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>12</span></td><td data-label="Band"><div><span class="pill b-high">High</span><div class="note">Residual: 8 (Moderate)</div></div></td><td data-label="Owner"><span>General Counsel (risk owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>A related-party register, board approval for supplier-investor contracts, and information barriers where a shareholder-supplier could see competitor data. Score 12 with legal and reputational impact; a register and approvals make conflicts visible at low cost. Commercial pressure remains.</p></details></div></td></tr><tr id="r-TPS-04"><td data-label="Risk"><div><b>TPS-04 </b>Connected suppliers have flagged watchlist record matches<div class="note">Supplier · Evidence confidence: Low</div></div></td><td data-label="L"><span>3</span></td><td data-label="I"><span>4</span></td><td data-label="Score"><span>12</span></td><td data-label="Band"><div><span class="pill b-high">High</span><div class="note">Residual: 6 (Moderate)</div></div></td><td data-label="Owner"><span>Head of Trade Compliance (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Verify each flagged path (registry filings, shipment records, counsel review), record a decision per path (clear, enhanced due diligence or exclude), and screen ownership at 50% and trade partners at two hops. Escalated under the sanctions-adjacent trigger. Records are matches, not findings.</p></details></div></td></tr><tr id="r-GOV-02"><td data-label="Risk"><div><b>GOV-02 </b>Market confidence shock from public claims or rumour<div class="note">Governance (outside the four types) · Evidence confidence: Low</div></div></td><td data-label="L"><span>4</span></td><td data-label="I"><span>3</span></td><td data-label="Score"><span>12</span></td><td data-label="Band"><div><span class="pill b-high">High</span><div class="note">Residual: 9 (Moderate)</div></div></td><td data-label="Owner"><span>Chief Financial Officer (risk owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>A claims-substantiation review for public statements, a disclosure committee, and a rumour-response playbook. Score 12 with financial and reputational impact; the review acts on unsupported claims, which the company controls. Markets still react to news it does not control, so residual stays Moderate.</p></details></div></td></tr><tr id="r-GOV-03"><td data-label="Risk"><div><b>GOV-03 </b>Risk ownership, acceptance and ISMS scope not evidenced<div class="note">Governance (outside the four types) · Evidence confidence: Low</div></div></td><td data-label="L"><span>4</span></td><td data-label="I"><span>3</span></td><td data-label="Score"><span>12</span></td><td data-label="Band"><div><span class="pill b-high">High</span><div class="note">Residual: 6 (Moderate)</div></div></td><td data-label="Owner"><span>Chief Information Security Officer (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Adopt the ISMS scope in Tab 1, assign a role owner to each risk, start a risk acceptance log, and hold a quarterly management review. The score comes from a governance gap that is cheap to close, so no new control platform is needed.</p></details></div></td></tr><tr id="r-AI-06"><td data-label="Risk"><div><b>AI-06 </b>Tampered model artifacts or compromised evaluation results<div class="note">Cyber (AI-specific) · Evidence confidence: Low</div></div></td><td data-label="L"><span>2</span></td><td data-label="I"><span>5</span></td><td data-label="Score"><span>10</span></td><td data-label="Band"><div><span class="pill b-high">High</span><div class="note">Residual: 10 (High)</div></div></td><td data-label="Owner"><span>Head of Model Release and Evaluation (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Signed and hashed checkpoints, two-person release approval, write-once evaluation records, third-party model approval. Impact 5, so acceptance is not allowed.</p></details></div></td></tr><tr id="r-INS-01"><td data-label="Risk"><div><b>INS-01 </b>Privileged insider copies or misuses weights or customer data<div class="note">Insider · Evidence confidence: Low</div></div></td><td data-label="L"><span>2</span></td><td data-label="I"><span>5</span></td><td data-label="Score"><span>10</span></td><td data-label="Band"><div><span class="pill b-high">High</span><div class="note">Residual: 5 (Moderate)</div></div></td><td data-label="Owner"><span>CISO (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>Quarterly privileged-access review, two-person control on weight export, insider-risk monitoring reviewed by legal, and screening under HR policy. Score 10 is the lowest High, but impact 5 means Tab 2 does not allow acceptance even at residual Moderate 5, so the controls are kept, and kept light.</p></details></div></td></tr><tr id="r-AI-05"><td data-label="Risk"><div><b>AI-05 </b>Model extraction or inversion leaks training or personal data<div class="note">Cyber (AI-specific) · Evidence confidence: Low</div></div></td><td data-label="L"><span>2</span></td><td data-label="I"><span>3</span></td><td data-label="Score"><span>6</span></td><td data-label="Band"><div><span class="pill b-moderate">Moderate</span><div class="note">Residual: 6 (Moderate)</div></div></td><td data-label="Owner"><span>Head of Privacy (treatment owner)</span></td><td data-label="Treatment"><div>Mitigate<details><summary>Proposed action</summary><p>First test and inventory, then filters and monitoring sized to the result. Score 6 with low confidence, so a full control set is not claimed.</p></details></div></td></tr></tbody></table></div><h3>Top treatments: the five highest-ranked risks come first</h3><ol class="numbered" id="cra-top"><li><span class="num" aria-hidden="true">1</span><div><h4>AI-01: Rivals distil Claude outputs into their own models, against terms</h4><p>Detection targets for account networks and relayed traffic, verification and reseller controls, quarterly anti-extraction red team, legal route. Critical score justifies the full set; residual stays Very high because campaigns adapt.</p><p class="note">Accountable: CISO (risk owner); Head of Trust and Safety (treatment owner) · Target: 2027-06-30 · Residual: 16 Very high</p></div></li><li><span class="num" aria-hidden="true">2</span><div><h4>AI-03: Prompt injection, direct or indirect, hijacks agentic or connected use</h4><p>Untrusted-content handling, confirmation for outbound or irreversible actions, attack-success tracking. Sized to limit what an injection can do, since it cannot be removed.</p><p class="note">Accountable: CISO (risk owner); Head of Product Security (treatment owner) · Target: 2027-06-30 · Residual: 12 High</p></div></li><li><span class="num" aria-hidden="true">3</span><div><h4>AI-04: Agents with excessive permissions or unsafe tools and connectors act harmfully</h4><p>Agent and connector inventory, least privilege, default-deny egress, connector re-approval, tool-call logs. Acts on reach, which the company controls.</p><p class="note">Accountable: CISO (risk owner); Head of Security Engineering (treatment owner) · Target: 2027-04-30 · Residual: 12 High</p></div></li><li><span class="num" aria-hidden="true">4</span><div><h4>CYB-03: Malicious or vulnerable dependency reaches build or deployment</h4><p>SBOM for each release, pinned and reviewed dependencies, signed builds with attestations, protected CI secrets. Score 16 and a compromised build could alter every release, so the full set is proportionate. Residual stays High because a trusted package can still be compromised.</p><p class="note">Accountable: CISO (risk owner); Head of Engineering (treatment owner) · Target: 2027-08-31 · Residual: 12 High</p></div></li><li><span class="num" aria-hidden="true">5</span><div><h4>GOV-01: Government or export action cuts model access</h4><p>Export-control map for each model and service, and an access-suspension playbook (customer notice, failover, contract clauses). Score 16 and the 18-day suspension in the site file justify the full set. Residual stays High: the directive is outside Anthropic's control, so the playbook shortens lost access but does not prevent directives.</p><p class="note">Accountable: General Counsel (risk owner); Head of Trust and Safety (treatment owner) · Target: 2027-06-30 · Residual: 12 High</p></div></li></ol><h3>Corrective actions: each has an owner, a date and evidence to check</h3><p>21 corrective actions, due between 2027-03-31 and 2027-12-31. 5 of them address an audit finding. The audit findings are simulated for the course scenario and are not findings about Anthropic.</p><details class="fold"><summary>Show all 21 corrective actions</summary><div class="tw"><table class="stackable actions"><thead><tr><th scope="col">No.</th><th scope="col">Risk</th><th scope="col">Action</th><th scope="col">Owner</th><th scope="col">Due</th></tr></thead><tbody><tr><td data-label="No."><span>CA-01</span></td><td data-label="Risk"><span>CYB-03</span></td><td data-label="Action"><span>Produce an SBOM and signed provenance for each release; pin dependencies in build configuration; restrict CI secret scope.</span></td><td data-label="Owner"><span>Head of Engineering (accountable); CISO (risk owner)</span></td><td data-label="Due"><span>2027-08-31</span></td></tr><tr><td data-label="No."><span>CA-02</span></td><td data-label="Risk"><span>GOV-01</span></td><td data-label="Action"><span>Map each model and service to an export category; write and tabletop-test the access-suspension playbook; add suspension terms to top cloud and chip contracts.</span></td><td data-label="Owner"><span>General Counsel (risk owner); Head of Trust and Safety</span></td><td data-label="Due"><span>2027-06-30</span></td></tr><tr><td data-label="No."><span>CA-03</span></td><td data-label="Risk"><span>TPS-06</span></td><td data-label="Action"><span>Run a failover test for serving in two regions; approve an exit plan for AWS-hosted training; document SLA gaps.</span></td><td data-label="Owner"><span>Head of Infrastructure (treatment owner); CFO (risk owner)</span></td><td data-label="Due"><span>2027-09-30</span></td></tr><tr><td data-label="No."><span>CA-04</span></td><td data-label="Risk"><span>CYB-02 · F-01 (interim: first breakout test by 2027-03-31)</span></td><td data-label="Action"><span>Enforce default-deny egress from evaluation networks; run a breakout test before each major campaign.</span></td><td data-label="Owner"><span>Head of Security Engineering (treatment owner); CISO (risk owner)</span></td><td data-label="Due"><span>2027-06-30</span></td></tr><tr><td data-label="No."><span>CA-05</span></td><td data-label="Risk"><span>TPS-05</span></td><td data-label="Action"><span>Qualify a second packaging or foundry source for key accelerators; add allocation clauses; record an inventory-days figure.</span></td><td data-label="Owner"><span>Head of Supply Chain, Hardware (treatment owner); CFO (risk owner)</span></td><td data-label="Due"><span>2027-12-31</span></td></tr><tr><td data-label="No."><span>CA-06</span></td><td data-label="Risk"><span>CYB-01 · F-01</span></td><td data-label="Action"><span>Approve the weight security standard; enforce two-person approval for copy and export; deploy egress monitoring; run a red-team test of weight access.</span></td><td data-label="Owner"><span>CISO (risk owner); Head of Security Engineering (treatment owner)</span></td><td data-label="Due"><span>Standard 2027-06-30; full closure 2027-09-30</span></td></tr><tr><td data-label="No."><span>CA-07</span></td><td data-label="Risk"><span>CYB-04</span></td><td data-label="Action"><span>Enforce phishing-resistant MFA for all administrators; add conditional access; feed identity-provider logs to monitoring.</span></td><td data-label="Owner"><span>CISO (risk owner); Head of IT (treatment owner)</span></td><td data-label="Due"><span>2027-04-30</span></td></tr><tr><td data-label="No."><span>CA-08</span></td><td data-label="Risk"><span>INS-02 · F-03 (interim: tested handover by 2027-06-30)</span></td><td data-label="Action"><span>Name a deputy for each critical security and operations role; write runbooks for key controls; start quarterly cross-training.</span></td><td data-label="Owner"><span>Chief People Officer (risk owner); CISO (treatment owner)</span></td><td data-label="Due"><span>2027-03-31</span></td></tr><tr><td data-label="No."><span>CA-09</span></td><td data-label="Risk"><span>PHY-01</span></td><td data-label="Action"><span>Collect provider assurance reports for each facility; run a multi-site failover test; write the runbook.</span></td><td data-label="Owner"><span>Head of Infrastructure (treatment owner); CFO (risk owner)</span></td><td data-label="Due"><span>2027-10-31</span></td></tr><tr><td data-label="No."><span>CA-10</span></td><td data-label="Risk"><span>PHY-02</span></td><td data-label="Action"><span>Add end-user and end-use certificates to hardware contracts; keep a serial-number register from delivery to site; screen resellers before purchase.</span></td><td data-label="Owner"><span>Head of Procurement and Trade Compliance (treatment owner); General Counsel (risk owner)</span></td><td data-label="Due"><span>2027-05-31</span></td></tr><tr><td data-label="No."><span>CA-11</span></td><td data-label="Risk"><span>TPS-03</span></td><td data-label="Action"><span>Keep a related-party register; require board approval for supplier-investor contracts; set information barriers where needed.</span></td><td data-label="Owner"><span>General Counsel (risk owner); Company Secretary (treatment owner)</span></td><td data-label="Due"><span>2027-03-31</span></td></tr><tr><td data-label="No."><span>CA-12</span></td><td data-label="Risk"><span>GOV-02</span></td><td data-label="Action"><span>Run a claims-substantiation review of public statements; set up a disclosure committee; write a rumour-response playbook.</span></td><td data-label="Owner"><span>CFO (risk owner); General Counsel (treatment owner)</span></td><td data-label="Due"><span>2027-03-31</span></td></tr><tr><td data-label="No."><span>CA-13</span></td><td data-label="Risk"><span>GOV-03 · F-03</span></td><td data-label="Action"><span>Adopt the ISMS scope; assign a role owner to each register risk; start a risk acceptance log; hold the first quarterly management review.</span></td><td data-label="Owner"><span>CISO (treatment owner); CEO (executive sponsor)</span></td><td data-label="Due"><span>2027-03-31</span></td></tr><tr><td data-label="No."><span>CA-14</span></td><td data-label="Risk"><span>TPS-04 · F-02</span></td><td data-label="Action"><span>Verify each flagged watchlist path; record a decision per path; screen ownership at 50% and trade partners at two hops.</span></td><td data-label="Owner"><span>Head of Trade Compliance (treatment owner); General Counsel (decides)</span></td><td data-label="Due"><span>First pass 2027-04-30; all paths 2027-09-30</span></td></tr><tr><td data-label="No."><span>CA-15</span></td><td data-label="Risk"><span>INS-01</span></td><td data-label="Action"><span>Run a quarterly privileged-access review; enforce two-person control on weight export; have legal review insider-risk monitoring.</span></td><td data-label="Owner"><span>CISO (treatment owner); Chief People Officer (risk owner)</span></td><td data-label="Due"><span>2027-06-30</span></td></tr><tr><td data-label="No."><span>CA-16</span></td><td data-label="Risk"><span>AI-01</span></td><td data-label="Action"><span>Set and report detection targets; extend verification and reseller controls; red-team anti-extraction safeguards each quarter.</span></td><td data-label="Owner"><span>CISO (risk owner); Head of Trust and Safety (treatment owner)</span></td><td data-label="Due"><span>2027-06-30</span></td></tr><tr><td data-label="No."><span>CA-17</span></td><td data-label="Risk"><span>AI-03</span></td><td data-label="Action"><span>Require confirmation for outbound or irreversible tool actions; track attack-success rate per product and release.</span></td><td data-label="Owner"><span>CISO (risk owner); Head of Product Security (treatment owner)</span></td><td data-label="Due"><span>2027-06-30</span></td></tr><tr><td data-label="No."><span>CA-18</span></td><td data-label="Risk"><span>AI-04</span></td><td data-label="Action"><span>Inventory agents and connectors; apply least privilege and default-deny egress; re-approve changed connectors; log tool calls.</span></td><td data-label="Owner"><span>CISO (risk owner); Head of Security Engineering (treatment owner)</span></td><td data-label="Due"><span>2027-04-30</span></td></tr><tr><td data-label="No."><span>CA-19</span></td><td data-label="Risk"><span>AI-02</span></td><td data-label="Action"><span>Keep training-data provenance and hashes; restrict pipeline write access; run backdoor tests before release.</span></td><td data-label="Owner"><span>CISO (risk owner); Head of Training Data (treatment owner)</span></td><td data-label="Due"><span>2027-09-30</span></td></tr><tr><td data-label="No."><span>CA-20</span></td><td data-label="Risk"><span>AI-06</span></td><td data-label="Action"><span>Sign and verify model artifacts; two-person release approval; write-once evaluation records; check train and evaluation overlap.</span></td><td data-label="Owner"><span>CISO (risk owner); Head of Model Release and Evaluation (treatment owner)</span></td><td data-label="Due"><span>2027-08-31</span></td></tr><tr><td data-label="No."><span>CA-21</span></td><td data-label="Risk"><span>AI-05</span></td><td data-label="Action"><span>Run extraction and membership-inference tests, inventory personal data in training, re-score the likelihood, then set filters and monitoring.</span></td><td data-label="Owner"><span>General Counsel (risk owner); Head of Privacy (treatment owner)</span></td><td data-label="Due"><span>Assessment 2027-03-31; closure 2027-09-30</span></td></tr></tbody></table></div></details><h3>Limitations: read every score as a judgement on public evidence</h3><div class="card" id="cra-limits"><ul><li>Trade records are matched by name in several cases; name matches can be wrong.</li><li>Many individuals and some owners are withheld in the records, so ownership is incomplete.</li><li>The synthetic network and the FMA-C analysis are illustrative and are labelled as such.</li><li>The assessment has not been reviewed by an independent assessor.</li><li>AI-specific entries rest mostly on Anthropic's own publications; controls are not tested and attributions of distillation campaigns are the company's allegations. CYB-01 and CYB-02 have not been re-assessed against the newer publications.</li></ul></div></div><!--/snapshot--></div>
+  </section>
+
+  <section id="stack">
+  <p class="kicker">2 · Reverse-engineering the AI technology stack</p>
+  <h2>Every AI product rests on ten layers, down to natural resources</h2>
   <ol class="stack">
     <li><b>End-user products</b><span>Claude, APIs, enterprise applications</span></li>
     <li><b>AI models</b><span>Training, inference, model weights, evaluation</span></li>
@@ -68,7 +159,11 @@ blockquote{margin:16px 0;border-left:4px solid var(--accent);padding:6px 16px;fo
   <p class="mute">Cross-cutting dependencies at every level:</p>
   <div class="chips"><span>Energy</span><span>Human capital</span><span>Finance</span><span>Cybersecurity</span><span>Governance</span><span>Logistics</span><span>Intellectual property</span></div>
 
-  <h2 id="tiers">2. Going beyond Tier 1 suppliers</h2>
+  </section>
+
+  <section id="tiers">
+  <p class="kicker">3 · Going beyond Tier 1 suppliers</p>
+  <h2>Examining the GPU supplier alone misses most of the dependency</h2>
   <p>Examining a GPU supplier alone is not enough. The industrial ecosystem behind the GPU has to be understood.</p>
   <p class="mute"><b>Illustrative dependency architecture, not a verified map of Anthropic's specific suppliers.</b></p>
   <div class="panel">
@@ -86,27 +181,37 @@ blockquote{margin:16px 0;border-left:4px solid var(--accent);padding:6px 16px;fo
   </div>
   <p>Even this is simplified. Each box should become its own research object, with suppliers, component specifications, material dependencies, manufacturing countries, ownership structures and risk assessments.</p>
 
-  <h2 id="frameworks">3. The most important frameworks to combine</h2>
-  <div class="tw"><table>
-    <tr><th>Framework</th><th>Purpose in the research</th></tr>
-    <tr><td>Cambridge AI Supply Chain</td><td>Map the complete industrial and technological ecosystem</td></tr>
-    <tr><td>Global value chain governance</td><td>Understand supplier relationships and power asymmetry</td></tr>
-    <tr><td>Weaponized interdependence</td><td>Identify geopolitical leverage and network chokepoints</td></tr>
-    <tr><td>NIST SP 800-161</td><td>Cybersecurity supply chain and third-party risk</td></tr>
-    <tr><td>NIST CSF 2.0</td><td>Enterprise cybersecurity governance and controls</td></tr>
-    <tr><td>NIST SP 800-30</td><td>Threat, vulnerability, likelihood and impact assessment</td></tr>
-    <tr><td>NIST AI RMF</td><td>AI-specific risk governance</td></tr>
-    <tr><td>MITRE ATT&amp;CK</td><td>Enterprise cyber threat classification</td></tr>
-    <tr><td>MITRE ATLAS</td><td>AI-specific adversarial threat classification</td></tr>
-    <tr><td>IEC 62443</td><td>Industrial infrastructure and operational technology security</td></tr>
-    <tr><td>ISO/IEC 27036</td><td>Information security in supplier relationships</td></tr>
-    <tr><td>Open FAIR</td><td>Quantitative financial risk assessment</td></tr>
-    <tr><td>ISO 22301</td><td>Operational resilience and business continuity</td></tr>
-    <tr><td>Network science</td><td>Systemic dependencies and cascading failures</td></tr>
+  </section>
+
+  <section id="frameworks">
+  <p class="kicker">4 · The most important frameworks to combine</p>
+  <h2>No single framework covers the chain, so the research combines several</h2>
+  <div class="tw"><table class="stackable">
+    <thead><tr><th scope="col">Framework</th><th scope="col">Purpose in the research</th></tr></thead>
+    <tbody>
+    <tr><td data-label="Framework">Cambridge AI Supply Chain</td><td data-label="Purpose in the research">Map the complete industrial and technological ecosystem</td></tr>
+    <tr><td data-label="Framework">Global value chain governance</td><td data-label="Purpose in the research">Understand supplier relationships and power asymmetry</td></tr>
+    <tr><td data-label="Framework">Weaponized interdependence</td><td data-label="Purpose in the research">Identify geopolitical leverage and network chokepoints</td></tr>
+    <tr><td data-label="Framework">NIST SP 800-161</td><td data-label="Purpose in the research">Cybersecurity supply chain and third-party risk</td></tr>
+    <tr><td data-label="Framework">NIST CSF 2.0</td><td data-label="Purpose in the research">Enterprise cybersecurity governance and controls</td></tr>
+    <tr><td data-label="Framework">NIST SP 800-30</td><td data-label="Purpose in the research">Threat, vulnerability, likelihood and impact assessment</td></tr>
+    <tr><td data-label="Framework">NIST AI RMF</td><td data-label="Purpose in the research">AI-specific risk governance</td></tr>
+    <tr><td data-label="Framework">MITRE ATT&amp;CK</td><td data-label="Purpose in the research">Enterprise cyber threat classification</td></tr>
+    <tr><td data-label="Framework">MITRE ATLAS</td><td data-label="Purpose in the research">AI-specific adversarial threat classification</td></tr>
+    <tr><td data-label="Framework">IEC 62443</td><td data-label="Purpose in the research">Industrial infrastructure and operational technology security</td></tr>
+    <tr><td data-label="Framework">ISO/IEC 27036</td><td data-label="Purpose in the research">Information security in supplier relationships</td></tr>
+    <tr><td data-label="Framework">Open FAIR</td><td data-label="Purpose in the research">Quantitative financial risk assessment</td></tr>
+    <tr><td data-label="Framework">ISO 22301</td><td data-label="Purpose in the research">Operational resilience and business continuity</td></tr>
+    <tr><td data-label="Framework">Network science</td><td data-label="Purpose in the research">Systemic dependencies and cascading failures</td></tr>
+    </tbody>
   </table></div>
   <p class="mute">Framework versions and applicability still need to be checked against the publishers before citation.</p>
 
-  <h2 id="sim">4. Risk assessment should extend beyond probability and impact</h2>
+  </section>
+
+  <section id="sim">
+  <p class="kicker">5 · Risk assessment should extend beyond probability and impact</p>
+  <h2>A well-secured supplier can still be a serious systemic risk</h2>
   <p>This is a proposed analytical tool for classifying one dependency or risk scenario at a time. It is not an official NIST scoring method.</p>
   <div class="panel">
     <h3 style="margin-top:0">Supply chain risk assessment simulator</h3>
@@ -121,7 +226,7 @@ blockquote{margin:16px 0;border-left:4px solid var(--accent);padding:6px 16px;fo
       <div aria-live="polite">
         <div class="score">Inherent risk score<br><b id="inh"></b> <span id="inhb"></span><div class="mute">Likelihood × impact</div><div class="meter"><i id="inhm"></i></div></div>
         <div class="score">Structural dependency index<br><b id="dep"></b> <span id="depb"></span><div class="mute">Concentration × substitution difficulty</div><div class="meter"><i id="depm"></i></div></div>
-        <div class="bands"><span>1–4 Low</span><span>5–9 Moderate</span><span>10–14 High</span><span>15–19 Very high</span><span>20–25 Critical</span></div>
+        <div class="bands"><span class="pill b-low">1–4 Low</span><span class="pill b-moderate">5–9 Moderate</span><span class="pill b-high">10–14 High</span><span class="pill b-vhigh">15–19 Very high</span><span class="pill b-critical">20–25 Critical</span></div>
         <p id="conf"></p>
         <button type="button" id="copy">Copy assessment</button> <span id="copied" class="mute" role="status"></span>
         <textarea id="out" rows="7" readonly hidden aria-label="Assessment text"></textarea>
@@ -129,25 +234,32 @@ blockquote{margin:16px 0;border-left:4px solid var(--accent);padding:6px 16px;fo
     </div>
   </div>
   <p>The separation between inherent risk and structural dependency matters. A supplier could have excellent cybersecurity controls and still be a very serious systemic risk because no alternative supplier exists.</p>
-  <p class="mute">The audit-committee report uses the same five bands.</p>
+  <p class="mute">The risk assessment report uses the same five bands.</p>
 
-  <h2 id="questions">5. Research questions that could make this academically distinctive</h2>
+  </section>
+
+  <section id="questions">
+  <p class="kicker">6 · Research questions that could make this academically distinctive</p>
+  <h2>The distinctive questions are about power and dependence, not only security</h2>
   <p>Given my master's focus on Global Security, Conflict and Cybercrime, I would also investigate:</p>
-  <div class="tw"><table>
-    <tr><th>Research dimension</th><th>Central question</th></tr>
-    <tr><td>Cyberpower</td><td>Does Anthropic possess technological autonomy, or does its cyberpower derive from infrastructure controlled by other actors?</td></tr>
-    <tr><td>Geopolitical leverage</td><td>Which countries exercise direct or indirect influence over Anthropic's ability to operate?</td></tr>
-    <tr><td>Corporate power</td><td>How do cloud providers' investments and infrastructure ownership affect the balance of power?</td></tr>
-    <tr><td>Strategic autonomy</td><td>Could Anthropic migrate its operations away from a major infrastructure partner?</td></tr>
-    <tr><td>Weaponized interdependence</td><td>How could economic and regulatory coercion reshape access to AI infrastructure?</td></tr>
-    <tr><td>Critical infrastructure</td><td>To what extent should AI infrastructure be understood as critical infrastructure?</td></tr>
-    <tr><td>Systemic risk</td><td>Can apparent supplier diversification conceal common upstream dependencies?</td></tr>
-    <tr><td>Cyber resilience</td><td>How can an AI company manage risks in supply chain tiers over which it has limited visibility or control?</td></tr>
-    <tr><td>Governance</td><td>Who is responsible for security when critical AI services depend on interconnected organisations?</td></tr>
-    <tr><td>Policy blind spots</td><td>Which essential AI dependencies are overlooked by existing cybersecurity and national security policies?</td></tr>
+  <div class="tw"><table class="stackable">
+    <thead><tr><th scope="col">Research dimension</th><th scope="col">Central question</th></tr></thead>
+    <tbody>
+    <tr><td data-label="Research dimension">Cyberpower</td><td data-label="Central question">Does Anthropic possess technological autonomy, or does its cyberpower derive from infrastructure controlled by other actors?</td></tr>
+    <tr><td data-label="Research dimension">Geopolitical leverage</td><td data-label="Central question">Which countries exercise direct or indirect influence over Anthropic's ability to operate?</td></tr>
+    <tr><td data-label="Research dimension">Corporate power</td><td data-label="Central question">How do cloud providers' investments and infrastructure ownership affect the balance of power?</td></tr>
+    <tr><td data-label="Research dimension">Strategic autonomy</td><td data-label="Central question">Could Anthropic migrate its operations away from a major infrastructure partner?</td></tr>
+    <tr><td data-label="Research dimension">Weaponized interdependence</td><td data-label="Central question">How could economic and regulatory coercion reshape access to AI infrastructure?</td></tr>
+    <tr><td data-label="Research dimension">Critical infrastructure</td><td data-label="Central question">To what extent should AI infrastructure be understood as critical infrastructure?</td></tr>
+    <tr><td data-label="Research dimension">Systemic risk</td><td data-label="Central question">Can apparent supplier diversification conceal common upstream dependencies?</td></tr>
+    <tr><td data-label="Research dimension">Cyber resilience</td><td data-label="Central question">How can an AI company manage risks in supply chain tiers over which it has limited visibility or control?</td></tr>
+    <tr><td data-label="Research dimension">Governance</td><td data-label="Central question">Who is responsible for security when critical AI services depend on interconnected organisations?</td></tr>
+    <tr><td data-label="Research dimension">Policy blind spots</td><td data-label="Central question">Which essential AI dependencies are overlooked by existing cybersecurity and national security policies?</td></tr>
+    </tbody>
   </table></div>
   <h3>Overarching research question</h3>
   <blockquote>How do technological concentration, cross-border supply chain dependencies and multi-tier cybersecurity risks constrain the strategic autonomy, cyber resilience and geopolitical power of frontier artificial intelligence companies? A case study of Anthropic.</blockquote>
+  </section>
 </main>
 <script>
 (function(){
@@ -177,6 +289,172 @@ blockquote{margin:16px 0;border-left:4px solid var(--accent);padding:6px 16px;fo
   });
   ['l','i','c','s','e'].forEach(function(k){$(k).addEventListener('input',calc);});
   calc();
+})();
+</script>
+<script id="cra-script">
+/* Cyber risk assessment: read from assessment/report.html at runtime so no figure is copied by hand.
+   All text from the report is inserted with textContent, never as markup. */
+(function(){
+  var REPORT='assessment/report.html';
+  var status=document.getElementById('cra-status'), out=document.getElementById('cra-data');
+  function el(tag,attrs){
+    var n=document.createElement(tag);
+    if(attrs) Object.keys(attrs).forEach(function(k){n.setAttribute(k,attrs[k]);});
+    for(var i=2;i<arguments.length;i++){var c=arguments[i]; if(c==null) continue; n.appendChild(typeof c==='object'?c:document.createTextNode(String(c)));}
+    return n;
+  }
+  function add(parent){for(var i=1;i<arguments.length;i++) parent.appendChild(arguments[i]); return parent;}
+  function clean(n){return n?n.textContent.replace(/\s+/g,' ').trim():'';}
+  function need(ok,what){if(!ok) throw new Error(what);}
+  function band(v){return v<=4?'Low':v<=9?'Moderate':v<=14?'High':v<=19?'Very high':'Critical';}
+  var CLS={'Low':'b-low','Moderate':'b-moderate','High':'b-high','Very high':'b-vhigh','Critical':'b-critical'};
+  function pill(v,text){return el('span',{'class':'pill '+CLS[band(v)]},text);}
+  function rid(id){return 'r-'+id.replace(/[^A-Za-z0-9-]/g,'');}
+  /* table -> list of {header: cell} objects, requiring the named headers */
+  function rows(table,wanted){
+    if(!table) return null;
+    var trs=[].slice.call(table.querySelectorAll('tr'));
+    if(trs.length<2) return null;
+    var heads=[].map.call(trs[0].children,clean);
+    if(!wanted.every(function(h){return heads.indexOf(h)>=0;})) return null;
+    return trs.slice(1).map(function(tr){var o={}; heads.forEach(function(h,i){o[h]=clean(tr.children[i]);}); return o;});
+  }
+  function findRows(root,wanted){
+    var tables=root.querySelectorAll('table');
+    for(var i=0;i<tables.length;i++){var r=rows(tables[i],wanted); if(r) return r;}
+    return null;
+  }
+  /* list that follows a heading with exactly this text */
+  function listAfter(doc,heading){
+    var hs=doc.querySelectorAll('h3,h4');
+    for(var i=0;i<hs.length;i++){
+      if(clean(hs[i])!==heading) continue;
+      var n=hs[i].nextElementSibling;
+      if(n&&n.tagName==='UL') return [].map.call(n.children,clean);
+    }
+    return null;
+  }
+  function parseMatrix(doc,id){
+    var t=doc.getElementById(id); need(t,'matrix '+id+' not found');
+    var trs=[].slice.call(t.querySelectorAll('tr')).slice(1); need(trs.length===5,'matrix '+id+' does not have 5 rows');
+    var grid={};
+    trs.forEach(function(tr){
+      var m=clean(tr.children[0]).match(/^L\s*([1-5])\s*:?\s*(.*)$/); need(m&&tr.children.length===6,'unexpected row in '+id);
+      grid[m[1]]={label:m[2],cells:[1,2,3,4,5].map(function(i){return [].map.call(tr.children[i].querySelectorAll('a'),clean);})};
+    });
+    need(Object.keys(grid).length===5,'matrix '+id+' repeats a likelihood row');
+    return grid;
+  }
+  function parse(html){
+    var doc=new DOMParser().parseFromString(html,'text/html');
+    var reg=findRows(doc.getElementById('prio-register')||doc.createElement('div'),['Rank','Risk ID','Category','Risk','L','I','Inherent score','Priority band','Residual score','Owner (role)','Treatment decision']);
+    need(reg&&reg.length,'prioritised register not found');
+    reg.forEach(function(r){need(/^[1-5]$/.test(r.L)&&/^[1-5]$/.test(r.I)&&/^\d+$/.test(r['Inherent score']),'unreadable score for '+r['Risk ID']);});
+    var inherent=parseMatrix(doc,'hm-inherent'), residual=parseMatrix(doc,'hm-residual');
+    var treat={};
+    (findRows(doc.getElementById('treatment-all')||doc.createElement('div'),['Risk ID','Proportionate treatment and why it is enough','Accountable role','Target date','Residual rating'])||[]).forEach(function(r){treat[r['Risk ID']]=r;});
+    return {reg:reg,inherent:inherent,residual:residual,treat:treat,
+      actions:findRows(doc,['No.','Risk ID','Linked finding','Corrective action','Owner role','Due date (2027)']),
+      lScale:listAfter(doc,'Likelihood scale'),iScale:listAfter(doc,'Impact scale'),
+      limits:listAfter(doc,'Limitations')};
+  }
+  function missing(what){return el('p',{'class':'alert'},what+' could not be read from the report. ',el('a',{href:REPORT,target:'_blank',rel:'noopener'},'Open the full report'),'.');}
+  function bullets(items){var u=el('ul'); items.forEach(function(t){add(u,el('li',null,t));}); return u;}
+  function matrix(grid,title,id,known){
+    var head=el('tr',null,el('th',{scope:'col'},'Likelihood / Impact'));
+    [1,2,3,4,5].forEach(function(i){add(head,el('th',{scope:'col'},'Impact '+i));});
+    var body=el('tbody');
+    [5,4,3,2,1].forEach(function(l){
+      var tr=el('tr',null,el('th',{scope:'row'},'L'+l+' '+grid[l].label));
+      [1,2,3,4,5].forEach(function(i){
+        var v=l*i, ids=grid[l].cells[i-1];
+        var td=el('td',{'class':CLS[band(v)],'data-l':l,'data-i':i},el('span',{'class':'score-label'},v+' '+band(v)));
+        ids.forEach(function(x){add(td,known[x]?el('a',{href:'#'+rid(x)},x):el('a',{href:REPORT,target:'_blank',rel:'noopener'},x));});
+        if(!ids.length) add(td,el('span',null,'No risk'));
+        add(tr,td);
+      });
+      add(body,tr);
+    });
+    return add(el('div'),el('h4',null,title),el('div',{'class':'tw',tabindex:'0',role:'region','aria-label':title+' matrix'},
+      el('table',{'class':'hm',id:id},el('thead',null,head),body)));
+  }
+  function stackTable(cls,heads,list){
+    var tr=el('tr'); heads.forEach(function(h){add(tr,el('th',{scope:'col'},h));});
+    var body=el('tbody');
+    list.forEach(function(r){
+      var row=el('tr',r.id?{id:r.id}:null);
+      r.cells.forEach(function(c,i){add(row,el('td',{'data-label':heads[i]},typeof c==='object'?c:el('span',null,c)));});
+      add(body,row);
+    });
+    return el('div',{'class':'tw'},el('table',{'class':'stackable '+cls},el('thead',null,tr),body));
+  }
+  function render(d){
+    var box=document.createDocumentFragment(), known={}, count={};
+    d.reg.forEach(function(r){known[r['Risk ID']]=1; var b=band(+r['Inherent score']); count[b]=(count[b]||0)+1;});
+    var summary=['Critical','Very high','High','Moderate','Low'].filter(function(b){return count[b];}).map(function(b){return count[b]+' '+b;}).join(', ');
+
+    add(box,el('h3',null,'Likelihood × impact: where the risks sit'),
+      el('p',null,d.reg.length+' risks in the register. By inherent score: '+summary+'. Select a risk ID to jump to its row.'));
+    add(box,d.lScale&&d.iScale?add(el('div',{'class':'cards'}),
+      el('div',{'class':'card'},el('h4',null,'Likelihood axis (rows)'),bullets(d.lScale)),
+      el('div',{'class':'card'},el('h4',null,'Impact axis (columns)'),bullets(d.iScale))):missing('The axis definitions'));
+    add(box,matrix(d.inherent,'Inherent (before treatment)','cra-inherent',known),
+      matrix(d.residual,'Residual (after 2027 treatment, a target)','cra-residual',known));
+
+    add(box,el('h3',null,'Prioritised risk register'),el('p',null,'In the report’s rank order. L, I and score are inherent. Open a treatment to read what is proposed. All scores are assessment judgements.'));
+    add(box,stackTable('register',['Risk','L','I','Score','Band','Owner','Treatment'],d.reg.map(function(r){
+      var v=+r['Inherent score'], t=d.treat[r['Risk ID']];
+      var treatment=el('div',null,r['Treatment decision']);
+      if(t) add(treatment,el('details',null,el('summary',null,'Proposed action'),el('p',null,t['Proportionate treatment and why it is enough'])));
+      return {id:rid(r['Risk ID']),cells:[
+        el('div',null,el('b',null,r['Risk ID']+' '),r.Risk,el('div',{'class':'note'},r.Category+(r['Evidence confidence']?' · Evidence confidence: '+r['Evidence confidence']:''))),
+        r.L,r.I,String(v),
+        el('div',null,pill(v,band(v)),el('div',{'class':'note'},'Residual: '+r['Residual score'])),
+        r['Owner (role)'],treatment]};
+    })));
+
+    add(box,el('h3',null,'Top treatments: the five highest-ranked risks come first'));
+    var top=d.reg.slice(0,5).filter(function(r){return d.treat[r['Risk ID']];});
+    if(top.length){
+      var ol=el('ol',{'class':'numbered',id:'cra-top'});
+      top.forEach(function(r,i){
+        var t=d.treat[r['Risk ID']];
+        add(ol,el('li',null,el('span',{'class':'num','aria-hidden':'true'},i+1),el('div',null,
+          el('h4',null,r['Risk ID']+': '+r.Risk),
+          el('p',null,t['Proportionate treatment and why it is enough']),
+          el('p',{'class':'note'},'Accountable: '+t['Accountable role']+' · Target: '+t['Target date']+' · Residual: '+t['Residual rating']))));
+      });
+      add(box,ol);
+    } else add(box,missing('The treatment plan'));
+
+    add(box,el('h3',null,'Corrective actions: each has an owner, a date and evidence to check'));
+    if(d.actions){
+      var dates=d.actions.map(function(a){return (a['Due date (2027)'].match(/\d{4}-\d{2}-\d{2}/)||[])[0];}).filter(Boolean).sort();
+      var linked=d.actions.filter(function(a){return /F-\d/.test(a['Linked finding']);}).length;
+      add(box,el('p',null,d.actions.length+' corrective actions'+(dates.length?', due between '+dates[0]+' and '+dates[dates.length-1]:'')+'. '+linked+' of them address an audit finding. The audit findings are simulated for the course scenario and are not findings about Anthropic.'));
+      add(box,el('details',{'class':'fold'},el('summary',null,'Show all '+d.actions.length+' corrective actions'),
+        stackTable('actions',['No.','Risk','Action','Owner','Due'],d.actions.map(function(a){
+          return {cells:[a['No.'],a['Risk ID']+(/F-\d/.test(a['Linked finding'])?' · '+a['Linked finding']:''),a['Corrective action'],a['Owner role'],a['Due date (2027)']]};
+        }))));
+    } else add(box,missing('The corrective actions'));
+
+    add(box,el('h3',null,'Limitations: read every score as a judgement on public evidence'));
+    add(box,d.limits?el('div',{'class':'card',id:'cra-limits'},bullets(d.limits)):missing('The limitations'));
+    out.textContent=''; out.appendChild(box);
+  }
+  function fail(err){
+    var saved=out.querySelector('[data-snapshot]');
+    status.className='alert'; status.textContent='';
+    add(status,document.createTextNode('The live matrix and register could not be loaded ('+((err&&err.message)||'unknown error')+'). '),
+      el('a',{href:REPORT,target:'_blank',rel:'noopener'},'Open the full report'),
+      document.createTextNode(saved?'. The copy below was saved earlier and may be out of date.':'.'));
+  }
+  window.craReady=(window.fetch?window.fetch(REPORT,{cache:'no-cache'}).then(function(res){
+      need(res.ok,'HTTP '+res.status); return res.text();
+    }):Promise.reject(new Error('this browser cannot fetch files'))).then(function(html){
+      render(parse(html));
+      status.className='mute'; status.textContent='Matrix and register read just now from the full report.';
+    }).catch(fail);
 })();
 </script>
 </body>
