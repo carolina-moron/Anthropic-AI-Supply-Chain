@@ -191,8 +191,8 @@ table.mx tbody th{white-space:nowrap;vertical-align:middle}
 .tvf{margin-top:6px}
 .tvf small{display:block;font-family:var(--mono);font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 .tvf div{font-size:13.5px;color:var(--fg);line-height:1.45}
-.chainrow{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:4px;cursor:pointer;font:inherit;margin-bottom:8px}
-.chainrow b{font-family:var(--display);font-size:22px}
+.chainrow{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;padding:5px 10px;border-radius:4px;cursor:pointer;font:inherit;margin-bottom:5px}
+.chainrow b{font-family:var(--display);font-size:16px}
 .chainrow .ct{font-weight:700;font-size:14px;display:block}
 .chainrow small{font-size:12px;line-height:1.35;opacity:.9}
 .chainrow em{font-size:11px;opacity:.7}
@@ -213,6 +213,10 @@ h3 b,.tvcard h3 *{font-size:inherit !important}
 .sub{font-size:12px !important}
 .hud,.hud span,.vt button{font-size:12px !important}
 .stat .v,.kpi .v,.kpi b{font-size:18px !important}
+/* density: tighter card grid and compact rows */
+.tvcards{grid-template-columns:repeat(auto-fill,minmax(220px,1fr)) !important;gap:10px !important}
+.tvcard{padding:10px 12px !important}
+.chainrow{min-height:0 !important}
 </style>
 
 <div class="app">
@@ -999,7 +1003,7 @@ function fmacBlock(){
   const mission=['X','Y','Z'].map(k=>`<div class="tvcard"><span class="lbl" style="font-size:11px">${k}</span><div style="margin-top:6px;color:var(--fg);font-size:14px;line-height:1.45">${esc(F.mission[k])}</div></div>`).join('');
   const streamsHtml=(F.streams&&F.streams.length)?`<h2>Revenue and what it runs on</h2><div class="tvsum">${F.streams.map(s=>`<div class="gstack" style="flex:${s.pct}"><i style="flex:1;background:var(--ice)" title="${esc(s.n)}"></i></div>`).join('')}</div><div class="keys">${F.streams.map(s=>`<span>${esc(s.n)}, ${esc(s.note)}</span>`).join('')}</div>`:'';
   const fn=F.functions.map(f=>`<div class="tvcard"><h3>${esc(f.f)}</h3><div class="tvf"><small>Tools and providers</small><div>${f.tools.map(t=>`<span class="pill" style="margin:2px">${esc(t)}</span>`).join(' ')}</div></div><div class="tvf"><small>Fallback when it fails</small><div>${esc(f.backup)}</div></div></div>`).join('');
-  const cw=86,ch=62,x0=150,y0=60; let mx='';
+  const cw=80,ch=46,x0=210,y0=44; let mx='';
   L.forEach((l,c)=>{ mx+=`<text x="${x0+c*cw+cw/2}" y="${y0-14}" text-anchor="middle" font-size="11" fill="#8aa0bb">${esc(l.id)}</text>`; });
   H.forEach((hz,r)=>{ mx+=`<text x="${x0-10}" y="${y0+r*ch+ch/2+4}" text-anchor="end" font-size="11" fill="#dbe7f5">${esc(hz.id)} ${esc(hz.n)}</text>`;
     L.forEach((l,c)=>{ const on=hz.losses.includes(l.id); mx+=`<rect x="${x0+c*cw}" y="${y0+r*ch}" width="${cw-4}" height="${ch-4}" rx="4" fill="${on?'#ff6b62':'#0d1728'}" opacity="${on?.35:1}" stroke="#1d3352"/>${on?`<circle cx="${x0+c*cw+(cw-4)/2}" cy="${y0+r*ch+(ch-4)/2}" r="8" fill="#ff6b62"/>`:''}`; }); });
@@ -1020,7 +1024,7 @@ function fmacBlock(){
    <h2>Mission</h2><div class="tvcards" style="grid-template-columns:repeat(3,minmax(0,1fr))">${mission}</div>
    ${streamsHtml}
    <h2>Functions, tools and fallbacks</h2><div class="tvcards">${fn}</div>
-   <h2>Hazards against losses</h2><p class="sub">An X marks a hazard that can cause that loss.</p><div class="panel" style="padding:8px">${matrix}</div>
+   <h2>Hazards against losses</h2><p class="sub">An X marks a hazard that can cause that loss.</p><div class="panel" style="padding:8px;max-width:760px">${matrix}</div>
    <div class="tvcards" style="margin-top:10px">${H.map(hz=>`<article class="tvcard"><h3>${esc(hz.id)} · ${esc(hz.n)}</h3><div class="tvf"><div>${esc(hz.text)}</div></div><div class="tvf"><small>Losses</small><div>${hz.losses.map(l=>`<span class="pill" style="margin:2px">${esc(l)}</span>`).join(' ')}</div></div>${hz.riskmap?`<div class="tvf"><small>Register ids</small><div>${hz.riskmap.map(x=>`<span class="pill" style="margin:2px">${esc(x)}</span>`).join(' ')}</div></div>`:''}</article>`).join('')}</div>
    <h2>Functional constraints</h2><div class="tvcards">${fcs}</div>
    ${depHtml}
