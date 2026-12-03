@@ -176,7 +176,19 @@ table.mx tbody th{white-space:nowrap;vertical-align:middle}
   .view{overflow:visible}
 }
 .app{height:auto;display:block}
-#v-globe{height:calc(100vh - 118px);min-height:580px;overflow:hidden}
+#v-globe{overflow:visible}
+.mid{min-width:0;display:grid;gap:10px;align-content:start}
+.mid .stage{height:560px}
+.netpanel{padding:10px 12px}
+.netlbl{color:var(--mute);font-size:13px;margin:0 0 8px}
+.netinfo{margin-top:8px;min-height:40px}
+.lgrow{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;width:100%;text-align:left;padding:6px 8px;border:1px solid transparent;border-radius:3px;color:var(--mute)}
+.lgrow:hover{border-color:var(--line)}
+.lgrow[aria-pressed="true"]{background:var(--panel2);border-color:var(--ice);color:var(--fg)}
+.lgrow b{font-family:var(--display);font-size:17px;color:var(--ice)}
+.lgrow em{font-style:normal;color:var(--risk);font-size:12px}
+.sx section h2{font-size:18px !important;color:var(--ice);margin-top:6px}
+@media (max-width:1100px){.mid .stage{height:62vh;min-height:340px}}
 #v-doc{overflow:visible;margin-top:22px;padding-top:18px;border-top:2px solid var(--line)}
 .layer{scroll-margin-top:16px;padding-top:6px;margin-bottom:34px}
 .layerx{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
@@ -240,8 +252,13 @@ svg text.big{font-size:18px !important}
     <nav aria-label="Sections" id="nav"></nav>
   </header>
 
+  <section class="layer" id="layer-netlayers">
+    <div><h2>Network and layers</h2><p class="sub">The 14 layers of the chain are on the left. Pick one to see what it is, and to light up its firms in the 3D network below. The globe, the flat map and the hardware viewer share the stage.</p></div>
   <main class="view" id="v-globe">
     <aside class="rail">
+      <h2 class="lbl">The 14 layers</h2>
+      <div id="lgleg" class="lgleg"></div>
+      <hr>
       <label class="lbl" for="tsel">What do you want to follow?</label>
       <select id="tsel"></select>
       <div class="pbtns"><button class="pbtn" data-terms="1">Key terms explained</button></div>
@@ -254,16 +271,24 @@ svg text.big{font-size:18px !important}
         <div class="clist" id="clist"></div>
       </div>
     </aside>
-    <div class="stage">
-      <div id="globe" aria-label="Interactive globe of supply-chain countries"></div>
-      <svg id="fmap" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flat map of supply-chain countries" style="display:none"></svg>
-      <div id="vlayers" style="display:none;position:absolute;inset:0;overflow:auto;padding:56px 16px 16px"></div>
-      <div class="hud t"><span id="hudmsg"></span><span class="vt"><button data-v="globe" aria-pressed="true">Globe</button><button data-v="map" aria-pressed="false">Flat map</button><button data-v="layers" aria-pressed="false">14 layers</button></span></div>
-      <div class="hud" style="top:38px"><span id="hudsel">NO TARGET</span></div>
-      <div class="hud b"><div class="legend" id="legend"></div><span id="hudcount"></span></div>
+    <div class="mid">
+      <div class="stage">
+        <div id="globe" aria-label="Interactive globe of supply-chain countries"></div>
+        <svg id="fmap" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flat map of supply-chain countries" style="display:none"></svg>
+        <div id="hwstage" style="display:none;position:absolute;inset:0;overflow:auto;padding:56px 16px 16px"></div>
+        <div class="hud t"><span id="hudmsg"></span><span class="vt"><button data-v="globe" aria-pressed="true">Globe</button><button data-v="map" aria-pressed="false">Map</button><button data-v="hardware" aria-pressed="false">Hardware</button></span></div>
+        <div class="hud" style="top:38px"><span id="hudsel">NO TARGET</span></div>
+        <div class="hud b"><div class="legend" id="legend"></div><span id="hudcount"></span></div>
+      </div>
+      <div class="panel netpanel">
+        <p class="netlbl"><span class="pill">SYNTHETIC</span> Every firm in this network is invented for illustration. Each has three providers and three buyers, except at the two ends of the chain. The real companies are in the readout on the right, each with the links its sources record.</p>
+        <div id="syn3d" style="height:440px;position:relative"></div>
+        <div id="syn3dinfo" class="netinfo"></div>
+      </div>
     </div>
     <aside class="read" id="read" aria-live="polite"></aside>
   </main>
+  </section>
   <main class="view" id="v-doc"><div class="doc" id="layers"></div></main>
 </div>
 
@@ -287,7 +312,7 @@ const tierOf=Object.fromEntries(D.tiers.map(t=>[t.id,t]));
 const byIso=Object.fromEntries(D.countries.map(c=>[c.iso,c]));
 const byId=Object.fromEntries(D.countries.filter(c=>c.id).map(c=>[c.id,c]));
 const active=new Set(D.tiers.map(t=>t.id));
-let sel=null, tsel='all', vmode='layers';
+let sel=null, tsel='all', vmode='globe', lsel=null;
 
 function meta(o){ // grade badge, source refs, Sayari link
   let h='';
@@ -348,6 +373,7 @@ function drawRead(){
     <hr><h2 class="lbl">Where it happens (${cs.length} countries)</h2>${cs.map(x=>`<button class="stop" data-c="${x.iso}" style="--tc:${t.color}"><strong>${esc(x.name)}</strong><br>${esc(x.entities.filter(e=>e.tier===t.id).map(e=>e.n).join(' · ')||x.role)}</button>`).join('')}
     ${(t.terms||[]).length?`<hr><h2 class="lbl">Terms used in this layer</h2>${termList(t.terms)}`:''}
     <p style="margin-top:10px"><a href="#companies" data-ctf="${t.id}">Companies in this layer →</a></p>`; $('#read').scrollTop=0; $('#hudsel').textContent='LAYER: '+t.short; return; }
+  if(!c&&lsel!=null){ layerRead(lsel); return; }
   const tr=TR();
   if(!c&&tr){ $('#read').innerHTML=`<h2 class="lbl">${esc(tr.group)}</h2><h3>${esc(tr.name)}</h3><p class="role">${esc(tr.what)}</p>${stageList(tr,true)}${tr.note?`<p class="note">${esc(tr.note)}</p>`:''}${(tr.rules||[]).length?`<hr><h2 class="lbl">Rules on this path</h2>${tr.rules.map(id=>REGS.find(r=>r.id===id)).filter(Boolean).map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}${meta(r)}<p>${esc(r.what)}</p></div>`).join('')}`:''}<div class="keys" style="margin-top:14px">${Object.entries(GRADE).map(([k,v])=>`<span><span class="g ${k}">${k}</span> ${esc(v)}</span>`).join('')}</div>`; $('#hudsel').textContent='NO STOP SELECTED'; return; }
   if(!c){ $('#read').innerHTML=`<h2 class="lbl">Readout</h2><h3>${esc(D.intro.title)}</h3>${D.intro.html}<div class="keys" style="margin-top:14px">${Object.entries(GRADE).map(([k,v])=>`<span><span class="g ${k}">${k}</span> ${esc(v)}</span>`).join('')}</div>`; $('#hudsel').textContent='NO TARGET'; return; }
@@ -430,10 +456,12 @@ function pointsFor(vis){
   return out;
 }
 function paint(){
-  if(vmode==='layers'){ $('#globe').style.visibility='hidden'; $('#fmap').style.display='none'; $('#vlayers').style.display='block'; document.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vmode)); vlayersRender(); return; }
-  $('#vlayers').style.display='none';
-  $('#fmap').style.display=vmode==='map'?'block':'none'; $('#globe').style.visibility=vmode==='map'?'hidden':'visible';
+  const hw=vmode==='hardware';
+  $('#hwstage').style.display=hw?'block':'none';
+  $('#fmap').style.display=vmode==='map'?'block':'none'; $('#globe').style.visibility=(vmode==='map'||hw)?'hidden':'visible';
   document.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vmode));
+  if(hw){ hwRender(); return; }
+  if(hwTop){ hwTop.dispose(); hwTop=null; }
   if(vmode==='map'){ drawMap(); return; }
   if(!globe) return;
   globe.labelText(labelOf).arcColor(f=>f.color||tierOf[f.tier].color);
@@ -444,16 +472,16 @@ function paint(){
 }
 function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 function select(iso){
-  sel=iso; rmode=null; drawRail(); drawRead(); $('#read').insertAdjacentHTML('beforeend', netLinks(iso)); paint();
+  sel=iso; rmode=null; clearLayer(); drawRail(); drawRead(); $('#read').insertAdjacentHTML('beforeend', netLinks(iso)); paint();
   const c=byIso[iso]; if(globe&&c){globe.controls().autoRotate=false; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:1.7},900)}
 }
 $('#legend').innerHTML=D.tiers.map(t=>`<span><i style="background:${t.color}"></i>${esc(t.short)}</span>`).join('');
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-t]'); if(t){const id=t.dataset.t; active.has(id)?active.delete(id):active.add(id); if(!active.size) active.add(id); drawRail(); drawRead(); paint(); return;}
   const vb=e.target.closest('[data-v]'); if(vb){ vmode=vb.dataset.v; paint(); if(vmode==='globe'&&globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); } return; }
-  const bk=e.target.closest('[data-back]'); if(bk){ sel=null; rmode=null; drawRail(); drawRead(); paint(); return; }
-  const ti=e.target.closest('[data-ti]'); if(ti){ sel=null; rmode='tier:'+ti.dataset.ti; drawRail(); drawRead(); paint(); return; }
-  const tm=e.target.closest('[data-terms]'); if(tm){ sel=null; rmode='terms'; drawRail(); drawRead(); paint(); return; }
+  const bk=e.target.closest('[data-back]'); if(bk){ sel=null; rmode=null; clearLayer(); drawRail(); drawRead(); paint(); return; }
+  const ti=e.target.closest('[data-ti]'); if(ti){ sel=null; rmode='tier:'+ti.dataset.ti; clearLayer(); drawRail(); drawRead(); paint(); return; }
+  const tm=e.target.closest('[data-terms]'); if(tm){ sel=null; rmode='terms'; clearLayer(); drawRail(); drawRead(); paint(); return; }
   const tf=e.target.closest('[data-ctf]'); if(tf){ ctier=tf.dataset.ctf; cq=''; cgrp='country'; csel=null; return; }
   const co=e.target.closest('[data-co]'); if(co){ csel=co.dataset.co; if(location.hash!=='#companies') location.hash='#companies'; else drawCo(); return; }
   const cg=e.target.closest('[data-cg]'); if(cg){ cgrp=cg.dataset.cg; route(); return; }
@@ -469,7 +497,8 @@ document.addEventListener('click',e=>{
   const og=e.target.closest('[data-og]'); if(og){ oSel=og.dataset.og; route(); return; }
   const om=e.target.closest('[data-omode]'); if(om){ oMode=om.dataset.omode; oSel=null; route(); return; }
   const cm=e.target.closest('[data-chipm]'); if(cm){ chipSel=cm.dataset.chipm; route(); return; }
-  const cc=e.target.closest('[data-chain]'); if(cc){ chainSel=+cc.dataset.chain; if(vmode==='layers'){ vlayersRender(); return; } route(); return; }
+  const lay=e.target.closest('[data-lay]'); if(lay){ setLayer(+lay.dataset.lay); return; }
+  const hwb=e.target.closest('[data-hwp]'); if(hwb){ hwSel=hwb.dataset.hwp; hwRender(); return; }
   const nf=e.target.closest('[data-nistf]'); if(nf){ nistF=nf.dataset.nistf; nistC=null; route(); return; }
   const nc=e.target.closest('[data-nistc]'); if(nc){ nistC=nc.dataset.nistc||null; route(); return; }
   const tvf=e.target.closest('[data-tvf]'); if(tvf){ const [tid,bc,k]=tvf.dataset.tvf.split('|'), st=TV_STATE[+tid]; if(st){ st.f=bc==='-'?null:{c:+bc,v:st.vals[+k]}; tvRender(+tid); } return; }
@@ -486,7 +515,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#gsvg')&&gsel){ gsel=null; drawGraph(); }
 });
 document.addEventListener('input',e=>{ if(e.target.id==='chipexp'){ if(chipView&&chipView.explode) chipView.explode(e.target.value/100); return; } if(e.target.id==='bomexp'){ if(bomView&&bomView.explode) bomView.explode(e.target.value/100); return; } if(e.target.id==='hvexp'){ if(hv&&hv.explode) hv.explode(e.target.value/100); return; } if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } if(e.target.matches&&e.target.matches('[data-tvq]')){ const id=+e.target.dataset.tvq; TV_STATE[id].q=e.target.value; tvRender(id); const again=document.querySelector(`[data-tvq="${id}"]`); if(again){ again.focus(); again.setSelectionRange(e.target.value.length,e.target.value.length); } } });
-document.addEventListener('change',e=>{ if(e.target.id==='tsel'){ tsel=e.target.value; sel=null; rsel=null; rmode=null; drawRail(); drawRead(); paint();
+document.addEventListener('change',e=>{ if(e.target.id==='tsel'){ tsel=e.target.value; sel=null; rsel=null; rmode=null; clearLayer(); drawRail(); drawRead(); paint();
   const t=TR(); if(t&&globe&&vmode==='globe'){ const c=byIso[t.focus||t.stages[t.stages.length>2?Math.floor(t.stages.length/2):0].stops[0].iso]; if(c){ globe.controls().autoRotate=false; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:2.3},900); } } } });
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('g[data-n]')){ e.preventDefault(); gsel=e.target.dataset.n; drawGraph(); } });
 
@@ -754,11 +783,10 @@ function drawCo(){
    ${(c.products||[]).length?`<div class="cosec"><h2 class="lbl" style="font-size:12px">What it makes, in 3D</h2><div class="pbtns">${c.products.map(id=>prodById[id]).filter(Boolean).map(p=>`<a class="pbtn" href="#hardware" data-hpx="${p.id}">${esc(p.name)}</a>`).join('')}</div></div>`:''}`;
   pf.scrollTop=0;
 }
-function drawDoc(p){
-  const L=document.createElement('section'); L.className='layer'; L.id='layer-'+p.id; $('#layers').appendChild(L);
-  L.innerHTML=`<div><h2>${esc(p.title)}</h2><p class="sub">${esc(p.lede||'')}</p></div>`+p.blocks.map(b=>{
+function blockHtml(b){
+  {
     if(b.type==='companies') return companiesBlock();
-    if(b.type==='synth3d') return `<section><div class="panel" style="padding:0"><div id="syn3d" style="height:560px;position:relative"></div></div><div class="panel" id="syn3dinfo" style="margin-top:10px"><p class="note">Click a node to see its suppliers and buyers. Drag to rotate.</p></div></section>`;
+    if(b.type==='synth3d') return `<section><div class="panel"><p class="note">The 3D network is at the top of this page, beside the 14 layers (<a href="#netlayers">Network and layers</a>).</p></div></section>`;
     if(b.type==='anatomy') return `<section><div class="panel" style="padding:0"><div id="anat3d" style="height:460px"></div></div><div class="pbtns" id="anatlvl" style="margin-top:10px"></div><div class="panel"><label class="lbl" style="font-size:12px">Explode: <input id="anatexp" type="range" min="0" max="100" value="50"></label></div><div class="co"><div class="panel"><div id="anatparts" class="colist"></div></div><div class="panel" id="anatinfo"></div></div></section>`;
     if(b.type==='graph') return graphBlock();
     if(b.type==='matrix') return matrixBlock(b);
@@ -774,7 +802,7 @@ function drawDoc(p){
     if(b.type==='teardown') return teardownBlock();
     if(b.type==='suppliers') return suppliersBlock();
     if(b.type==='chip3d') return chip3dBlock();
-    if(b.type==='ownpie') return ownpieBlock();
+    if(b.type==='ownpie') return holdersBlock();
     if(b.type==='originpie') return originBlock();
     if(b.type==='rackview') return rackBlock();
     if(b.type==='summary') return `<section class="panel" style="border-left:3px solid var(--ice)"><h2>${esc(b.title||'Summary')}</h2><ul style="margin:8px 0 0 18px;color:var(--fg);line-height:1.55">${b.items.map(x=>`<li style="margin:6px 0">${x}</li>`).join('')}</ul></section>`;
@@ -783,10 +811,14 @@ function drawDoc(p){
     if(b.type==='sources') return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><ol class="sources">${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.publisher)}${s.date?' · '+esc(s.date):''}</small></li>`).join('')}</ol></section>`;
     if(b.type==='table') return tableViz(b);
     return '';
-  }).join('');
+  }
+}
+function drawDoc(p){
+  const L=document.createElement('section'); L.className='layer'; L.id='layer-'+p.id; $('#layers').appendChild(L);
+  L.innerHTML=`<div><h2>${esc(p.title)}</h2><p class="sub">${esc(p.lede||'')}</p></div>`+p.blocks.map(blockHtml).join('');
 }
 
-/* ---- SYNTHETIC 3D network (invented companies, illustrative only) ---- */
+/* ---- SYNTHETIC 3D network (invented firms, illustrative only): one column per layer of the 14, three firms each ---- */
 const SYN_POOL={ZAF:['Kimberley Ridge Minerals (Pty) Ltd','Limpopo Verity Mining (Pty) Ltd','Durban Aurora Chemicals (Pty) Ltd'],
  CAN:['Thunder Bay Arvon Metals Ltd','Sudbury Keel Refining Inc.','Quebec Lumen Resources Inc.'],
  CHN:['Shenzhen Lattice Components Co., Ltd','Hefei Crescent Materials Co., Ltd','Wuxi Harbor Precision Co., Ltd'],
@@ -804,57 +836,48 @@ const SYN_POOL={ZAF:['Kimberley Ridge Minerals (Pty) Ltd','Limpopo Verity Mining
  ARE:['Abu Dhabi Falcon Data LLC','Dubai Sirius Cloud LLC','Mussafah Vantage Systems LLC'],
  GBR:['Manchester Halden Compute Ltd','Leeds Kestrel Cloud Ltd','Bristol Orion Systems Ltd'],
  'BUY':['Lakeshore Health Analytics Inc.','Rhine Mobility AG','Pacific Bank Holdings Ltd']};
-const SYN_STAGE=[
- {n:'Raw materials',iso:['ZAF','CAN','CHN']},
- {n:'Materials and tools',iso:['JPN','DEU','NLD']},
- {n:'Wafers and fabrication',iso:['TWN','KOR','JPN']},
- {n:'Packaging and memory',iso:['TWN','MYS','VNM']},
- {n:'Accelerator design',iso:['USA','TWN','IND']},
- {n:'Servers and racks',iso:['TWN','MYS','VNM']},
- {n:'Data centres and cloud',iso:['USA','IRL','ARE']}];
+const SYN_LAYER_ISO={1:['ZAF','CAN','CHN'],2:['JPN','DEU','KOR'],3:['JPN','TWN','DEU'],4:['NLD','JPN','USA'],5:['USA','GBR','IND'],6:['USA','TWN','IND'],7:['TWN','KOR','JPN'],8:['KOR','KOR','USA'],9:['TWN','MYS','VNM'],10:['TWN','MYS','VNM'],11:['USA','IRL','ARE'],12:['USA','GBR','IRL'],13:['USA','DEU','SGP'],14:['BUY','BUY','BUY']};
 function synData(){
-  const nodes=[],links=[];
-  const used=new Set(), pick=iso=>{ const pool=SYN_POOL[iso]; const free=pool.find(n=>!used.has(n)); if(free){used.add(free);return free;} const extra=pool[0]+' Unit '+(used.size+1); used.add(extra); return extra; };
-  SYN_STAGE.forEach((st,s)=>st.iso.forEach((iso,k)=>nodes.push({id:`s${s}${k}`,s,k,iso,name:pick(iso),stage:st.n})));
-  nodes.push({id:'anth',s:7,k:0,iso:'USA',name:'Anthropic PBC (real company; links illustrative)',stage:'Frontier AI lab',anth:true});
-  SYN_POOL.BUY.forEach((nm,k)=>nodes.push({id:`b${k}`,s:8,k,iso:['USA','DEU','SGP'][k],name:nm,stage:'Enterprise customer'}));
-  for(let s=0;s<6;s++) nodes.filter(n=>n.s===s).forEach(a=>nodes.filter(n=>n.s===s+1).forEach(b=>links.push([a.id,b.id])));
-  nodes.filter(n=>n.s===6).forEach(a=>links.push([a.id,'anth']));
-  nodes.filter(n=>n.s===8).forEach(b=>links.push(['anth',b.id]));
+  const nodes=[],links=[], used=new Set();
+  const pick=iso=>{ const pool=SYN_POOL[iso]; const free=pool.find(n=>!used.has(n)); if(free){used.add(free);return free;} const extra=pool[0]+' Unit '+(used.size+1); used.add(extra); return extra; };
+  for(let n=1;n<=14;n++) SYN_LAYER_ISO[n].forEach((iso,k)=>nodes.push({id:`n${n}_${k}`,layer:n,k,iso,name:pick(iso),stage:D.chain14.layers[n-1].name}));
+  for(let n=1;n<14;n++) nodes.filter(a=>a.layer===n).forEach(a=>nodes.filter(b=>b.layer===n+1).forEach(b=>links.push([a.id,b.id])));
   return {nodes,links};
 }
+let SYN=null;
 function drawSynth(){
   const el=$('#syn3d'); if(!el||!window.THREE) return;
-  const W=el.clientWidth||900, H=el.clientHeight||560;
-  const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(devicePixelRatio); renderer.setSize(W,H);
+  const W=el.clientWidth||900, H=el.clientHeight||440;
+  const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); renderer.setSize(W,H);
   el.innerHTML=''; el.appendChild(renderer.domElement);
-  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(45,W/H,0.1,200); cam.position.set(0,0,24);
-  const G=new THREE.Group(); scene.add(G); G.position.x=-1.5;
+  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(42,W/H,0.1,200); cam.position.set(0,0,30);
+  const G=new THREE.Group(); scene.add(G);
   const {nodes,links}=synData(), P={}, meshes=[];
   nodes.forEach(n=>{
-    const x=(n.s-3.5)*2.6; let y=0,z=0;
-    if(n.anth){} else if(n.s===8){const a=n.k/3*Math.PI*2; y=Math.sin(a)*3.4; z=Math.cos(a)*3.4;}
-    else {const a=n.k/3*Math.PI*2+n.s*0.5; y=Math.sin(a)*3.2; z=Math.cos(a)*3.2;}
+    const x=(n.layer-7.5)*1.6, a=n.k/3*Math.PI*2+n.layer*0.7, y=Math.sin(a)*2.6, z=Math.cos(a)*2.6;
     P[n.id]=new THREE.Vector3(x,y,z);
-    const col=n.anth?new THREE.Color('#ffffff'):new THREE.Color().setHSL(n.s/9,0.7,0.62);
-    const m=new THREE.Mesh(new THREE.SphereGeometry(n.anth?0.5:0.28,24,16),new THREE.MeshBasicMaterial({color:col}));
+    const m=new THREE.Mesh(new THREE.SphereGeometry(0.3,24,16),new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(n.layer/15,0.7,0.62),transparent:true}));
     m.position.copy(P[n.id]); m.userData.n=n; G.add(m); meshes.push(m);
   });
   const pts=[]; links.forEach(([a,b])=>{pts.push(P[a].x,P[a].y,P[a].z,P[b].x,P[b].y,P[b].z);});
   const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
-  G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x6b7a8f,transparent:true,opacity:0.55})));
+  G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x6b7a8f,transparent:true,opacity:0.5})));
   const info=$('#syn3dinfo');
-  const show=n=>{const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
-    info.innerHTML=`<b>${esc(n.name)}</b> <span class="pill">SYNTHETIC</span><br><small>${esc(n.stage)} · ${esc(n.iso)}</small>`+
-    (sup.length?`<p><b>Suppliers (${sup.length})</b><br>${sup.map(x=>esc(x.name)).join('<br>')}</p>`:'')+
-    (buy.length?`<p><b>Buyers (${buy.length})</b><br>${buy.map(x=>esc(x.name)).join('<br>')}</p>`:'')+(n.iso?`<p><a class="pbtn" href="#globe" data-c="${esc(n.iso)}">Show ${esc(cName(n.iso))} on the globe</a> <small>country only; the firm is invented</small></p>`:'');};
-  show(nodes.find(n=>n.anth));
-  const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let drag=null, moved=0, auto=true;
+  const show=n=>{ const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
+    const list=(arr,none)=>arr.length?arr.map(x=>esc(x.name)).join('<br>'):`<small>${none}</small>`;
+    info.innerHTML=`<b>${esc(n.name)}</b> <span class="pill">SYNTHETIC</span><br><small>Layer ${n.layer} · ${esc(n.stage)} · ${esc(n.iso)}</small>`+
+      `<p><b>Providers (${sup.length})</b><br>${list(sup,'None in this model: the chain starts here, so this point has fewer than 3 providers.')}</p>`+
+      `<p><b>Buyers (${buy.length})</b><br>${list(buy,'None in this model: the chain ends here, so this point has fewer than 3 buyers.')}</p>`+
+      `<p class="note">Invented for illustration. Not a company and not a link to any real firm. The real companies for each layer are in the readout.</p>`; };
+  const hl=layer=>{ meshes.forEach(m=>{ const on=!layer||m.userData.n.layer===layer; m.material.opacity=on?1:0.14; m.scale.setScalar(layer&&on?1.8:1); }); };
+  SYN={hl}; hl(lsel);
+  info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>';
+  const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let drag=null, moved=0;
   const c=renderer.domElement;
   c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY}; moved=0;});
   c.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); G.rotation.y+=dx*0.006; G.rotation.x+=dy*0.006; drag={x:e.clientX,y:e.clientY}; });
   c.addEventListener('pointerup',e=>{ if(moved<5){ const r=c.getBoundingClientRect(); mouse.x=((e.clientX-r.left)/r.width)*2-1; mouse.y=-((e.clientY-r.top)/r.height)*2+1; ray.setFromCamera(mouse,cam); const h=ray.intersectObjects(meshes)[0]; if(h) show(h.object.userData.n); } drag=null; });
-  (function loop(){ if(!el.isConnected) return; if(auto&&!drag) G.rotation.y+=0.002; renderer.render(scene,cam); requestAnimationFrame(loop); })();
+  (function loop(){ if(!el.isConnected) return; if(!drag) G.rotation.y+=0.002; renderer.render(scene,cam); requestAnimationFrame(loop); })();
 }
 
 /* ---- Chip anatomy: schematic exploded view (teaching model, not to scale) ---- */
@@ -1104,16 +1127,74 @@ function caseBlock(c){
    <h2>Open questions</h2><div class="tvcards">${qs}</div>
    <h2>Sources</h2><ol class="sources">${src}</ol></section>`;
 }
-/* 14 layers as a vertical list in the home stage; components in 3D in the readout */
-function vlayersRender(){
-  const C=D.chain14, el=$('#vlayers'); if(!C||!el) return;
-  el.innerHTML=C.layers.map(l=>{ const on=chainSel===l.n, bg=l.n===13?'#ffffff':l.choke?'rgba(255,107,98,.22)':'#111f35', fg=l.n===13?'#060a13':'#dbe7f5';
-    return `<button class="chainrow" data-chain="${l.n}" aria-pressed="${on}" style="background:${bg};color:${fg};border:${on?'2px solid #6fd3ff':'1px solid #1d3352'}"><b>${l.n}</b><span class="cr"><span class="ct">${esc(l.name)}</span><small>${esc(l.desc)}</small></span>${l.models.length?'':'<em>no 3D model yet</em>'}</button>`; }).join('');
-  const sel=C.layers.find(l=>l.n===chainSel);
-  $('#read').innerHTML=!sel?'<h2 class="lbl">14 layers</h2><p class="role" style="color:var(--fg)">Pick a layer to see its components in 3D.</p>':
-    `<h2 class="lbl">Layer ${sel.n}</h2><h3 style="font-family:var(--display);font-size:22px;text-transform:uppercase;margin:4px 0">${esc(sel.name)}</h3><p class="role" style="color:var(--fg)">${esc(sel.desc)}</p>`+
-    (sel.models.length?sel.models.map(k=>`<div class="tvcard" style="margin-top:10px"><h3>${esc(modelName(k))}</h3><div class="chainview" data-cview="${esc(k)}" style="height:460px;position:relative"></div></div>`).join(''):'<p class="note">No 3D model is built for this layer yet.</p>');
-  chainMount();
+/* 14 layers: the legend on the left. A layer shows its description, its 3D components (chainMount) and the real companies in it, each with the links the sources record */
+/* analyst mapping of the companies in data.json to the 14 layers (by their tier and role); 'A' is Anthropic itself */
+const LAYER_CO={1:['sibelco','quartz_corp'],2:['ajinomoto','ajinomoto_ft','nitto_boseki'],3:['shin_etsu','sumco','siltronic','globalwafers','sk_siltron'],4:['asml','applied','lam','kla','tel'],5:['synopsys','cadence','siemens_sw'],6:['nvidia','amd','broadcom','marvell','alchip','mediatek','nuvoton'],7:['tsmc'],8:['sk_hynix','samsung','micron'],9:['ase','spil','ibiden','shinko','unimicron','ats'],10:['hon_hai','quanta','wistron','wiwynn'],11:['fluidstack','nscale','coreweave','terawulf','hut8','lambda','spacex'],12:['amazon','alphabet','microsoft'],13:['A'],14:[]};
+const SUP_REL=['supplies','both','ships'];
+/* sourced links: supplier and buyer links recorded in the graph (supplies, both, ships); ownership and screening links are not counted */
+function sourcedLinks(gid){
+  const L=D.graph.links.filter(l=>SUP_REL.includes(l.rel)), lab=id=>(D.graph.nodes.find(n=>n.id===id)||{}).label||id;
+  return {p:[...new Set(L.filter(l=>l.b===gid).map(l=>l.a))].map(lab), b:[...new Set(L.filter(l=>l.a===gid).map(l=>l.b))].map(lab)};
+}
+function coRow(id){
+  const isA=id==='A';
+  const c=isA?{id:'A',name:'Anthropic, PBC',role:'The model developer this site is about. Its links are listed only where a source records them.'}:D.companies.find(x=>x.id===id);
+  if(!c) return '';
+  const gnode=isA?D.graph.nodes.find(n=>n.id==='A'):D.graph.nodes.find(n=>n.co===id);
+  const s=gnode?sourcedLinks(gnode.id):{p:[],b:[]};
+  const thin=s.p.length<3||s.b.length<3;
+  const names=a=>a.length?a.map(x=>esc(x)).join(' · '):'none recorded';
+  return `<div class="rule"><b>${esc(c.name)}</b> ${c.lvl?`<span class="pill lv-${esc(c.lvl)}">${esc(LVN[c.lvl]||c.lvl)} risk</span>`:''}${isA?'':meta(c)}<p class="note" style="color:var(--mute)">${esc(c.role||'')}</p>
+   <p style="margin:6px 0 0"><b>Providers (sourced, ${s.p.length}):</b> ${names(s.p)}</p>
+   <p style="margin:4px 0 0"><b>Buyers (sourced, ${s.b.length}):</b> ${names(s.b)}</p>
+   ${thin?`<p class="note" style="color:var(--t4)"><b>fewer than 3 sourced links</b>. Nothing has been added to fill the gap.</p>`:''}</div>`;
+}
+function legendRender(){
+  const el=$('#lgleg'); if(!el) return;
+  el.innerHTML=D.chain14.layers.map(l=>`<button class="lgrow" data-lay="${l.n}" aria-pressed="${lsel===l.n}"><b>${l.n}</b><span>${esc(l.name)}${l.choke?' <em>chokepoint</em>':''}</span></button>`).join('');
+}
+function clearLayer(){ lsel=null; legendRender(); if(SYN) SYN.hl(null); }
+function setLayer(n){
+  if(lsel===n){ clearLayer(); drawRead(); return; }
+  sel=null; rmode=null; lsel=n; legendRender(); if(SYN) SYN.hl(n);
+  drawRail(); drawRead(); if(vmode!=='hardware') paint();
+}
+function layerRead(n){
+  const L=D.chain14.layers.find(l=>l.n===n); if(!L) return;
+  const cos=LAYER_CO[n]||[];
+  $('#read').innerHTML=`<p style="margin:0 0 6px"><button class="pbtn" data-back="1">← Overview</button></p>
+   <h2 class="lbl">Layer ${L.n} of 14${L.choke?' · chokepoint':''}</h2><h3>${esc(L.name)}</h3>
+   <p class="role" style="color:var(--fg)">${esc(L.desc)}</p>
+   <p class="note">In the 3D network above, the synthetic firms in this layer are lit up. The real companies are listed below, each with the links the sources record.</p>
+   ${L.models.length?L.models.map(k=>`<div class="tvcard" style="margin-top:10px"><h3>${esc(modelName(k))}</h3><div class="chainview" data-cview="${esc(k)}" style="height:260px;position:relative"></div></div>`).join(''):'<p class="note">No 3D component model is built for this layer yet.</p>'}
+   <hr><h2 class="lbl">Real companies in this layer (${cos.length})</h2>
+   ${cos.map(coRow).join('')||'<p class="note">No company in data.json is mapped to this layer yet.</p>'}
+   <p class="note">Sourced links are the supplier and buyer links recorded in data.json (ownership, contract and customs records). Gaps are shown as gaps; none is filled with an invented link.</p>`;
+  $('#read').scrollTop=0; chainMount();
+}
+/* hardware in the stage: one product at a time, with the same viewer and product data as the hardware page */
+let hwTop=null, hwSel=null;
+function hwRender(){
+  if(hwTop){ hwTop.dispose(); hwTop=null; }
+  const el=$('#hwstage'); if(!el) return;
+  const p=prodById[hwSel]||PRODUCTS[0]; if(!p){ el.innerHTML=''; return; }
+  el.innerHTML=`<div class="pbtns">${PRODUCTS.map(q=>`<button class="pbtn" data-hwp="${esc(q.id)}" aria-pressed="${q.id===p.id}">${esc(q.name)}</button>`).join('')}</div>
+   <div class="viewer" id="hwv" style="height:300px"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div>
+   <div class="pkeys" id="hwk"></div>
+   <p class="role" style="color:var(--fg);font-size:14px;margin:8px 0 0"><b>${esc(p.name)}.</b> ${esc(p.what)} <a href="#hardware">Full hardware page below →</a></p>`;
+  hwTop=mountViewer($('#hwv'),$('#hwk'),p.model);
+}
+/* the plain-language front of the chain: what it is, what each tier means, where the risk sits, and the limit of the tiers */
+function plainBlock(){
+  const cons=D.concentration.map(c=>`<li><b>${esc(c.item)}</b>: ${esc(c.label)} <span class="g ${esc(c.grade)}">${esc(c.grade)}</span></li>`).join('');
+  return `<section>${D.intro.html}</section>
+   <section><h2>What each layer means</h2><p class="sub">The tiers used on this site, as defined in the site data. Tier 1 is the only one a buyer sees directly.</p>
+    ${D.tiers.map(t=>`<div class="rule"><b style="color:${t.color}">${esc(t.name)}</b><p style="color:var(--fg)">${esc(t.explain||t.desc)}</p>${t.why?`<p class="note">Why it matters. ${esc(t.why)}</p>`:''}</div>`).join('')}</section>
+   <section><h2>Where the risk sits</h2><p class="sub">Each figure is as the source states it. The grade shows how firm it is: S, D, R, E or A (see the key at the bottom of the page).</p>
+    <ul style="margin:8px 0 0 18px;color:var(--fg);line-height:1.55">${cons}</ul>
+    <p class="note"><b>Terms.</b> CoWoS is TSMC's method of joining a processor to its memory on one base (chip-on-wafer-on-substrate). HBM is high-bandwidth memory, stacked chips placed beside the processor. EUV is extreme-ultraviolet lithography, the machines that print the finest features. EDA is electronic design automation, the software used to design chips.</p>
+    <p class="note">A company on a sanctions or export-control list can lose access overnight. The name check section below shows how AI chips have reached China against export controls, and what is alleged or charged.</p></section>
+   <div class="warn"><b>What the tiers do not show.</b> The tier mapping covers direct relationships only: tier 1 is who Anthropic signs with and pays, and tiers 2 to 4 are the next layers that the cited sources name. The chain has to be mapped beyond that, especially for sanctioned companies and individuals, shell companies, nominee holders and state-linked owners. Where a link is missing here, that is a gap in the sources, not evidence that the link does not exist.</div>`;
 }
 /* concentration: where a chokepoint sits, with shares and grades; Taiwan first */
 function concentrationBlock(){
@@ -1206,17 +1287,27 @@ function pieSvg(slices){
     a0=a1; });
   return `<svg viewBox="0 0 260 260" style="width:100%;max-width:300px;height:auto">${out}</svg>`;
 }
-function ownpieBlock(){
-  const equity=[{l:'Amazon',v:14.7,c:'#ff9b6b'},{l:'Google',v:13.7,c:'#6fd3ff'},{l:'Other equity (no % stated)',v:100-14.7-13.7,c:'#2a4a72'}];
-  const vote=[{l:"Co-founders' LLC (one Class F share)",v:50.1,c:'#f2c35b'},{l:'All other votes (no % stated)',v:49.9,c:'#2a4a72'}];
-  const holders=[['Amazon','14.7% of equity (stated)','Non-voting Class N'],['Google','13.7% of equity (stated)','Non-voting Class N'],['Microsoft, Nvidia, AMD','Up to $5B, $10B and $5B (no %)','Class N'],['Broadcom, Micron, TSMC Partners','IPO private placement buyers (no %)','Class N'],['GIC, Coatue, ICONIQ, MGX, QIA, Temasek and others','Series F, G and H investors (no %). No venture firm holds 5%.','Class A'],["Co-founders' LLC",'One Class F share','50.1% of general votes (stated)'],['Long-Term Benefit Trust','One Class T share','Appoints a majority of the board']];
-  const legend=holders.map(([n,s,v])=>`<div class="rule"><b>${esc(n)}</b><p class="note">${esc(s)} · ${esc(v)}</p></div>`).join('');
+/* who holds what: equity and voting, read from the ownership page's holder table; stated figures only, gaps say "not in sources" */
+function holdersBlock(){
+  const O=D.pages.find(p=>p.id==='ownership').blocks[4];
+  const pct=s=>{ const m=String(s??'').match(/^\s*(\d+(?:\.\d+)?)%/); return m?m[1]:null; };
+  const voteOf=v=>{ v=String(v??''); const m=pct(v);
+    if(m) return `${m}% of general votes`;
+    if(/non-voting/i.test(v)) return 'Non-voting (Class N)';
+    if(/majority of the board/i.test(v)) return 'Appoints a majority of the board (no % given)';
+    if(/^\s*Class\s+\w+\s*$/i.test(v)) return `${v.trim()}: voting terms not in sources`;
+    return 'not in sources'; };
+  const rows=O.rows.map(r=>{ const e=pct(r[1]); return `<tr><td>${cell(r[0])}</td><td>${e!=null?`<b class="num">${e}%</b> stated`:'not in sources'}</td><td>${esc(voteOf(r[2]))}</td><td>${esc(r[1])}</td></tr>`; }).join('');
+  const rem='<tr><td><b>All other holders</b><small>not itemised in the sources</small></td><td>not in sources</td><td>not in sources</td><td>The remainder after the holders above. No source itemises it.</td></tr>';
+  const equity=[{l:'Amazon',v:14.7,c:'#ff9b6b'},{l:'Google',v:13.7,c:'#6fd3ff'},{l:'Other equity (remainder, no % stated)',v:100-14.7-13.7,c:'#2a4a72'}];
+  const vote=[{l:"Co-founders' LLC (one Class F share)",v:50.1,c:'#f2c35b'},{l:'All other votes (remainder, no % stated)',v:49.9,c:'#2a4a72'}];
   const leg=sl=>sl.map(s=>`<div><i class="dot" style="background:${s.c}"></i> ${esc(s.l)}: <b>${s.v.toFixed(1)}%</b></div>`).join('');
-  return `<section><h2>Equity and voting</h2><p class="sub">Only the percentages the sources state are drawn as stated. Everything else is shown as a remainder with no % given. Stake figures are from press reports of the amended IPO filing.</p>
-   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start">
+  return `<section><p class="sub">${esc(O.note||'')} Remainder slices in the charts are 100 minus the stated figures.</p>
+   <div class="tw"><table><thead><tr><th>Holder</th><th>Equity (share of the company)</th><th>Voting rights</th><th>What the sources report</th></tr></thead><tbody>${rows}${rem}</tbody></table></div>
+   <p class="note">"not in sources" means the site's data has no figure for that cell. It does not mean the figure is zero.</p>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start;margin-top:14px">
     <div class="panel" style="padding:12px;text-align:center"><span class="lbl">Equity (stated stakes)</span>${pieSvg(equity)}<div class="keys" style="justify-content:center;flex-direction:column;align-items:flex-start">${leg(equity)}</div></div>
-    <div class="panel" style="padding:12px;text-align:center"><span class="lbl">General voting power</span>${pieSvg(vote)}<div class="keys" style="justify-content:center;flex-direction:column;align-items:flex-start">${leg(vote)}</div></div></div>
-   <h2>Who holds what</h2><div class="tvcards">${legend}</div></section>`;
+    <div class="panel" style="padding:12px;text-align:center"><span class="lbl">General voting power</span>${pieSvg(vote)}<div class="keys" style="justify-content:center;flex-direction:column;align-items:flex-start">${leg(vote)}</div></div></div></section>`;
 }
 /* origin pie: companies by country of origin; click a country to list its entities; same colours in both views */
 let oMode='country', oSel=null;
@@ -1328,29 +1419,43 @@ function countryShares(p){
    ${rows.map(([c,a])=>`<div class="tvbar" style="grid-template-columns:minmax(140px,200px) 1fr 150px;cursor:default"><span>${esc(c)}</span><i style="width:${a.hasPct?(a.pct/max*100):0}%;background:var(--ice)"></i><b style="font-family:var(--mono);font-weight:400;font-size:13px">${a.hasPct?esc(a.pct)+'% stated':'no % stated'} · ${a.n} maker${a.n>1?'s':''}</b></div>`).join('')}
    <p class="note" style="margin-top:6px">Percentages are the shares each source states, summed by country. They are not a full market split and do not add to 100%.</p></div>`;
 }
+/* the six sections, in reading order. Pages merged into them are not stacked again; their ids stay as anchors through ALIAS and the section ids */
+const MERGED=['layers','concentration','chips','ownership','network','diversion','megaspeed'];
+const ALIAS={layers:'netlayers',chips:'concentration',ownership:'network',megaspeed:'diversion'};
 function renderLayers(){
   if(hv){hv.dispose();hv=null}
-  D.pages.forEach(p=>drawDoc(p));
-  $('#layers').insertAdjacentHTML('afterbegin','<nav class="layerx" aria-label="Layers">'+D.pages.map(p=>`<a class="pbtn" href="#${esc(p.id)}">${esc(p.nav)}</a>`).join('')+'</nav>');
+  const P=id=>D.pages.find(p=>p.id===id), B=(id,i)=>blockHtml(P(id).blocks[i]);
+  const sec=(id,title,lede,html)=>{ const L=document.createElement('section'); L.className='layer sx'; L.id='layer-'+id; L.innerHTML=`<div><h2>${esc(title)}</h2><p class="sub">${esc(lede||'')}</p></div>${html}`; $('#layers').appendChild(L); };
+  sec('plain','The chain in plain words','',plainBlock());
+  sec('network','Who owns whom',P('network').lede,
+    B('ownership',0)+B('network',0)+B('network',1)+B('ownership',1)+B('ownership',2)+B('ownership',3)+B('network',2)+B('network',3)+B('network',4)+B('network',5));
+  sec('holds','Who holds what: equity and voting','Equity is the share of the company that each holder owns. Voting rights decide who votes on general matters. Where the sources give no figure, the table says "not in sources".',holdersBlock());
+  sec('concentration','Where the chain is concentrated',P('concentration').lede,
+    B('concentration',0)+B('chips',2)+B('chips',0)+B('chips',1)+B('chips',3)+[0,1,2,3,4].map(i=>B('layers',i)).join(''));
+  sec('diversion','Name check: diversion and risk',P('diversion').lede,P('diversion').blocks.map(blockHtml).join('')+B('megaspeed',0));
+  const stacked=D.pages.filter(p=>!MERGED.includes(p.id));
+  stacked.forEach(p=>drawDoc(p));
+  const nav=[['netlayers','Network and layers'],['plain','The chain'],['network','Who owns whom'],['holds','Who holds what'],['concentration','Concentration'],['diversion','Name check'],...stacked.map(p=>[p.id,p.nav])];
+  $('#layers').insertAdjacentHTML('afterbegin','<nav class="layerx" aria-label="Layers">'+nav.map(([id,n])=>`<a class="pbtn" href="#${esc(id)}">${esc(n)}</a>`).join('')+'</nav>');
   const T=new Set(D.pages.flatMap(p=>p.blocks.map(b=>b.type)));
   if(T.has('companies')) drawCo();
-  if(T.has('synth3d')) drawSynth();
+  drawSynth();
   if(T.has('anatomy')) drawAnatomy();
   if(T.has('graph')) drawGraph();
   if(T.has('riskmap')) drawRiskmap();
   document.querySelectorAll('[data-tvb]').forEach(el=>tvRender(+el.dataset.tvb));
-  if(T.has('chain14')) chainMount();
   if(T.has('chip3d')){ if(chipView) chipView.dispose(); chipView=mountViewer($('#chipv'),null,chipSel); }
   if(T.has('bom')){ if(bomView) bomView.dispose(); bomView=mountViewer($('#bomv'),null,'lenovo-rack',1,true); if(bomView&&bomView.explode) bomView.explode(bomStage/6); }
   if(T.has('hardware')){ const p=prodById[hsel]||PRODUCTS[0]; if(p) hv=mountViewer($('#hv'),$('#hvk'),p.model); }
 }
 function route(){
-  const id=(location.hash||'#globe').slice(1);
+  const raw=(location.hash||'#globe').slice(1), id=ALIAS[raw]||raw;
   document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r==='globe'?'page':'false'));
   if(id!=='globe'){ const el=document.getElementById('layer-'+id); if(el) el.scrollIntoView({block:'start'}); }
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); window.scrollTo({top:0}); }
+  else window.scrollTo({top:0});
 }
-drawRail(); drawRead(); initGlobe(); paint(); renderLayers(); route();
+drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); route();
 addEventListener('hashchange',route);
 })();
 </script>
