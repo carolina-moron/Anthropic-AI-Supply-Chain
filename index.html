@@ -736,6 +736,7 @@ function drawDoc(p){
     if(b.type==='teardown') return teardownBlock();
     if(b.type==='suppliers') return suppliersBlock();
     if(b.type==='chip3d') return chip3dBlock();
+    if(b.type==='ownpie') return ownpieBlock();
     if(b.type==='warn') return `<div class="warn">${b.html}</div>`;
     if(b.type==='prose') return `<section><h2>${esc(b.title)}</h2><div class="prose">${b.html}</div></section>`;
     if(b.type==='sources') return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><ol class="sources">${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.publisher)}${s.date?' · '+esc(s.date):''}</small></li>`).join('')}</ol></section>`;
@@ -1135,6 +1136,28 @@ function chip3dBlock(){
    <div class="panel" style="padding:8px;margin-top:8px"><div id="chipv" style="height:440px;position:relative"></div>
    <label class="lbl" style="display:block;margin-top:8px;font-size:12px">Break the chip apart: <input id="chipexp" type="range" min="0" max="100" value="0" style="width:60%;vertical-align:middle"></label></div>
    <p class="role" style="color:var(--fg);margin-top:10px">${esc(c.note)}</p></section>`;
+}
+/* ownership pies: stated stakes, stated voting power, and the unstated remainder labelled as such */
+function pieSvg(slices){
+  const total=slices.reduce((a,s)=>a+s.v,0)||1; let a0=-Math.PI/2, out='';
+  const cx=130,cy=130,r=115;
+  slices.forEach(s=>{ const a1=a0+s.v/total*2*Math.PI, large=(a1-a0)>Math.PI?1:0;
+    const x0=cx+r*Math.cos(a0), y0=cy+r*Math.sin(a0), x1=cx+r*Math.cos(a1), y1=cy+r*Math.sin(a1);
+    out+=`<path d="M${cx},${cy} L${x0},${y0} A${r},${r} 0 ${large} 1 ${x1},${y1} Z" fill="${s.c}" stroke="#060a13" stroke-width="2"><title>${esc(s.l)}: ${s.v}%</title></path>`;
+    a0=a1; });
+  return `<svg viewBox="0 0 260 260" style="width:100%;max-width:300px;height:auto">${out}</svg>`;
+}
+function ownpieBlock(){
+  const equity=[{l:'Amazon',v:14.7,c:'#ff9b6b'},{l:'Google',v:13.7,c:'#6fd3ff'},{l:'Other equity (no % stated)',v:100-14.7-13.7,c:'#2a4a72'}];
+  const vote=[{l:"Co-founders' LLC (one Class F share)",v:50.1,c:'#f2c35b'},{l:'All other votes (no % stated)',v:49.9,c:'#2a4a72'}];
+  const holders=[['Amazon','14.7% of equity (stated)','Non-voting Class N'],['Google','13.7% of equity (stated)','Non-voting Class N'],['Microsoft, Nvidia, AMD','Up to $5B, $10B and $5B (no %)','Class N'],['Broadcom, Micron, TSMC Partners','IPO private placement buyers (no %)','Class N'],['GIC, Coatue, ICONIQ, MGX, QIA, Temasek and others','Series F, G and H investors (no %). No venture firm holds 5%.','Class A'],["Co-founders' LLC",'One Class F share','50.1% of general votes (stated)'],['Long-Term Benefit Trust','One Class T share','Appoints a majority of the board']];
+  const legend=holders.map(([n,s,v])=>`<div class="rule"><b>${esc(n)}</b><p class="note">${esc(s)} · ${esc(v)}</p></div>`).join('');
+  const leg=sl=>sl.map(s=>`<div><i class="dot" style="background:${s.c}"></i> ${esc(s.l)}: <b>${s.v.toFixed(1)}%</b></div>`).join('');
+  return `<section><h2>Equity and voting</h2><p class="sub">Only the percentages the sources state are drawn as stated. Everything else is shown as a remainder with no % given. Stake figures are from press reports of the amended IPO filing.</p>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start">
+    <div class="panel" style="padding:12px;text-align:center"><span class="lbl">Equity (stated stakes)</span>${pieSvg(equity)}<div class="keys" style="justify-content:center;flex-direction:column;align-items:flex-start">${leg(equity)}</div></div>
+    <div class="panel" style="padding:12px;text-align:center"><span class="lbl">General voting power</span>${pieSvg(vote)}<div class="keys" style="justify-content:center;flex-direction:column;align-items:flex-start">${leg(vote)}</div></div></div>
+   <h2>Who holds what</h2><div class="tvcards">${legend}</div></section>`;
 }
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
