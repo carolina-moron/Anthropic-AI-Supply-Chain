@@ -1,0 +1,37 @@
+/* The assessment's risk register, read from assessment/report.html at run time so no rating or treatment is retyped here.
+   load() resolves to {list, byId}; it resolves to an empty register when the file cannot be read. */
+(function(){
+'use strict';
+const URL_='assessment/report.html';
+const clean=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
+
+/* one entry per risk card of the report */
+function parse(html){
+  const doc=new DOMParser().parseFromString(html,'text/html'), list=[];
+  doc.querySelectorAll('.card[id^="risk-"]').forEach(card=>{
+    const field={};
+    card.querySelectorAll('dt').forEach(dt=>{ const dd=dt.nextElementSibling; if(dd) field[clean(dt.textContent)]=dd; });
+    const rating=name=>{
+      const dd=field[name], pill=dd&&dd.querySelector('.pill');
+      const m=clean(pill&&pill.textContent).match(/^(.*?)\s+(\d+)$/);
+      return m?{band:m[1],score:+m[2]}:{band:clean(pill&&pill.textContent),score:null};
+    };
+    let treatment='', plan='';
+    const t=field.Treatment;
+    if(t){ const note=t.querySelector('.note'); plan=clean(note&&note.textContent); treatment=clean([...t.childNodes].filter(n=>n!==note).map(n=>n.textContent).join(' ')); }
+    const text=name=>clean(field[name]&&field[name].textContent);
+    list.push({anchor:card.id,id:clean((card.querySelector('.id')||{}).textContent),title:clean((card.querySelector('h3')||{}).textContent),
+      statement:text('Risk statement'),inherent:rating('Inherent rating'),residual:rating('Residual rating'),treatment,plan,url:URL_+'#'+card.id});
+  });
+  const byId={}; list.forEach(r=>{ byId[r.id]=r; });
+  return {list,byId};
+}
+/* "Very high (15 of 25)" */
+const ratingText=r=>r&&r.band?r.band+(r.score!=null?` (${r.score} of 25)`:''):'rating not read';
+let pending=null;
+function load(){
+  if(!pending) pending=Promise.resolve().then(()=>fetch(URL_)).then(r=>r.text()).then(parse).catch(()=>{ pending=null; return {list:[],byId:{}}; });
+  return pending;
+}
+window.RiskRegister={load,parse,ratingText,URL:URL_};
+})();
