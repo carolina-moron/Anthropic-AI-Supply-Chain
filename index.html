@@ -35,6 +35,9 @@ nav a{font-family:var(--display);font-weight:600;text-transform:uppercase;letter
   padding:6px 12px;border:1px solid transparent;border-radius:3px}
 nav a:hover{color:var(--fg);text-decoration:none;border-color:var(--line)}
 nav a[aria-current="page"]{color:var(--bg);background:var(--ice);border-color:var(--ice)}
+nav a[data-r="risk-dashboard"]{border-color:#f2c35b;color:#f2c35b}
+nav a[data-r="risk-dashboard"][aria-current="page"]{background:#f2c35b;color:var(--bg)}
+@media (max-width:900px){nav{flex-wrap:nowrap;overflow-x:auto;width:100%;margin-left:0;scrollbar-width:thin}nav a{white-space:nowrap;flex:none}}
 
 /* kpi strip */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-bottom:1px solid var(--line)}
@@ -361,7 +364,7 @@ details.hwfold2>summary{cursor:pointer;font-weight:600;padding:5px 0}
 /* investigation design tab: the committed page, shown in a frame that fills the screen under the header */
 #v-invest{overflow:visible;padding-block:8px 12px}
 .invbar{margin:0 0 6px;font-size:13px}
-#investframe{display:block;width:100%;height:calc(100vh - var(--headh,0px) - 52px);min-height:420px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.tabframe{display:block;width:100%;height:calc(100vh - var(--headh,0px) - 52px);min-height:420px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
 </style>
 
 <div class="app">
@@ -434,8 +437,7 @@ details.hwfold2>summary{cursor:pointer;font-weight:600;padding:5px 0}
   </section>
   <main class="view" id="v-doc"><div class="doc" id="layers"></div></main>
   <main class="view" id="v-invest" hidden>
-    <p class="invbar"><a href="investigation.html" target="_blank" rel="noopener">Open as its own page ↗</a></p>
-    <iframe id="investframe" title="Investigation design"></iframe>
+    <p class="invbar"><a id="invopen" href="investigation.html" target="_blank" rel="noopener">Open as its own page ↗</a></p>
   </main>
 </div>
 
@@ -495,8 +497,11 @@ const tierChip=id=>{const t=tierOf[id];return t?`<span class="chip" style="--c:$
 
 /* header */
 $('#asof').textContent='AS OF '+D.asOf;
-const ROUTES=[['globe','Globe'],['providers','Who provides what to Anthropic'],['netlayers','Network and layers'],['plain','The chain in plain words'],['network','Who owns whom'],['holds','Who holds what'],['concentration','Where the chain is concentrated'],['hwresearch','Three engines'],['diversion','Name check'],['investigation','Investigation design']];
-$('#nav').innerHTML=ROUTES.map(([id,n],i)=>`<a href="#${id}" data-r="${id}"><span class="num" style="opacity:.6;font-size:10.5px">${String(i+1).padStart(2,'0')}</span> ${esc(n)}</a>`).join('');
+const ROUTES=[['risk-dashboard','Risk dashboard'],['methodology','Methodology & sources'],['investigation','Investigation design'],['globe','Globe'],['providers','Who provides what to Anthropic'],['netlayers','Network and layers'],['plain','The chain in plain words'],['network','Who owns whom'],['holds','Who holds what'],['concentration','Where the chain is concentrated'],['hwresearch','Three engines'],['diversion','Name check']];
+const navLink=([id,n])=>`<a href="#${id}" data-r="${id}"><span class="num" style="opacity:.6;font-size:10.5px"></span> ${esc(n)}</a>`;
+const navNumber=()=>document.querySelectorAll('#nav a .num').forEach((x,i)=>{ x.textContent=String(i+1).padStart(2,'0'); });
+$('#nav').innerHTML=ROUTES.map(navLink).join('');
+navNumber();
 $('#nav').insertAdjacentHTML('beforeend','<a href="#tour" id="tourTop" data-r="tour" style="border:1px solid var(--accent,#6fd3ff);border-radius:6px">▶ Autonomous demo</a>');
 $('#tourTop').addEventListener('click',e=>{ e.preventDefault(); const t=$('#synstage'); if(t) t.scrollIntoView({block:'center'}); setTimeout(()=>$('#tourStart').click(),300); });
 const PRODUCTS=D.products||[], REGS=D.regs||[];
@@ -2769,10 +2774,18 @@ function renderLayers(){
   if(T.has('bom')){ if(bomView) bomView.dispose(); bomView=mountViewer($('#bomv'),null,'lenovo-rack',1,true); if(bomView&&bomView.explode) bomView.explode(bomStage/6); }
   if(T.has('hardware')){ const p=prodById[hsel]||PRODUCTS[0]; if(p) hv=mountViewer($('#hv'),$('#hvk'),p.model); }
 }
-/* The investigation tab swaps the normal page for the frame. Its own "back to site" link is hidden, and its
-   other links open in a new window, so the site is never loaded inside itself. */
-function initInvest(){
-  const f=$('#investframe');
+/* A frame tab swaps the normal page for one of the other committed pages. Their "back to site" links are hidden, and
+   their other links open in a new window, so the site is never loaded inside itself. */
+const FRAMES={
+  'risk-dashboard':{src:'risk-dashboard.html',title:'Risk dashboard'},
+  methodology:{src:'methodology.html',title:'Methodology and sources'},
+  incidents:{src:'incidents.html',title:'Incident heatmap'},
+  investigation:{src:'investigation.html',title:'Investigation design',el:'investframe'}
+};
+const frameId=id=>FRAMES[id].el||'frame-'+id;
+function tabFrame(id){
+  let f=document.getElementById(frameId(id)); if(f) return f;
+  f=document.createElement('iframe'); f.id=frameId(id); f.className='tabframe'; f.title=FRAMES[id].title;
   f.addEventListener('load',()=>{
     let doc=null; try{ doc=f.contentDocument; }catch(e){ return; }
     if(!doc||!doc.body) return;
@@ -2786,25 +2799,39 @@ function initInvest(){
       a.setAttribute('target','_blank'); a.setAttribute('rel','noopener');
     });
   });
+  f.setAttribute('src',FRAMES[id].src);
+  $('#v-invest').appendChild(f);
+  return f;
+}
+function initInvest(){
   /* menu items that act on the page without changing the address must leave the tab first */
   $('#nav').addEventListener('click',e=>{
     const a=e.target.closest('a[data-r]');
-    if(a&&location.hash==='#investigation'&&['tour','views','film'].includes(a.dataset.r)){ history.pushState(null,'','#globe'); route(); }
+    if(a&&FRAMES[location.hash.slice(1)]&&['tour','views','film'].includes(a.dataset.r)){ history.pushState(null,'','#globe'); route(); }
   },true);
+  /* the incident heatmap gets its tab only when that page is there */
+  Promise.resolve().then(()=>fetch(FRAMES.incidents.src,{method:'HEAD'})).then(r=>{
+    if(!r||!r.ok) return;
+    const before=document.querySelector('#nav a[data-r="investigation"]'); if(!before) return;
+    before.insertAdjacentHTML('beforebegin',navLink(['incidents',FRAMES.incidents.title])); navNumber();
+    if(location.hash==='#incidents') route();
+  }).catch(()=>{});
 }
-function showInvest(on){
-  $('#v-invest').hidden=!on; $('#layer-netlayers').hidden=on; $('#v-doc').hidden=on;
-  if(!on) return;
-  const f=$('#investframe'); if(!f.getAttribute('src')) f.setAttribute('src','investigation.html');
+function showFrame(id){
+  $('#v-invest').hidden=!id; $('#layer-netlayers').hidden=!!id; $('#v-doc').hidden=!!id;
+  if(!id) return;
+  const f=tabFrame(id);
+  $('#v-invest').querySelectorAll('iframe').forEach(x=>{ x.hidden=x!==f; });
+  $('#invopen').href=FRAMES[id].src;
   if(VIEWS) VIEWS.stop(); tourPause('Paused while another tab is open. Resume continues the demo.');
   const cue=$('#readCue'); if(cue) cue.hidden=true;
 }
 function route(){
   const raw=(location.hash||'#globe').slice(1), id=ALIAS[raw]||raw;
-  const invest=id==='investigation';
-  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(invest?'investigation':'globe')?'page':'false'));
-  showInvest(invest);
-  if(invest){ window.scrollTo({top:0}); return; }
+  const tab=FRAMES[id]?id:null;
+  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(tab||'globe')?'page':'false'));
+  showFrame(tab);
+  if(tab){ window.scrollTo({top:0}); return; }
   if(id!=='globe'){ const el=document.getElementById('layer-'+id); if(el&&id==='hwresearch'){ const d=el.querySelector('details.hwfold2'); if(d) d.open=true; } if(el) el.scrollIntoView({block:'start'}); }
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); window.scrollTo({top:0}); }
   else window.scrollTo({top:0});

@@ -35,6 +35,7 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
 - `index.html`: the whole app (vanilla JS, globe.gl, three.js, topojson). Renders every page from `data.json`.
 - `investigation.html`: the investigation design page. It also opens as the "Investigation design" tab (`#investigation`).
 - `data.json`: all content. Tiers, countries, companies, risks (`risks`, `riskmap`, `riskcats`), regulations (`regs`), NIST CSF 2.0 (`nist`), the 14-layer grid (`chain14`), the FMA-C analysis (`fmac` for the plant-shop case, `fmacAnth` for Anthropic), ownership graph (`graph`), sources (`sources`), pages (`pages`).
+- The top menu opens `risk-dashboard.html`, `methodology.html`, `investigation.html` and, when present, `incidents.html` as tabs inside the page (`#risk-dashboard`, `#methodology`, `#investigation`, `#incidents`).
 - `providers.js`: the “Who provides what to Anthropic” section, built from the supply, distribution and investment links in `sayari-network.json`.
 - `hw-brief.js`: what is recorded about each hardware product's risks (shares, register entries, rules, cases), for the film and the part drawer.
 - `views-tour.js`: “Show me the views”, the guided story of the recorded chokepoints and the highest-rated register risks.
