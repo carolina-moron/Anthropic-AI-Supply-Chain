@@ -1042,9 +1042,8 @@ function matrixBlock(b){
 /* FMA-C visual: mission, functions and tools, hazard x loss matrix, constraints, dependency (shop only) */
 let fmSel='kinka';
 function fmacBlock(){
-  const F=fmSel==='anth'?D.fmacAnth:D.fmac; if(!F) return '';
+  const F=D.fmacAnth; if(!F) return '';
   const H=F.hazards, L=F.losses, FC=F.constraints;
-  const toggle=`<div class="pbtns"><button class="pbtn" data-fm="kinka" aria-pressed="${fmSel==='kinka'}">Two-person plant shop (case)</button><button class="pbtn" data-fm="anth" aria-pressed="${fmSel==='anth'}">Anthropic</button></div>`;
   const mission=['X','Y','Z'].map(k=>`<div class="tvcard"><span class="lbl" style="font-size:11px">${k}</span><div style="margin-top:6px;color:var(--fg);font-size:14px;line-height:1.45">${esc(F.mission[k])}</div></div>`).join('');
   const streamsHtml=(F.streams&&F.streams.length)?`<h2>Revenue and what it runs on</h2><div class="tvsum">${F.streams.map(s=>`<div class="gstack" style="flex:${s.pct}"><i style="flex:1;background:var(--ice)" title="${esc(s.n)}"></i></div>`).join('')}</div><div class="keys">${F.streams.map(s=>`<span>${esc(s.n)}, ${esc(s.note)}</span>`).join('')}</div>`:'';
   const fn=F.functions.map(f=>`<div class="tvcard"><h3>${esc(f.f)}</h3><div class="tvf"><small>Tools and providers</small><div>${f.tools.map(t=>`<span class="pill" style="margin:2px">${esc(t)}</span>`).join(' ')}</div></div><div class="tvf"><small>Fallback when it fails</small><div>${esc(f.backup)}</div></div></div>`).join('');
@@ -1065,7 +1064,7 @@ function fmacBlock(){
     depHtml=`<h2>Who holds each function</h2><p class="sub">${esc(F.people.note)}</p><div class="panel" style="padding:8px"><svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto;display:block" role="img" aria-label="Every function depends on one of two owners">${dep}</svg></div>`;
   }
   const crit=F.critical.map(c=>`<article class="tvcard"><h3>${esc(c.h)}</h3>${c.items.map(i=>`<div class="tvf"><div>${esc(i)}</div></div>`).join('')}</article>`).join('');
-  return `<section>${toggle}<p class="sub">${esc(F.source)}</p>
+  return `<section><p class="sub">${esc(F.source)}</p>
    <h2>Mission</h2><div class="tvcards" style="grid-template-columns:repeat(3,minmax(0,1fr))">${mission}</div>
    ${streamsHtml}
    <h2>Functions, tools and fallbacks</h2><div class="tvcards">${fn}</div>
