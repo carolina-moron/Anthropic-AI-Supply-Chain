@@ -38,6 +38,9 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
 - `hw-risk.js`: risk rules for the hardware view (a recorded share of 50% or more flags the matched part) and the reader's own risk feed.
 - `hw-extras.js`: hardware view tools: fans, minimap, rack row, local parts-list edits, risk feed, narrow-screen controls.
 - `teardown-film.js`: the self-playing teardown film ("Watch the film").
+- `net-data.js`: the network model (`{nodes, links}`), its rules for real and illustrative records, and the seeded generator.
+- `net-walk.js`: the walk tour (orbit, zoom visits, supply-path walks). `net-tools.css`: styles for it and the tools panel.
+- `felementum-LICENSE.txt`: the MIT notice of [Felementum](https://github.com/Ethical-Tech-CoLab/felementum), whose design the network, walk tour and tools follow.
 - `stage-key.js`: the colour key on the globe and flat map, and the hover text for countries.
 - `stage-layout.js`: the full-page stage: sizing under the header, wheel scroll or zoom, and the pointer to the readout below.
 - `countries-110m.json`: world-atlas topology for the map.

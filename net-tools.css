@@ -1,0 +1,28 @@
+/* The network's walk tour and the tools panel under it. */
+.netopts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:6px 0}
+.netopts label,.tools-grid label{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.walkbox{border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:8px 0}
+.walkbox summary{cursor:pointer;font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 16px;margin:10px 0}
+.tools-grid input[type=range]{flex:1 1 90px;min-width:0}
+.tools input:not([type=checkbox]):not([type=range]),.tools select,.tools textarea,.walkbox select{font:inherit;font-size:13px;padding:5px 8px;background:var(--bg2);color:var(--fg);border:1px solid var(--line2);border-radius:3px;max-width:100%}
+.tools{margin-top:16px;border-top:2px solid var(--line);padding-top:10px;scroll-margin-top:8px}
+.tools h3{margin:14px 0 6px}
+.tooltabs{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;border-bottom:1px solid var(--line);padding-bottom:6px}
+.toolpage[hidden]{display:none}
+.toolwrap{overflow-x:auto}
+.toolpage table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
+.toolpage th,.toolpage td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.toolpage th{color:var(--mute);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
+.stat{border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+.stat b{display:block;font-family:var(--mono);font-size:18px}
+.stat small{color:var(--mute)}
+.chat{max-height:380px;overflow:auto;border:1px solid var(--line);border-radius:4px;padding:8px;margin:8px 0}
+.chat div{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 10px}
+.chat .me{color:var(--ice)}
+.chat small{display:block;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+.ask{display:flex;gap:8px;flex-wrap:wrap}
+.ask textarea{flex:1 1 260px;min-height:44px}
+.disclose{border:1px solid var(--t4);border-radius:4px;padding:8px 10px;margin:8px 0}
+.tools pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:4px;padding:8px;font-size:11px}

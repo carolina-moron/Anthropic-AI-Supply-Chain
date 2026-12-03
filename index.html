@@ -1,5 +1,6 @@
 <title>Anthropic Compute Supply Chain</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="net-tools.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
 /* Layout: mission-control console. A top bar of routes, then tier rail | globe | country readout. Single dark look by choice. */
@@ -415,6 +416,7 @@ svg text.big{font-size:18px !important}
 <script src="stage-layout.js"></script>
 <script src="net-data.js"></script>
 <script src="stage-key.js"></script>
+<script src="net-walk.js"></script>
 <script>
 (async function(){
 const $=s=>document.querySelector(s);
@@ -1247,7 +1249,7 @@ function drawSynth(){
     else if(b.id==='synlab'){ labelsOn=!labelsOn; press('#synlab',labelsOn); }
     else if(b.id==='syncross'){ crossOn=!crossOn; press('#syncross',crossOn); restyle(); }
   };
-  $('#syn3dreset').onclick=()=>{ tourUser(); reset(); };
+  $('#syn3dreset').onclick=()=>{ tourUser(); walkStop(); reset(); };
   const [zin,zout]=zoomBox.children;
   if(zin) zin.onclick=()=>{ tourUser(); zoomBy(0.8); };
   if(zout) zout.onclick=()=>{ tourUser(); zoomBy(1.25); };
@@ -2493,6 +2495,13 @@ if(window.StageLayout) LAYOUT=StageLayout();
 if(window.StageKey) KEY=StageKey({D,esc,reduce,host:$('#stagekey'),mainTier,visible,stopNos,flows,state:()=>({vmode,sel,trace:TR(),active})});
 drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); initInvest(); route(); initViewsTour();
 $('#netreal').addEventListener('change',e=>setRealOnly(e.target.checked));
+netLabel();
+if(window.SCWalk){
+  let selected=null; netBus.push((type,id)=>{ if(type==='select') selected=id; else if(type==='network') selected=null; });
+  const walk=SCWalk({host:$('#walkpanel'),esc,reduce,net:currentNet,realOnly:()=>realOnly,view:()=>SYN,selected:()=>selected,
+    stopDemo:()=>tourPause('Paused: the walk tour is running.')});
+  walkStop=walk.stop; walkInput=walk.userInput; netBus.push(type=>{ if(type==='filter') walk.stop(); });
+}
 $('#totools').addEventListener('click',()=>{ const el=$('#workbench'); if(el) el.scrollIntoView({block:'start'}); });
 addEventListener('hashchange',route);
 addEventListener('resize',()=>{ const el=$('#globe'); if(globe&&el.clientWidth) globe.width(el.clientWidth).height(el.clientHeight); });
