@@ -441,7 +441,7 @@ document.addEventListener('click',e=>{
   const gn=e.target.closest('[data-n]'); if(gn){ gsel=gsel===gn.dataset.n&&gn.tagName!=='BUTTON'?null:gn.dataset.n; drawGraph(); return; }
   if(e.target.closest('#gsvg')&&gsel){ gsel=null; drawGraph(); }
 });
-document.addEventListener('input',e=>{ if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } if(e.target.matches&&e.target.matches('[data-tvq]')){ const id=+e.target.dataset.tvq; TV_STATE[id].q=e.target.value; tvRender(id); const again=document.querySelector(`[data-tvq="${id}"]`); if(again){ again.focus(); again.setSelectionRange(e.target.value.length,e.target.value.length); } } });
+document.addEventListener('input',e=>{ if(e.target.id==='hvexp'){ if(hv&&hv.explode) hv.explode(e.target.value/100); return; } if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } if(e.target.matches&&e.target.matches('[data-tvq]')){ const id=+e.target.dataset.tvq; TV_STATE[id].q=e.target.value; tvRender(id); const again=document.querySelector(`[data-tvq="${id}"]`); if(again){ again.focus(); again.setSelectionRange(e.target.value.length,e.target.value.length); } } });
 document.addEventListener('change',e=>{ if(e.target.id==='tsel'){ tsel=e.target.value; sel=null; rsel=null; rmode=null; drawRail(); drawRead(); paint();
   const t=TR(); if(t&&globe&&vmode==='globe'){ const c=byIso[t.focus||t.stages[t.stages.length>2?Math.floor(t.stages.length/2):0].stops[0].iso]; if(c){ globe.controls().autoRotate=false; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:2.3},900); } } } });
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('g[data-n]')){ e.preventDefault(); gsel=e.target.dataset.n; drawGraph(); } });
@@ -456,6 +456,14 @@ function waferOn(g,r,y,ox=0){ g.add(cy(r,r,.04,M(C3.si,{m:.9,r:.25}),ox,y,0)); c
   for(let x=-r;x<=r;x+=s)for(let z=-r;z<=r;z+=s) if(Math.hypot(x,z)<r*.93) g.add(bx(s*.86,.012,s*.86,dm[i++%3],x+ox,y+.03,z)); }
 const MODELS={
   wafer(g){ waferOn(g,2,0); return [[C3.si,'300 mm silicon wafer'],[0x5b6ee8,'Chips (dies) printed on it, cut apart after fabrication']]; },
+  fiber(g){
+    const jacket=M(0x2b3a52,{m:.4,r:.5}), core=M(C3.ice,{m:.9,r:.2}), steel=M(C3.steel,{m:.7,r:.35}), tx=M(C3.die,{m:.8,r:.3});
+    g.add(cy(1.2,1.2,.18,steel,0,-1.1,0)); g.add(cy(1.2,1.2,.18,steel,0,1.1,0));
+    g.add(cy(.7,.7,2.0,jacket,0,0,0,48));
+    for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; g.add(cy(.06,.06,2.5,core,Math.cos(a)*.95,0,Math.sin(a)*.95,10)); }
+    g.add(bx(.55,.55,.55,tx,1.9,.6,0));
+    return [[0x2b3a52,'Armoured cable jacket'],[C3.ice,'Glass fibre cores that carry light'],[C3.steel,'Spool and flanges'],[C3.die,'Optical transceiver (light to electricity)']];
+  },
   package(g){
     g.add(bx(4,.16,4,M(C3.sub,{r:.7}),0,0,0));
     const ball=M(C3.si,{m:.9,r:.3}); for(let x=-1.75;x<=1.75;x+=.35)for(let z=-1.75;z<=1.75;z+=.35) g.add(sp(.07,ball,x,-.13,z));
@@ -553,6 +561,8 @@ function mountViewer(el,keyEl,id){
   scene.add(new THREE.HemisphereLight(0xcfe6ff,0x0a1120,.95)); const dl=new THREE.DirectionalLight(0xffffff,1.15); dl.position.set(4,6,5); scene.add(dl);
   const pl=new THREE.PointLight(0x6fd3ff,.7,30); pl.position.set(-5,2,4); scene.add(pl);
   const g=new THREE.Group(), pivot=new THREE.Group(); const key=MODELS[id](g)||[];
+  const parts=g.children.slice(); parts.forEach(o=>{o.userData.base=o.position.clone();});
+  const explode=f=>{ parts.forEach(o=>{ const dir=o.userData.base.clone(); if(dir.lengthSq()<1e-6) dir.set(0,1,0); dir.normalize(); o.position.copy(o.userData.base).addScaledVector(dir,f*2.2); }); };
   const b=new THREE.Box3().setFromObject(g), size=b.getSize(new THREE.Vector3()), ctr=b.getCenter(new THREE.Vector3());
   g.position.sub(ctr); pivot.add(g); pivot.scale.setScalar(3.3/Math.max(size.x,size.y,size.z)); pivot.rotation.set(.5,-.6,0); scene.add(pivot);
   if(keyEl) keyEl.innerHTML=key.map(([c,t])=>`<span><i style="background:${hex(c)}"></i>${esc(t)}</span>`).join('');
@@ -565,7 +575,7 @@ function mountViewer(el,keyEl,id){
   el.addEventListener('pointerdown',dn); el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
   const tick=()=>{ if(dead) return; if(!el.isConnected){ api.dispose(); return; } if(spin) pivot.rotation.y+=.004; renderer.render(scene,cam); raf=requestAnimationFrame(tick); };
   const api={dispose(){ if(dead) return; dead=true; cancelAnimationFrame(raf); ro.disconnect(); scene.traverse(o=>{o.geometry&&o.geometry.dispose(); o.material&&o.material.dispose()}); renderer.dispose(); renderer.forceContextLoss&&renderer.forceContextLoss(); renderer.domElement.remove(); }};
-  tick(); return api;
+  api.explode=explode; tick(); return api;
 }
 
 /* document pages */
@@ -577,7 +587,7 @@ function hardwareBlock(){
   const p=prodById[hsel]||PRODUCTS[0]; if(!p) return '';
   return `<section><div class="hw">
    <div class="panel"><h2 class="lbl" style="font-size:12px">From data hall to mineral</h2><div class="plist">${PRODUCTS.map((q,i)=>`<button class="prow" style="--c:${tierOf[q.tier].color}" data-hp="${q.id}" aria-current="${q.id===p.id}"><i></i><span>${esc(q.name)}<small>${String(i+1).padStart(2,'0')} · ${esc(tierOf[q.tier].short)}</small></span></button>`).join('')}</div></div>
-   <div><div class="viewer big" id="hv"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div><div class="pkeys" id="hvk"></div></div>
+   <div><div class="viewer big" id="hv"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div><label class="lbl" style="display:block;margin-top:8px;font-size:12px">Break the model apart: <input id="hvexp" type="range" min="0" max="100" value="0" style="width:60%;vertical-align:middle"></label><div class="pkeys" id="hvk"></div></div>
    <div class="panel"><span class="lbl" style="font-size:12px">${esc(tierOf[p.tier].name)}</span><h3>${esc(p.name)}</h3><p class="role" style="color:var(--fg)">${esc(p.what)}</p>
     <hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><h2 class="lbl" style="font-size:12px">Who makes it</h2>
     ${p.makers.map(m=>`<div class="ent"><b>${esc(m.n)}</b> <span class="chip">${esc(m.c)}</span>${meta(m)}<p>${esc(m.share||'')}</p></div>`).join('')}
