@@ -77,7 +77,7 @@ window.HwExtras=function(ctx){
   const miniDraw=()=>{
     if(!mini) return;
     const st=ctx.state();
-    mini.innerHTML=miniSvg(st.view,st.model,{sel:st.sel,flagged:st.flagged,labels:st.keys});
+    mini.innerHTML=miniSvg(st.view,st.model,{sel:st.sel,flagged:st.keys.map((k,i)=>st.flagged[i]||feedFor(k,i).length>0),labels:st.keys});
   };
   tools.push({
     render(){
@@ -243,13 +243,73 @@ window.HwExtras=function(ctx){
   });
   (function(){ const s=document.createElement('style'); s.textContent='.bxwrap{overflow:auto;max-height:340px;margin-top:8px}table.bxt{min-width:520px}table.bxt td{padding:3px 5px}table.bxt input{width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line2);border-radius:3px;padding:3px 5px;font:inherit}.bxwas{display:block;color:var(--mute)}'; document.head.appendChild(s); })();
 
+  /* ---- your own risk feed: a local file or pasted JSON. Held in memory, never sent anywhere, every string escaped. ---- */
+  const R=window.HwRisk, FEED_TAG='from your feed, not verified';
+  let feed=[], feedMsg='', feedText='', feedOpen=false;
+  const feedFor=(label,i,pid)=>{ const st=ctx.state(); pid=pid||(st.p&&st.p.id); return pid?R.feedFor(feed,pid,label,i):[]; };
+  const feedFlags=()=>{ const st=ctx.state(); return st.keys.map((k,i)=>feedFor(k,i).length>0); };
+  const feedBom=id=>feed.filter(e=>e.id.toLowerCase()===String(id).toLowerCase());
+  const entryHtml=e=>`<b>${esc(e.level)}</b>${e.reason?': '+esc(e.reason):''}${e.source?` <small>(source given: ${esc(e.source)})</small>`:''}`;
+  const feedPartHtml=(label,i)=>{ const hit=feedFor(label,i); return hit.length?`<p><b style="color:var(--risk)">Flagged · ${FEED_TAG}</b></p><ul>${hit.map(e=>`<li>${entryHtml(e)}</li>`).join('')}</ul>`:''; };
+  function feedResult(){
+    if(!feed.length) return '<p class="note">No feed loaded.</p>';
+    const st=ctx.state(), used=new Set();
+    const mine=st.keys.map((k,i)=>({k,hit:feedFor(k,i)})).filter(x=>x.hit.length);
+    mine.forEach(x=>x.hit.forEach(e=>used.add(e)));
+    const bomHere=st.p&&(st.p.id==='rack'||st.p.id==='gpuserver')?bomRows().map(r=>({k:r.part,hit:feedBom(r.id)})).filter(x=>x.hit.length):[];
+    bomHere.forEach(x=>x.hit.forEach(e=>used.add(e)));
+    const rest=feed.filter(e=>!used.has(e));
+    const list=a=>`<ul>${a.map(x=>`<li><b style="color:var(--risk)">${esc(x.k)}</b> <span class="pill">${FEED_TAG}</span><br><small>${x.hit.map(entryHtml).join('<br>')}</small></li>`).join('')}</ul>`;
+    return `<p><b>${feed.length} entries loaded</b> · ${FEED_TAG}.</p>${mine.length?'<p>Red in this model:</p>'+list(mine):'<p class="note">No entry matches a part of this model.</p>'}${bomHere.length?'<p>In the parts list (no model part is coloured for these):</p>'+list(bomHere):''}${
+      rest.length?`<p class="note">Not matched on this product: ${rest.slice(0,40).map(e=>esc(e.id)).join(', ')}${rest.length>40?' …':''}</p>`:''}`;
+  }
+  function feedBuild(){
+    const el=$('#hwfeed'), st=ctx.state(); if(!el||!st.p) return;
+    const ids=st.keys.map((k,i)=>`<li><code>${esc(st.p.id+':'+(i+1))}</code> ${esc(k)}</li>`).join('');
+    el.innerHTML=`<details class="rule"${feedOpen?' open':''}><summary class="pbtn">Your risk feed (JSON)${feed.length?` · ${feed.length} loaded`:''}</summary>
+      <p class="note">Load a file or paste JSON listing part ids and levels (high, medium or low). It stays in this page, is not sent anywhere and is not checked. Listed parts turn red and are labelled “${FEED_TAG}”.</p>
+      <p class="note">Format: <code>[{"id":"${esc(st.p.id)}:1","level":"high","reason":"your note","source":"where it came from"}]</code></p>
+      <details><summary class="pbtn">Part ids for ${esc(st.p.name)}</summary><ul>${ids||'<li>No model parts. Exact part names also work as ids.</li>'}</ul><p class="note">An exact part name also works as an id${st.p.id==='rack'||st.p.id==='gpuserver'?', and so do bill of materials ids such as <code>'+esc((SRC[0]&&SRC[0].id)||'')+'</code>':''}.</p></details>
+      <label class="lbl" style="display:block;margin-top:6px">File <input type="file" id="fxfile" accept=".json,application/json"></label>
+      <label class="lbl" style="display:block;margin-top:6px">Or paste JSON <textarea id="fxtext" rows="4" style="width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line2);border-radius:3px;font-family:var(--mono)">${esc(feedText)}</textarea></label>
+      <div class="pbtns"><button type="button" class="pbtn" id="fxload">Load pasted JSON</button><button type="button" class="pbtn" id="fxclear">Clear feed</button></div>
+      <p class="note" role="status" id="fxmsg">${esc(feedMsg)}</p><div id="fxout">${feedResult()}</div></details>`;
+    el.querySelector('details').addEventListener('toggle',e=>{ feedOpen=e.target.open; });
+  }
+  function feedChanged(){ feedOpen=true; feedBuild(); ctx.detail(); ctx.sync(); }
+  function feedLoad(raw){
+    const r=R.parseFeed(raw);
+    if(r.error){ feedMsg=r.error+' The feed was not changed.'; const m=$('#fxmsg'); if(m) m.textContent=feedMsg; return; }
+    feed=r.entries; feedMsg=`Loaded ${r.entries.length} entries${r.skipped?`, skipped ${r.skipped} without an id and a valid level`:''}.`; feedChanged();
+  }
+  function feedClick(e){
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.id==='fxload') feedLoad(($('#fxtext')||{}).value||'');
+    else if(b.id==='fxclear'){ feed=[]; feedText=''; feedMsg='Feed cleared.'; feedChanged(); }
+  }
+  function feedInput(e){
+    if(e.target.id==='fxtext') feedText=e.target.value;
+  }
+  function feedFile(e){
+    const t=e.target; if(t.id!=='fxfile') return;
+    const f=t.files&&t.files[0]; if(!f) return;
+    if(f.size>1e6){ feedMsg='That file is too large. The feed was not changed.'; $('#fxmsg').textContent=feedMsg; return; }
+    const rd=new FileReader(); rd.onload=()=>feedLoad(String(rd.result)); rd.onerror=()=>{ feedMsg='The file could not be read.'; feedBuild(); }; rd.readAsText(f);
+  }
+  const FEED_EVENTS=[['click',feedClick],['input',feedInput],['change',feedFile]];
+  tools.push({
+    render(){ const el=$('#hwfeed'); if(!el) return; FEED_EVENTS.forEach(([t,f])=>el.addEventListener(t,f)); feedBuild(); },
+    drop(){ const el=$('#hwfeed'); if(el) FEED_EVENTS.forEach(([t,f])=>el.removeEventListener(t,f)); }
+  });
+
   return {
     render(){ run('render'); },
     sync(){ run('sync'); },
     apply(){ run('apply'); },
     drop(){ run('drop'); },
     click(b){ run('click',b); },
-    bomRows, bomEdited:()=>bomCount()
+    bomRows, bomEdited:()=>bomCount(),
+    feedFor, feedFlags, feedPartHtml, feedBom, feedCount:()=>feed.length, FEED_TAG
   };
 };
 })();

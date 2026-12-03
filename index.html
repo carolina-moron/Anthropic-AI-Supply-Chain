@@ -1687,11 +1687,12 @@ function hwModelTools(id,v){
       meshes.push({o,idx:idx>=0?idx:null,color:o.material.color.getHex(),emissive:o.material.emissive?o.material.emissive.getHex():null,opacity:o.material.opacity,transparent:o.material.transparent});
     });
   });
-  const paint=(sel,hover,iso,flags)=>meshes.forEach(m=>{
-    const mat=m.o.material, flagged=!!(flags&&m.idx!=null&&flags[m.idx]&&flags[m.idx].length), on=sel!=null&&m.idx===sel, over=hover!=null&&m.idx===hover;
+  const paint=(sel,hover,iso,flags,feed)=>meshes.forEach(m=>{
+    const fed=!!(feed&&m.idx!=null&&feed[m.idx]); /* the user's own feed */
+    const mat=m.o.material, flagged=fed||!!(flags&&m.idx!=null&&flags[m.idx]&&flags[m.idx].length), on=sel!=null&&m.idx===sel, over=hover!=null&&m.idx===hover;
     const dim=iso&&sel!=null&&!on;
-    mat.color.setHex(flags?(flagged?0xff2d20:0x6a7280):m.color); /* risk view: only flagged parts are red, the rest grey */
-    if(mat.emissive) mat.emissive.setHex(on?(flagged?0x7a1208:0x2a8fc0):over?0x223049:flags?(flagged?0x3a0500:0):m.emissive);
+    mat.color.setHex(flagged&&(flags||fed)?0xff2d20:flags?0x6a7280:m.color); /* risk view: only flagged parts are red, the rest grey; feed parts are always red */
+    if(mat.emissive) mat.emissive.setHex(on?(flagged&&(flags||fed)?0x7a1208:0x2a8fc0):over?0x223049:fed||(flags&&flagged)?0x3a0500:flags?0:m.emissive);
     mat.opacity=dim?Math.min(0.07,m.opacity):m.opacity; mat.transparent=dim||m.transparent; mat.depthWrite=!dim; mat.needsUpdate=true;
   });
   const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); ray.params.Line={threshold:0.03};
@@ -1726,13 +1727,14 @@ function hwLog(){
 /* push the state to the model, the buttons, the parts list and the risk note */
 function hwSync(){
   const sel=(hwPk&&hwCur&&hwPk.pid===hwCur.id)?hwPk.i:null, flags=hwFlags();
-  if(hwModel) hwModel.paint(sel,hwUI.hover,hwUI.iso,hwUI.risk?flags:null);
+  const fed=HWX?HWX.feedFlags():[];
+  if(hwModel) hwModel.paint(sel,hwUI.hover,hwUI.iso,hwUI.risk?flags:null,fed);
   const press=(q,on)=>document.querySelectorAll(q).forEach(x=>x.setAttribute('aria-pressed',String(on(x))));
   press('#hwiso',()=>hwUI.iso); press('#hwriskbtn',()=>hwUI.risk);
   press('#hwstage [data-hwstep]',x=>+x.dataset.hwstep===hwStageIndex());
   press('#hwstage [data-hwview]',x=>x.dataset.hwview===hwUI.view);
   press('#hwstage [data-hwk]',x=>+x.dataset.hwk===sel);
-  document.querySelectorAll('#hwk [data-hwk]').forEach(x=>x.classList.toggle('hwflag',hwUI.risk&&!!(flags[+x.dataset.hwk]||[]).length));
+  document.querySelectorAll('#hwk [data-hwk]').forEach(x=>x.classList.toggle('hwflag',!!fed[+x.dataset.hwk]||(hwUI.risk&&!!(flags[+x.dataset.hwk]||[]).length)));
   const play=$('#hwplay'); if(play) play.textContent=hwTour.on?'❚❚ Pause':'▶ Play teardown';
   const note=$('#hwrisknote');
   if(note){
@@ -1900,6 +1902,7 @@ function hwRender(){
    <div id="hwrisknote"></div>
    <div id="hwrow"></div>
    <div id="hwbom"></div>
+   <div id="hwfeed"></div>
    <p class="note">Keys while this view is on screen: 1–5 views, space play or pause, I isolate, R risk view, Esc clear, ← → stages. Teardown controls modelled on <a href="https://github.com/yorkerhodes3/teardown-3D" target="_blank" rel="noopener">teardown-3D</a> by yorkerhodes3 (MIT licence).</p>
    <p class="role" style="color:var(--fg);font-size:14px;margin:8px 0 0"><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''} <a href="#hardware">Full hardware page below →</a></p></div>
    <div class="hwside" id="hwside"></div></div>`;
@@ -1968,6 +1971,7 @@ function hwPartHtml(p,i){
   const risks=hwRiskFor(label);
   const riskHtml=risks.length?`<ul>${risks.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><p class="note">Derived: matched by this site from the part name.</p>`:`<p>No chokepoint, concentration or maker share record (${HwRisk.THRESHOLD}% or more) in data.json matches this part name.</p>`;
   return `<div class="rule"><span class="lbl">Selected part</span><h3>${esc(label)}</h3>
+   ${HWX?HWX.feedPartHtml(label,i):''}
    <p><b>Recorded risk</b></p>${riskHtml}
    <p><b>What it is</b> (as recorded in the 3D model key): ${esc(label)}. The key gives a name only; this model has no separate description or material text.</p>
    <p><b>Why it is used</b> (from the description): the model gives no reason for this part on its own. The product description says, at product level: ${p.used?esc(p.used):'no use is recorded for this product in data.json.'}</p>
@@ -1984,11 +1988,12 @@ function hwBomHtml(p){
   const B=D.bom, by=Object.fromEntries(B.parts.map(x=>[x.id,x])), order=[];
   B.stages.forEach(s=>s.parts.forEach(id=>{ if(by[id]&&!order.includes(id)) order.push(id); }));
   B.parts.forEach(x=>{ if(!order.includes(x.id)) order.push(x.id); });
+  const fx=id=>HWX&&HWX.feedBom(id).length?` <span class="pill" style="color:var(--risk)">flagged ${esc(HWX.feedBom(id)[0].level)} · ${HWX.FEED_TAG}</span>`:'';
   if(HWX&&HWX.bomEdited()){ /* the list as edited in this browser; the sourced values are shown beside each change */
     const rows=HWX.bomRows(), at=id=>{ const i=order.indexOf(id); return i<0?order.length:i; };
-    return `<div class="rule"><span class="lbl">Lenovo rack: bill of materials · edited locally</span><p class="note"><b>This list includes your own changes (${HWX.bomEdited()}), kept in this browser only. They are not sourced.</b> Original source: ${esc(B.source)}</p><ol style="margin:6px 0 0 18px;padding:0">${rows.sort((a,b)=>at(a.id)-at(b.id)).map(x=>`<li>${x.status==='removed'?'<s>':''}${esc(x.part||'(unnamed part)')}${x.count!==''?' · x'+esc(x.count):''} · maker: ${esc(x.maker||'not named in the file')}${x.status==='removed'?'</s>':''}${x.status!=='sourced'?` <span class="pill sus">${x.status} locally</span>`:''}${x.status==='edited'?`<br><small>Sourced: ${esc(x.orig.part)}${x.orig.count!=null?' · x'+esc(x.orig.count):''} · maker: ${esc(x.orig.maker||'not named in the file')}</small>`:''}</li>`).join('')}</ol></div>`;
+    return `<div class="rule"><span class="lbl">Lenovo rack: bill of materials · edited locally</span><p class="note"><b>This list includes your own changes (${HWX.bomEdited()}), kept in this browser only. They are not sourced.</b> Original source: ${esc(B.source)}</p><ol style="margin:6px 0 0 18px;padding:0">${rows.sort((a,b)=>at(a.id)-at(b.id)).map(x=>`<li>${x.status==='removed'?'<s>':''}${esc(x.part||'(unnamed part)')}${x.count!==''?' · x'+esc(x.count):''} · maker: ${esc(x.maker||'not named in the file')}${x.status==='removed'?'</s>':''}${x.status!=='sourced'?` <span class="pill sus">${x.status} locally</span>`:''}${x.status==='edited'?`<br><small>Sourced: ${esc(x.orig.part)}${x.orig.count!=null?' · x'+esc(x.orig.count):''} · maker: ${esc(x.orig.maker||'not named in the file')}</small>`:''}${fx(x.id)}</li>`).join('')}</ol></div>`;
   }
-  return `<div class="rule"><span class="lbl">Lenovo rack: full bill of materials</span><p class="note">${esc(B.title)}. ${esc(B.source)}</p><ol style="margin:6px 0 0 18px;padding:0">${order.map(id=>by[id]).map(x=>`<li>${esc(x.part)}${x.count!=null?' · x'+esc(x.count):''} · maker: ${esc(x.maker||'not named in the file')}</li>`).join('')}</ol></div>`;
+  return `<div class="rule"><span class="lbl">Lenovo rack: full bill of materials</span><p class="note">${esc(B.title)}. ${esc(B.source)}</p><ol style="margin:6px 0 0 18px;padding:0">${order.map(id=>by[id]).map(x=>`<li>${esc(x.part)}${x.count!=null?' · x'+esc(x.count):''} · maker: ${esc(x.maker||'not named in the file')}${fx(x.id)}</li>`).join('')}</ol></div>`;
 }
 function hwMaterialsHtml(){
   const items=HW_MAT_IDS.map(id=>prodById[id]).filter(Boolean).map(p=>{
