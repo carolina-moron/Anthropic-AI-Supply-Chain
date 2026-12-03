@@ -444,6 +444,7 @@ document.addEventListener('click',e=>{
   const hx=e.target.closest('[data-hpx]'); if(hx){ hsel=hx.dataset.hpx; return; }
   const cf=e.target.closest('[data-cqf]'); if(cf){ cq=cf.dataset.cqf; ctier='all'; cgrp='country'; csel=null; return; }
   const fmb=e.target.closest('[data-fm]'); if(fmb){ fmSel=fmb.dataset.fm; route(); return; }
+  const rk=e.target.closest('[data-rk]'); if(rk){ rkSel=rk.dataset.rk; const el=document.getElementById('rkdetail'); if(el) el.innerHTML=riskDetail(rkSel); return; }
   const og=e.target.closest('[data-og]'); if(og){ oSel=og.dataset.og; route(); return; }
   const om=e.target.closest('[data-omode]'); if(om){ oMode=om.dataset.omode; oSel=null; route(); return; }
   const cm=e.target.closest('[data-chipm]'); if(cm){ chipSel=cm.dataset.chipm; route(); return; }
@@ -986,8 +987,8 @@ function matrixBlock(b){
   const cells={}; b.risks=D.risks; D.risks.forEach(k=>{ const key=k.l+'|'+k.i; (cells[key]=cells[key]||[]).push(k); });
   Object.entries(cells).forEach(([key,ks])=>{ const [l,i]=key.split('|'), r=L.indexOf(l), c=I.indexOf(i); if(r<0||c<0) return;
     ks.forEach((k,j)=>{ const x=x0+c*W+W/2-2, y=y0+r*H+H/2-2+(j%2?14:-8)*(ks.length>1?1:0), dx=(j-(ks.length-1)/2)*24;
-      s+=`<g><title>${esc(k.name)}</title><circle cx="${x+dx}" cy="${y}" r="11" fill="#060a13" stroke="#dbe7f5" stroke-width="1.2"/><text x="${x+dx}" y="${y+3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#dbe7f5">${esc(k.id)}</text></g>`; }); });
-  return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><div class="panel" style="padding:8px"><svg viewBox="0 0 ${x0+5*W+10} ${y0+5*H+46}" style="width:100%;height:auto;display:block" role="img" aria-label="Risk matrix">${s}</svg></div></section>`;
+      s+=`<g data-rk="${esc(k.id)}" style="cursor:pointer" role="button" tabindex="0"><title>${esc(k.name)}</title><circle cx="${x+dx}" cy="${y}" r="11" fill="#060a13" stroke="#dbe7f5" stroke-width="1.2"/><text x="${x+dx}" y="${y+3.5}" text-anchor="middle" font-size="9" font-weight="700" fill="#dbe7f5">${esc(k.id)}</text></g>`; }); });
+  return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><div class="panel" style="padding:8px"><svg viewBox="0 0 ${x0+5*W+10} ${y0+5*H+46}" style="width:100%;height:auto;display:block" role="img" aria-label="Risk matrix">${s}</svg></div><div id="rkdetail" style="margin-top:12px">${rkSel?riskDetail(rkSel):'<p class="note">Click a risk in the matrix to see its threat, rating and mitigation plan.</p>'}</div></section>`;
 }
 /* FMA-C visual: mission, functions and tools, hazard x loss matrix, constraints, dependency (shop only) */
 let fmSel='kinka';
@@ -1196,6 +1197,22 @@ function originBlock(){
    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:10px">
     <div class="panel" style="padding:12px;text-align:center"><svg viewBox="0 0 260 260" style="width:100%;max-width:320px;height:auto">${out}</svg><div class="pbtns" style="justify-content:center;margin-top:8px">${oMode==='country'?legend:''}</div></div>
     <div class="panel" style="padding:12px">${oMode==='country'?`<span class="lbl">${oSel?esc(name(oSel))+' · '+(byC[oSel]||[]).length+' entities':'Entities'}</span><div style="margin-top:8px">${list}</div>`:'<p class="note">Each slice is one company. Click "By country" to list a country’s entities.</p>'}</div></div></section>`;
+}
+/* risk detail: threat, rating and mitigation plan for a risk clicked in the matrix */
+let rkSel=null;
+function riskDetail(id){
+  const pg=D.pages.find(p=>p.id==='risk'); if(!pg) return '';
+  const s23=pg.blocks.find(b=>b.title&&b.title.startsWith('Steps 2'));
+  const s4=pg.blocks.find(b=>b.title&&b.title.startsWith('Step 4'));
+  const r=(D.risks||[]).find(x=>x.id===id); if(!r) return '';
+  const row=s23?s23.rows.find(x=>x[0]===id):null;
+  const tr=s4?s4.rows.find(x=>String(txt(x[1])).startsWith(id+' ')):null;
+  const cell=c=>txt(c)||'';
+  const threat=row?`<div class="tvf"><small>Threat source</small><div>${esc(cell(row[2]))}</div></div><div class="tvf"><small>Evidence</small><div>${esc(cell(row[3]))}</div></div>`:'<p class="note">Not in the threat table.</p>';
+  const rating=row?`<div class="tvf"><small>Likelihood (next 12 months)</small><div>${esc(cell(row[4]))}</div></div><div class="tvf"><small>Impact</small><div>${esc(cell(row[5]))}</div></div><div class="tvf"><small>Risk level</small><div style="font-family:var(--display);font-size:20px">${esc(cell(row[6]))}</div></div>`:'';
+  const plan=tr?`<div class="tvf"><small>Rank in the plan</small><div>${esc(cell(tr[0]))}</div></div><div class="tvf"><small>Choice</small><div>${esc(cell(tr[2]))}</div></div><div class="tvf"><small>Mitigation</small><div>${esc(cell(tr[3]))}</div></div><div class="tvf"><small>Framework outcomes (NIST CSF 2.0)</small><div>${esc(cell(tr[4]))}</div></div>`:'<p class="note">Not ranked in the treatment plan yet.</p>';
+  return `<div class="panel" style="padding:14px"><span class="lbl">${esc(id)}</span><h3 style="font-family:var(--display);font-size:20px;margin:4px 0 10px;text-transform:uppercase">${esc(r.name)}</h3>
+   <div class="tvcards"><article class="tvcard"><h3>Threat</h3>${threat}</article><article class="tvcard"><h3>Rating</h3>${rating}</article><article class="tvcard"><h3>Mitigation plan</h3>${plan}</article></div></div>`;
 }
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
