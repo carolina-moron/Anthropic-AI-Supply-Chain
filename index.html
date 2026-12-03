@@ -628,7 +628,7 @@ const MODELS={
     return [[C3.steel,'Four accelerator modules under cold plates'],[C3.hbm,'Coolant lines'],[C3.dark,'Fans and power'],[0x18263c,'Tray chassis']];
   }
 };
-function mountViewer(el,keyEl,id){
+function mountViewer(el,keyEl,id,zoom=1){
   const none={dispose(){}};
   if(!el||!window.THREE||!MODELS[id]) return none;
   let renderer; try{ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); }catch(e){ el.insertAdjacentHTML('beforeend','<div class="fallback">3D view needs WebGL.</div>'); return none; }
@@ -641,7 +641,7 @@ function mountViewer(el,keyEl,id){
   const explode=f=>{ parts.forEach(o=>{ const dir=o.userData.dir||new THREE.Vector3(0,1,0); o.position.copy(o.userData.base).addScaledVector(dir,f*2.2); }); };
   const b=new THREE.Box3().setFromObject(g), size=b.getSize(new THREE.Vector3()), ctr=b.getCenter(new THREE.Vector3());
   g.position.sub(ctr); g.updateMatrixWorld(true); parts.forEach(o=>{ const c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); o.userData.dir=c.lengthSq()>1e-6?c.normalize():null; });
-  pivot.add(g); pivot.scale.setScalar(3.3/Math.max(size.x,size.y,size.z)); pivot.rotation.set(.5,-.6,0); scene.add(pivot);
+  pivot.add(g); pivot.scale.setScalar(3.3*zoom/Math.max(size.x,size.y,size.z)); pivot.rotation.set(.5,-.6,0); scene.add(pivot);
   if(keyEl) keyEl.innerHTML=key.map(([c,t])=>`<span><i style="background:${hex(c)}"></i>${esc(t)}</span>`).join('');
   const fit=()=>{const w=el.clientWidth||300,h=el.clientHeight||220; renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix()};
   fit(); const ro=new ResizeObserver(fit); ro.observe(el);
@@ -1079,7 +1079,7 @@ function chain14Block(){
 }
 function chainMount(){
   chainViewers.forEach(v=>v.dispose()); chainViewers=[];
-  document.querySelectorAll('[data-cview]').forEach(el=>{ chainViewers.push(mountViewer(el,null,el.dataset.cview)); });
+  document.querySelectorAll('[data-cview]').forEach(el=>{ chainViewers.push(mountViewer(el,null,el.dataset.cview,0.55)); });
 }
 /* case study: summary, entities with flags, timeline, money, open questions, sources */
 function caseBlock(c){
