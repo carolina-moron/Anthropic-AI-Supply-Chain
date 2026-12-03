@@ -175,6 +175,11 @@ table.mx tbody th{white-space:nowrap;vertical-align:middle}
   .rail,.read{overflow:visible}
   .view{overflow:visible}
 }
+.app{height:auto;display:block}
+#v-globe{height:calc(100vh - 118px);min-height:580px;overflow:hidden}
+#v-doc{overflow:visible;margin-top:22px;padding-top:18px;border-top:2px solid var(--line)}
+.layer{scroll-margin-top:16px;padding-top:6px;margin-bottom:34px}
+.layerx{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tvsum{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0}
 .gstack{display:flex;height:10px;min-width:180px;flex:1;border-radius:3px;overflow:hidden;background:var(--line)}
@@ -234,7 +239,6 @@ svg text.big{font-size:18px !important}
     <div class="brand"><h1>Anthropic Compute Supply Chain</h1><span id="asof"></span></div>
     <nav aria-label="Sections" id="nav"></nav>
   </header>
-  <section class="kpis" id="kpis" aria-label="Headline figures"></section>
 
   <main class="view" id="v-globe">
     <aside class="rail">
@@ -260,7 +264,7 @@ svg text.big{font-size:18px !important}
     </div>
     <aside class="read" id="read" aria-live="polite"></aside>
   </main>
-  <main class="view" id="v-doc" hidden><div class="doc" id="doc"></div></main>
+  <main class="view" id="v-doc"><div class="doc" id="layers"></div></main>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
@@ -296,8 +300,7 @@ const tierChip=id=>{const t=tierOf[id];return t?`<span class="chip" style="--c:$
 
 /* header */
 $('#asof').textContent='AS OF '+D.asOf;
-$('#kpis').innerHTML=D.kpis.map(k=>`<div class="kpi"><b class="num">${esc(k.v)}</b><small>${esc(k.label)}${meta(k)}</small></div>`).join('');
-const ROUTES=[['globe','Globe'],...D.pages.map(p=>[p.id,p.nav])];
+const ROUTES=[['globe','Globe']];
 $('#nav').innerHTML=ROUTES.map(([id,n],i)=>`<a href="#${id}" data-r="${id}"><span class="num" style="opacity:.6;font-size:10.5px">${String(i+1).padStart(2,'0')}</span> ${esc(n)}</a>`).join('');
 const PRODUCTS=D.products||[], REGS=D.regs||[];
 const prodById=Object.fromEntries(PRODUCTS.map(p=>[p.id,p]));
@@ -752,8 +755,8 @@ function drawCo(){
   pf.scrollTop=0;
 }
 function drawDoc(p){
-  if(hv){hv.dispose();hv=null}
-  $('#doc').innerHTML=`<div><h2>${esc(p.title)}</h2><p class="sub">${esc(p.lede||'')}</p></div>`+p.blocks.map(b=>{
+  const L=document.createElement('section'); L.className='layer'; L.id='layer-'+p.id; $('#layers').appendChild(L);
+  L.innerHTML=`<div><h2>${esc(p.title)}</h2><p class="sub">${esc(p.lede||'')}</p></div>`+p.blocks.map(b=>{
     if(b.type==='companies') return companiesBlock();
     if(b.type==='synth3d') return `<section><div class="panel" style="padding:0"><div id="syn3d" style="height:560px;position:relative"></div></div><div class="panel" id="syn3dinfo" style="margin-top:10px"><p class="note">Click a node to see its suppliers and buyers. Drag to rotate.</p></div></section>`;
     if(b.type==='anatomy') return `<section><div class="panel" style="padding:0"><div id="anat3d" style="height:460px"></div></div><div class="pbtns" id="anatlvl" style="margin-top:10px"></div><div class="panel"><label class="lbl" style="font-size:12px">Explode: <input id="anatexp" type="range" min="0" max="100" value="50"></label></div><div class="co"><div class="panel"><div id="anatparts" class="colist"></div></div><div class="panel" id="anatinfo"></div></div></section>`;
@@ -1325,24 +1328,29 @@ function countryShares(p){
    ${rows.map(([c,a])=>`<div class="tvbar" style="grid-template-columns:minmax(140px,200px) 1fr 150px;cursor:default"><span>${esc(c)}</span><i style="width:${a.hasPct?(a.pct/max*100):0}%;background:var(--ice)"></i><b style="font-family:var(--mono);font-weight:400;font-size:13px">${a.hasPct?esc(a.pct)+'% stated':'no % stated'} · ${a.n} maker${a.n>1?'s':''}</b></div>`).join('')}
    <p class="note" style="margin-top:6px">Percentages are the shares each source states, summed by country. They are not a full market split and do not add to 100%.</p></div>`;
 }
-function route(){
-  const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
-  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(page?id:'globe')?'page':'false'));
-  $('#v-globe').hidden=!!page; $('#v-doc').hidden=!page;
-  if(page){ const keep=$('#v-doc').scrollTop, same=route.last===id; drawDoc(page); $('#v-doc').scrollTop=same?keep:0; route.last=id;
-    if(page.blocks.some(b=>b.type==='companies')) drawCo();
-    if(page.blocks.some(b=>b.type==='synth3d')) drawSynth();
-    if(page.blocks.some(b=>b.type==='anatomy')) drawAnatomy();
-    if(page.blocks.some(b=>b.type==='graph')) drawGraph();
-    if(page.blocks.some(b=>b.type==='riskmap')) drawRiskmap();
-    document.querySelectorAll('[data-tvb]').forEach(el=>tvRender(+el.dataset.tvb));
-    if(page.blocks.some(b=>b.type==='chain14')) chainMount();
-    if(page.blocks.some(b=>b.type==='chip3d')){ if(chipView) chipView.dispose(); chipView=mountViewer($('#chipv'),null,chipSel); }
-    if(page.blocks.some(b=>b.type==='bom')){ if(bomView) bomView.dispose(); bomView=mountViewer($('#bomv'),null,'lenovo-rack',1,true); if(bomView&&bomView.explode) bomView.explode(bomStage/6); }
-    if(page.blocks.some(b=>b.type==='hardware')){ const p=prodById[hsel]||PRODUCTS[0]; if(p) hv=mountViewer($('#hv'),$('#hvk'),p.model); } }
-  else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); }
+function renderLayers(){
+  if(hv){hv.dispose();hv=null}
+  D.pages.forEach(p=>drawDoc(p));
+  $('#layers').insertAdjacentHTML('afterbegin','<nav class="layerx" aria-label="Layers">'+D.pages.map(p=>`<a class="pbtn" href="#${esc(p.id)}">${esc(p.nav)}</a>`).join('')+'</nav>');
+  const T=new Set(D.pages.flatMap(p=>p.blocks.map(b=>b.type)));
+  if(T.has('companies')) drawCo();
+  if(T.has('synth3d')) drawSynth();
+  if(T.has('anatomy')) drawAnatomy();
+  if(T.has('graph')) drawGraph();
+  if(T.has('riskmap')) drawRiskmap();
+  document.querySelectorAll('[data-tvb]').forEach(el=>tvRender(+el.dataset.tvb));
+  if(T.has('chain14')) chainMount();
+  if(T.has('chip3d')){ if(chipView) chipView.dispose(); chipView=mountViewer($('#chipv'),null,chipSel); }
+  if(T.has('bom')){ if(bomView) bomView.dispose(); bomView=mountViewer($('#bomv'),null,'lenovo-rack',1,true); if(bomView&&bomView.explode) bomView.explode(bomStage/6); }
+  if(T.has('hardware')){ const p=prodById[hsel]||PRODUCTS[0]; if(p) hv=mountViewer($('#hv'),$('#hvk'),p.model); }
 }
-drawRail(); drawRead(); initGlobe(); paint(); route();
+function route(){
+  const id=(location.hash||'#globe').slice(1);
+  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r==='globe'?'page':'false'));
+  if(id!=='globe'){ const el=document.getElementById('layer-'+id); if(el) el.scrollIntoView({block:'start'}); }
+  else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); window.scrollTo({top:0}); }
+}
+drawRail(); drawRead(); initGlobe(); paint(); renderLayers(); route();
 addEventListener('hashchange',route);
 })();
 </script>
