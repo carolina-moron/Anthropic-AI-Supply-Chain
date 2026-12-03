@@ -43,6 +43,7 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
 - `felementum-LICENSE.txt`: the MIT notice of [Felementum](https://github.com/Ethical-Tech-CoLab/felementum), whose design the network, walk tour and tools follow.
 - `net-tools.js`: the tools panel under the network. `net-views.js`: its material and mine/Earth tabs. `net-facts.js`: which `data.json` records belong to which material, and the concentration index.
 - `net-tags.js`: your own tags on network points, kept in the browser, with JSON export and import.
+- `net-assistant.js`: the Data Assistant. It answers from the loaded data with no key. A reader may instead use their own AI provider (OpenAI-compatible, Anthropic or local Ollama).
 - `stage-key.js`: the colour key on the globe and flat map, and the hover text for countries.
 - `stage-layout.js`: the full-page stage: sizing under the header, wheel scroll or zoom, and the pointer to the readout below.
 - `countries-110m.json`: world-atlas topology for the map.
@@ -59,5 +60,7 @@ then open http://localhost:8000. Note: the page loads `data.json` with `fetch`, 
 The teardown controls, tools and film are modelled on [teardown-3D](https://github.com/yorkerhodes3/teardown-3D) by yorkerhodes3 (MIT licence; the notice is kept in `teardown-film.js`). The Lenovo bill of materials in `data.json` comes from the same repository.
 
 ## Data and privacy
+
+The Data Assistant sends nothing unless a reader picks an AI provider and presses send. The key stays in memory only, and the panel says what will be sent before the first send. Tags are kept in the reader's browser and are never sent.
 
 Ratings and Sayari data are as of the `asOf` date in `data.json`. Individuals are not named as a rule. Known exceptions are listed in `PEER-REVIEW.md` (item 9) and are open. The 3D components are schematic and not to scale. The synthetic network on the Network 3D page is invented and is labelled as such.
