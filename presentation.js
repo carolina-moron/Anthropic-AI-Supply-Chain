@@ -159,10 +159,10 @@ function slides(D,state){
 
   add('Title','Say who you are, that this is independent academic work, and that everything is from public records.',
   `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px">
-    <p class="kicker rise">Student research case study · NYU SPS Center for Global Affairs</p>
+    <p class="kicker rise">Student research case study</p>
     <h1 class="rise" style="--d:1">Anthropic: Supply Chain, Third-Party and Integrated Risk Assessment</h1>
     <p class="rise" style="--d:2;font-size:26px;max-width:1000px">From the organization to its global value chain, its third parties and its risks, assessed with ISO/IEC 27001:2022 and NIST CSF 2.0.</p>
-    <p class="rise" style="--d:3;font:600 28px var(--display)">Carolina de Almeida Pernambuco Moron · December 2026</p>
+    <p class="rise" style="--d:3;font:600 28px var(--display)">Anthropic supply chain case study · December 2026</p>
   </div>
   <p class="foot"><b>Independent academic work, not affiliated with or endorsed by Anthropic.</b> Public facts come from the sources listed on the last slide and on the site. Internal control gaps marked * come from the course scenario and are illustrative only; they are not claims about Anthropic.</p>`);
 
