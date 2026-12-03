@@ -286,5 +286,19 @@
   "path": "Querying party -> model serving -> training and personal data",
   "dependency": "Model serving; none named",
   "basis": "Assessment judgement: the actor queries from outside through the distribution layer."
+ },
+ "TPS-07": {
+  "primaryLayer": 6,
+  "primaryLayerName": "Chip design",
+  "layers": [
+   6,
+   7,
+   9
+  ],
+  "tier": 2,
+  "hitTier": 2,
+  "path": "NVIDIA -> cloud/compute provider -> Anthropic",
+  "dependency": "NVIDIA (indirect, through Microsoft Azure and SpaceX.AI)",
+  "basis": "The network data records the NVIDIA supply links to the providers as indirect (Tier 2). Layers are an assessment judgement."
  }
 }
