@@ -8650,6 +8650,157 @@
    ]
   },
   {
+   "id": "findings",
+   "nav": "Findings",
+   "title": "Findings, in plain language",
+   "lede": "What this site found, what the words mean, and how sure we are. Start here if the acronyms are new.",
+   "blocks": [
+    {
+     "type": "warn",
+     "html": "<b>Read this first.</b> Two things on this site are not real data: the 3D network and the chip anatomy. Both are labelled SYNTHETIC on their pages. Everything on the other tabs is from records, marked by evidence grade."
+    },
+    {
+     "type": "prose",
+     "title": "The short version",
+     "html": "<p>Anthropic buys computing power. That power is built from chips, and the chips depend on a chain of about a dozen steps, from mined minerals to finished servers in data centres. This site maps that chain and asks where a single failure, a sanction, or a diverted shipment could hit.</p><p><b>What the records support:</b></p><ul><li>Anthropic relies on a few cloud providers and chip makers, and most of the chain is in Taiwan, South Korea, Japan, the Netherlands and the United States.</li><li>Several suppliers and their shareholders are listed on US export-control or sanctions lists, or sit one or two steps away from a listed party. These are <i>record matches</i>; they are not proof of wrongdoing.</li><li>The clearest diversion pattern in the records is GPU baseboards moving from a Vietnamese plant to a Hong Kong trading company, then into mainland China. The records show the shipments; they do not show who used the chips.</li><li>Some ownership links on the earlier Network graph were wrong, because records for different companies had been merged. The Companies tab notes each correction; the Network graph itself is not yet corrected (see BACKLOG.md).</li></ul>"
+    },
+    {
+     "type": "prose",
+     "title": "How sure are we? (evidence grades)",
+     "html": "<p><b>S</b> Sayari record. <b>D</b> disclosed by the company or a government. <b>R</b> press reporting. <b>E</b> analyst estimate. <b>A</b> allegation or open case. A company rated \"High\" is a record match, and most matches still need a human to check them.</p>"
+    },
+    {
+     "type": "table",
+     "title": "Words you will see, in plain English",
+     "note": "Each term also appears in the site’s Concepts panel.",
+     "cols": [
+      "Term",
+      "What it means"
+     ],
+     "rows": [
+      [
+       "Chip, accelerator, GPU",
+       "A silicon device that does the arithmetic for AI. A GPU is one kind of accelerator. Anthropic runs its models on accelerators."
+      ],
+      [
+       "Wafer",
+       "A thin round slice of silicon. Hundreds of chips are made on one wafer, then cut apart."
+      ],
+      [
+       "Foundry, fab",
+       "A factory that makes the wafers. TSMC (Taiwan) makes most of the advanced AI chips."
+      ],
+      [
+       "EUV",
+       "Extreme ultraviolet light. The machines that print the smallest circuit features are made only by ASML (Netherlands)."
+      ],
+      [
+       "HBM",
+       "High-bandwidth memory: memory chips stacked vertically and placed next to the accelerator. Made mainly by SK hynix, Samsung and Micron."
+      ],
+      [
+       "CoWoS, packaging",
+       "The step that joins the accelerator, memory and a base board into one package. Done mostly in Taiwan."
+      ],
+      [
+       "Substrate, ABF",
+       "The small circuit board the package sits on. ABF is a special film; Ajinomoto is a leading maker."
+      ],
+      [
+       "Tier 1, 2, 3, 4",
+       "Steps away from Anthropic. Tier 1 is the cloud and data-centre provider Anthropic pays directly. Tier 4 is minerals, tools and materials."
+      ],
+      [
+       "MSP",
+       "Managed service provider: an outside firm that runs part of a company’s IT, security or support on an ongoing basis."
+      ],
+      [
+       "BIS Entity List",
+       "The US Commerce list of companies that may not receive US technology without a licence."
+      ],
+      [
+       "OFAC SDN",
+       "The US Treasury list of Specially Designated Nationals. Dealing with listed parties is prohibited."
+      ],
+      [
+       "Diversion",
+       "Sending controlled chips to a destination or buyer the controls forbid, often through a third country."
+      ],
+      [
+       "Sayari",
+       "The commercial data service used for ownership and trade records on this site."
+      ],
+      [
+       "LEI, CIK, USCC",
+       "Identifiers for companies (global ID, US SEC number, Chinese credit code). Matching them is how records are linked."
+      ],
+      [
+       "Beneficial owner",
+       "The person or entity that ultimately owns or controls a company, not just the name on the register."
+      ],
+      [
+       "Forced-labour flags",
+       "Sub-tier flags for goods with possible forced-labour origin under US and EU law (UFLPA and similar)."
+      ],
+      [
+       "NIST SP 800-30, FAIR",
+       "Two risk frameworks. NIST describes how to rate a risk; FAIR puts money figures on it. Both are used in the Risk tab."
+      ]
+     ]
+    },
+    {
+     "type": "prose",
+     "title": "What is real and what is synthetic",
+     "html": "<p><b>Real</b> = taken from Sayari records, the public filings and reports cited on each page, and the research notes in the Methodology tab. <b>Synthetic</b> = generated by this site for teaching. Synthetic companies have invented names; their countries are placed where that kind of firm usually sits, but none of them is a real company, and no link here is evidence about a real firm.</p>"
+    },
+    {
+     "type": "prose",
+     "title": "Where to go next",
+     "html": "<p><b>Companies</b> lists each firm with its evidence. <b>Network 3D</b> shows how a made-up supply chain of this shape would link up (synthetic). <b>Anatomy</b> takes one chip apart from company to raw material (schematic). The Methodology tab explains sources and limits; <code>PEER-REVIEW.md</code> and <code>BACKLOG.md</code> in the repo list what is still unverified.</p>"
+    }
+   ]
+  },
+  {
+   "id": "network3d",
+   "nav": "Network 3D",
+   "title": "Network 3D (SYNTHETIC)",
+   "lede": "A made-up supply network with the same shape as the real chain: each firm has three suppliers and three buyers. Use it to see how links fan out. It is not a map of real firms.",
+   "blocks": [
+    {
+     "type": "warn",
+     "html": "<b>SYNTHETIC DATA.</b> Every company name below is invented and placed in a country where that kind of firm usually operates. The only real node is Anthropic itself, and its links here are illustrative, not records."
+    },
+    {
+     "type": "synth3d"
+    },
+    {
+     "type": "prose",
+     "title": "Disclosure",
+     "html": "<p><b>Real</b> = taken from Sayari records, the public filings and reports cited on each page, and the research notes in the Methodology tab. <b>Synthetic</b> = generated by this site for teaching. Synthetic companies have invented names; their countries are placed where that kind of firm usually sits, but none of them is a real company, and no link here is evidence about a real firm.</p><p>Layout: stages run left to right, from raw materials (left) to data-centre customers (right). Drag to rotate, click a node to see its suppliers and buyers.</p>"
+    }
+   ]
+  },
+  {
+   "id": "anatomy",
+   "nav": "Anatomy",
+   "title": "Anatomy of a chip (SCHEMATIC)",
+   "lede": "Take one AI accelerator apart. Start at the company and work down to the raw material. Slide the explode control to pull the layers apart.",
+   "blocks": [
+    {
+     "type": "warn",
+     "html": "<b>SCHEMATIC.</b> The shapes and layer order are a teaching model, not a drawing of a real product. Sizes are not to scale. Material and supplier facts are from the Methodology sources; where the site has not verified a fact, it says so."
+    },
+    {
+     "type": "anatomy"
+    },
+    {
+     "type": "prose",
+     "title": "Disclosure",
+     "html": "<p><b>Real</b> = taken from Sayari records, the public filings and reports cited on each page, and the research notes in the Methodology tab. <b>Synthetic</b> = generated by this site for teaching. Synthetic companies have invented names; their countries are placed where that kind of firm usually sits, but none of them is a real company, and no link here is evidence about a real firm.</p>"
+    }
+   ]
+  },
+  {
    "id": "regulations",
    "nav": "Regulations",
    "title": "Every rule on the chain",

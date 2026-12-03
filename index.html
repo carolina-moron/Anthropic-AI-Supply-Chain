@@ -624,6 +624,8 @@ function drawDoc(p){
   if(hv){hv.dispose();hv=null}
   $('#doc').innerHTML=`<div><h2>${esc(p.title)}</h2><p class="sub">${esc(p.lede||'')}</p></div>`+p.blocks.map(b=>{
     if(b.type==='companies') return companiesBlock();
+    if(b.type==='synth3d') return `<section><div class="panel" style="padding:0"><div id="syn3d" style="height:560px;position:relative"></div></div><div class="panel" id="syn3dinfo" style="margin-top:10px"><p class="note">Click a node to see its suppliers and buyers. Drag to rotate.</p></div></section>`;
+    if(b.type==='anatomy') return `<section><div class="panel" style="padding:0"><div id="anat3d" style="height:460px"></div></div><div class="pbtns" id="anatlvl" style="margin-top:10px"></div><div class="panel"><label class="lbl" style="font-size:12px">Explode: <input id="anatexp" type="range" min="0" max="100" value="50"></label></div><div class="co"><div class="panel"><div id="anatparts" class="colist"></div></div><div class="panel" id="anatinfo"></div></div></section>`;
     if(b.type==='graph') return graphBlock();
     if(b.type==='matrix') return matrixBlock(b);
     if(b.type==='hardware') return hardwareBlock();
@@ -636,6 +638,115 @@ function drawDoc(p){
   }).join('');
 }
 
+/* ---- SYNTHETIC 3D network (invented companies, illustrative only) ---- */
+const SYN_POOL={ZAF:['Kimberley Ridge Minerals (Pty) Ltd','Limpopo Verity Mining (Pty) Ltd','Durban Aurora Chemicals (Pty) Ltd'],
+ CAN:['Thunder Bay Arvon Metals Ltd','Sudbury Keel Refining Inc.','Quebec Lumen Resources Inc.'],
+ CHN:['Shenzhen Lattice Components Co., Ltd','Hefei Crescent Materials Co., Ltd','Wuxi Harbor Precision Co., Ltd'],
+ JPN:['Kansai Meridian Chemical K.K.','Osaka Tessera Works K.K.','Niigata Solace Glass K.K.'],
+ DEU:['Bavaria Quartzwerk GmbH','Saxony Kiesel Technik GmbH','Hessen Vantage Optik GmbH'],
+ NLD:['Eindhoven Lumos Systems B.V.','Delft Arcadia Litho B.V.','Utrecht Kestrel Tools B.V.'],
+ TWN:['Hsinchu Lumen Materials Co.','Tainan Meridian Wafer Co.','Taichung Verge Packaging Co.'],
+ KOR:['Daejeon Halo Semicon Co.','Icheon Polaris Memory Co.','Suwon Keystone Chemical Co.'],
+ MYS:['Penang Harbor Assembly Sdn Bhd','Johor Cascade Data Sdn Bhd','Klang Meridian Logistics Sdn Bhd'],
+ VNM:['Hai Duong Crescent Electronics Co.','Bac Ninh Summit Components JSC','Da Nang Lotus Assembly Co.'],
+ SGP:['Jurong Atlas Pte Ltd','Changi Quantum Systems Pte Ltd','Tuas Meridian Trade Pte Ltd'],
+ USA:['Austin Corvane Devices Inc.','Boise Ridgeline Systems LLC','Phoenix Halcyon Cloud Inc.'],
+ IND:['Pune Vantara Electronics Pvt Ltd','Chennai Kaveri Assembly Pvt Ltd','Hyderabad Surya Metals Pvt Ltd'],
+ IRL:['Cork Lattice Hosting Ltd','Dublin Harbour Compute Ltd','Galway Meridian Data Ltd'],
+ ARE:['Abu Dhabi Falcon Data LLC','Dubai Sirius Cloud LLC','Mussafah Vantage Systems LLC'],
+ GBR:['Manchester Halden Compute Ltd','Leeds Kestrel Cloud Ltd','Bristol Orion Systems Ltd'],
+ 'BUY':['Lakeshore Health Analytics Inc.','Rhine Mobility AG','Pacific Bank Holdings Ltd']};
+const SYN_STAGE=[
+ {n:'Raw materials',iso:['ZAF','CAN','CHN']},
+ {n:'Materials and tools',iso:['JPN','DEU','NLD']},
+ {n:'Wafers and fabrication',iso:['TWN','KOR','JPN']},
+ {n:'Packaging and memory',iso:['TWN','MYS','VNM']},
+ {n:'Accelerator design',iso:['USA','TWN','IND']},
+ {n:'Servers and racks',iso:['TWN','MYS','VNM']},
+ {n:'Data centres and cloud',iso:['USA','IRL','ARE']}];
+function synData(){
+  const nodes=[],links=[];
+  SYN_STAGE.forEach((st,s)=>st.iso.forEach((iso,k)=>nodes.push({id:`s${s}${k}`,s,k,iso,name:SYN_POOL[iso][k],stage:st.n})));
+  nodes.push({id:'anth',s:7,k:0,iso:'USA',name:'Anthropic PBC (real company; links illustrative)',stage:'Frontier AI lab',anth:true});
+  SYN_POOL.BUY.forEach((nm,k)=>nodes.push({id:`b${k}`,s:8,k,iso:['USA','DEU','SGP'][k],name:nm,stage:'Enterprise customer'}));
+  for(let s=0;s<6;s++) nodes.filter(n=>n.s===s).forEach(a=>nodes.filter(n=>n.s===s+1).forEach(b=>links.push([a.id,b.id])));
+  nodes.filter(n=>n.s===6).forEach(a=>links.push([a.id,'anth']));
+  nodes.filter(n=>n.s===8).forEach(b=>links.push(['anth',b.id]));
+  return {nodes,links};
+}
+function drawSynth(){
+  const el=$('#syn3d'); if(!el||!window.THREE) return;
+  const W=el.clientWidth||900, H=el.clientHeight||560;
+  const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(devicePixelRatio); renderer.setSize(W,H);
+  el.innerHTML=''; el.appendChild(renderer.domElement);
+  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(45,W/H,0.1,200); cam.position.set(0,0,24);
+  const G=new THREE.Group(); scene.add(G); G.position.x=-1.5;
+  const {nodes,links}=synData(), P={}, meshes=[];
+  nodes.forEach(n=>{
+    const x=(n.s-3.5)*2.6; let y=0,z=0;
+    if(n.anth){} else if(n.s===8){const a=n.k/3*Math.PI*2; y=Math.sin(a)*3.4; z=Math.cos(a)*3.4;}
+    else {const a=n.k/3*Math.PI*2+n.s*0.5; y=Math.sin(a)*3.2; z=Math.cos(a)*3.2;}
+    P[n.id]=new THREE.Vector3(x,y,z);
+    const col=n.anth?new THREE.Color('#ffffff'):new THREE.Color().setHSL(n.s/9,0.7,0.62);
+    const m=new THREE.Mesh(new THREE.SphereGeometry(n.anth?0.5:0.28,24,16),new THREE.MeshBasicMaterial({color:col}));
+    m.position.copy(P[n.id]); m.userData.n=n; G.add(m); meshes.push(m);
+  });
+  const pts=[]; links.forEach(([a,b])=>{pts.push(P[a].x,P[a].y,P[a].z,P[b].x,P[b].y,P[b].z);});
+  const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x6b7a8f,transparent:true,opacity:0.55})));
+  const info=$('#syn3dinfo');
+  const show=n=>{const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
+    info.innerHTML=`<b>${esc(n.name)}</b> <span class="pill">SYNTHETIC</span><br><small>${esc(n.stage)} · ${esc(n.iso)}</small>`+
+    (sup.length?`<p><b>Suppliers (${sup.length})</b><br>${sup.map(x=>esc(x.name)).join('<br>')}</p>`:'')+
+    (buy.length?`<p><b>Buyers (${buy.length})</b><br>${buy.map(x=>esc(x.name)).join('<br>')}</p>`:'');};
+  show(nodes.find(n=>n.anth));
+  const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let drag=null, moved=0, auto=true;
+  const c=renderer.domElement;
+  c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY}; moved=0;});
+  c.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); G.rotation.y+=dx*0.006; G.rotation.x+=dy*0.006; drag={x:e.clientX,y:e.clientY}; });
+  c.addEventListener('pointerup',e=>{ if(moved<5){ const r=c.getBoundingClientRect(); mouse.x=((e.clientX-r.left)/r.width)*2-1; mouse.y=-((e.clientY-r.top)/r.height)*2+1; ray.setFromCamera(mouse,cam); const h=ray.intersectObjects(meshes)[0]; if(h) show(h.object.userData.n); } drag=null; });
+  (function loop(){ if(!el.isConnected) return; if(auto&&!drag) G.rotation.y+=0.002; renderer.render(scene,cam); requestAnimationFrame(loop); })();
+}
+
+/* ---- Chip anatomy: schematic exploded view (teaching model, not to scale) ---- */
+const ANAT_PARTS=[
+ {n:'Heat spreader (lid)',c:0xc9a27a,y:4.2,h:0.35,w:5.2,d:5.2,t:'Metal lid that spreads heat from the chip so the cooling system can take it away.',m:'Copper, nickel plating',tier:'Tier 3 packaging'},
+ {n:'Compute die (the accelerator)',c:0x6fd3ff,y:3.2,h:0.3,w:2.6,d:2.6,t:'The silicon chip that does the arithmetic. Printed on a wafer, cut out, then packaged.',m:'Silicon, copper and tin wiring, dielectric films',tier:'Tier 3 fabrication (foundry, mostly TSMC)'},
+ {n:'HBM memory stacks (six)',c:0xf2c35b,y:2.6,h:0.5,w:5.2,d:0.9,t:'Memory dies stacked vertically and placed beside the compute die to feed it data quickly.',m:'Silicon, copper, underfill resin',tier:'Tier 3 memory (SK hynix, Samsung, Micron)'},
+ {n:'Interposer (silicon bridge)',c:0x9d8cff,y:1.8,h:0.2,w:6.0,d:5.0,t:'A thin silicon layer with very fine wiring that joins the compute die and memory.',m:'Silicon (cut from wafers)',tier:'Tier 3 packaging (CoWoS, TSMC)'},
+ {n:'Package substrate',c:0x5fe0b5,y:1.0,h:0.3,w:7.0,d:6.0,t:'Small circuit board the chip sits on. Built from layered organic film and glass cloth.',m:'ABF film (Ajinomoto), glass cloth, copper',tier:'Tier 3 substrates (Ibiden, Unimicron, Shinko, AT&S)'},
+ {n:'Solder bumps and base board',c:0xbfc7d5,y:0.2,h:0.3,w:8.0,d:7.0,t:'Tiny solder balls that connect the substrate to the server board.',m:'Tin, silver, copper',tier:'Tier 3 and 2 (assembly)'}];
+const ANAT_LEVELS=[
+ {n:'1. Company',t:'Anthropic buys computing power. It does not make chips or run factories. It pays cloud and data-centre providers.'},
+ {n:'2. Technology',t:'Computing power = accelerators inside servers inside data centres. The accelerator is the chip this page takes apart.'},
+ {n:'3. Chip package',t:'An accelerator is a package: a compute die, memory stacks, an interposer, and a substrate, all joined together.'},
+ {n:'4. Parts',t:'Each part has its own maker and its own tier. Click a part to see who makes it and what it is made of.'},
+ {n:'5. Raw materials',t:'Silicon comes from quartz; copper, tin and resins come from mines and chemical plants. Gallium and germanium appear in some devices. Tier 4 is the stage that stops at the mine or refinery.'}];
+function drawAnatomy(){
+  const el=$('#anat3d'); if(!el||!window.THREE) return;
+  const W=el.clientWidth||900, H=el.clientHeight||460;
+  const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setPixelRatio(devicePixelRatio); renderer.setSize(W,H);
+  el.innerHTML=''; el.appendChild(renderer.domElement);
+  const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,W/H,0.1,100); cam.position.set(0,6,16); cam.lookAt(0,2,0);
+  scene.add(new THREE.AmbientLight(0xffffff,0.7)); const dl=new THREE.DirectionalLight(0xffffff,0.8); dl.position.set(5,10,8); scene.add(dl);
+  const meshes=ANAT_PARTS.map((p,i)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(p.w,p.h,p.d),new THREE.MeshLambertMaterial({color:p.c})); m.userData={i,base:p.y}; scene.add(m); return m; });
+  // HBM: six small stacks around the die, shown as one part in the list
+  const hbm=new THREE.Group(); [[-2.2,1.2],[-2.2,-1.2],[2.2,1.2],[2.2,-1.2]].forEach(([x,z])=>{const b=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.5,0.8),new THREE.MeshLambertMaterial({color:0xf2c35b})); b.position.set(x,0,z); hbm.add(b);});
+  scene.add(hbm);
+  let explode=0.5, level=0, sel=-1;
+  const lvlEl=$('#anatlvl'), partsEl=$('#anatparts'), infoEl=$('#anatinfo');
+  function place(){ meshes.forEach((m,i)=>{ const p=ANAT_PARTS[i]; const off=(i-2)*explode*1.1; m.position.set(0,p.y+off-(ANAT_PARTS[i].y-meshes[i].userData.base),0); m.material.emissive=new THREE.Color(i===sel?0x333333:0); }); hbm.position.y=ANAT_PARTS[2].y+(-2)*explode*0.0; }
+  function render(){ lvlEl.innerHTML=ANAT_LEVELS.map((l,i)=>`<button class="pbtn" data-al="${i}" aria-pressed="${i===level}">${esc(l.n)}</button>`).join('')+`<p class="note">${esc(ANAT_LEVELS[level].t)}</p>`;
+    partsEl.innerHTML=ANAT_PARTS.map((p,i)=>`<button class="prow" data-ap="${i}" aria-current="${i===sel}"><i></i><span>${esc(p.n)}<small>${esc(p.tier)}</small></span></button>`).join('');
+    infoEl.innerHTML=sel<0?'<p class="note">Pick a part to see what it does and what it is made of.</p>':`<h3 class="coh">${esc(ANAT_PARTS[sel].n)} <span class="pill">SCHEMATIC</span></h3><p>${esc(ANAT_PARTS[sel].t)}</p><p><b>Made of:</b> ${esc(ANAT_PARTS[sel].m)}</p><p><b>Tier:</b> ${esc(ANAT_PARTS[sel].tier)}</p>`;
+    place(); }
+  $('#anatexp').oninput=e=>{explode=e.target.value/100; place();};
+  el.closest('section').addEventListener('click',e=>{ const a=e.target.closest('[data-al]'); if(a){level=+a.dataset.al; render(); }
+    const b=e.target.closest('[data-ap]'); if(b){sel=+b.dataset.ap; render();} });
+  render();
+  (function loop(){ if(!el.isConnected) return; scene.rotation.y+=0.0025; renderer.render(scene,cam); requestAnimationFrame(loop); })();
+}
+
 /* routing */
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
@@ -643,6 +754,8 @@ function route(){
   $('#v-globe').hidden=!!page; $('#v-doc').hidden=!page;
   if(page){ const keep=$('#v-doc').scrollTop, same=route.last===id; drawDoc(page); $('#v-doc').scrollTop=same?keep:0; route.last=id;
     if(page.blocks.some(b=>b.type==='companies')) drawCo();
+    if(page.blocks.some(b=>b.type==='synth3d')) drawSynth();
+    if(page.blocks.some(b=>b.type==='anatomy')) drawAnatomy();
     if(page.blocks.some(b=>b.type==='graph')) drawGraph();
     if(page.blocks.some(b=>b.type==='hardware')){ const p=prodById[hsel]||PRODUCTS[0]; if(p) hv=mountViewer($('#hv'),$('#hvk'),p.model); } }
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); }
