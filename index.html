@@ -280,6 +280,30 @@ svg text.big{font-size:18px !important}
 #demoCaption.end{left:50%!important;top:auto!important;bottom:16px;transform:translateX(-50%);max-width:90vw}
 #viewsHud{pointer-events:auto}
 @media (prefers-reduced-motion:reduce){#demoCursor,#demoCaption{transition:none}}
+/* full-page stage: stage across the whole window, the two side panels below it as columns, then the synthetic network */
+.app > .layer#layer-netlayers{padding-top:0}
+#v-globe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;align-items:start;overflow:visible;padding-top:0}
+#v-globe>.mid,#v-globe>.netpanel,#v-globe>.layerhead{grid-column:1/-1}
+#v-globe>.mid,#v-globe>.netpanel{margin-left:calc(-1 * max(16px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px,env(safe-area-inset-right,0px)))}
+#v-globe>.netpanel{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-top:1px solid var(--line)}
+#v-globe .mid .stage{height:calc(100vh - var(--headh,0px));min-height:420px;border-radius:0;border-width:0 0 1px}
+@supports (height:100dvh){#v-globe .mid .stage{height:calc(100dvh - var(--headh,0px))}}
+#v-globe>.rail,#v-globe>.read{overflow:visible;max-height:none;min-width:0;scroll-margin-top:8px}
+#detailsTop{scroll-margin-top:8px}
+.stage .hud.sub{top:44px;align-items:center}
+#toDetails{pointer-events:auto;background:rgba(6,10,19,.85);color:var(--fg);border-color:var(--ice)}
+#v-globe #hwstage{padding-top:84px !important}
+.stagehint{position:absolute;left:50%;transform:translateX(-50%);bottom:40px;margin:0;width:max-content;max-width:92%;text-align:center;pointer-events:none;z-index:4;font-size:12px !important;color:var(--mute);background:rgba(6,10,19,.8);border:1px solid var(--line);border-radius:3px;padding:2px 8px}
+.zoomon{outline:1px solid var(--ice);outline-offset:-1px}
+#syn3d{height:75vh;min-height:420px}
+.synwrap>#syn3d{flex:1 1 100%}
+.synbell{flex:1 1 100%;max-width:520px}
+#v-globe .viewer#hwv{height:min(62vh,560px) !important;min-height:300px}
+#readCue{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9000;max-width:92vw;padding:8px 14px;border:1px solid var(--ice);border-radius:20px;background:var(--panel);color:var(--fg);box-shadow:0 4px 16px rgba(0,0,0,.5);cursor:pointer}
+#readCue[hidden]{display:none}
+@media (max-width:900px){#v-globe{grid-template-columns:minmax(0,1fr)}.stagehint{bottom:70px}}
+/* touch: a vertical swipe scrolls the page until the view has been tapped */
+@media (pointer:coarse){#globe:not(.zoomon) canvas,#hwv:not(.zoomon),#hwv:not(.zoomon) canvas,#syn3d:not(.zoomon) canvas{touch-action:pan-y !important}}
 </style>
 
 <div class="app">
@@ -289,8 +313,19 @@ svg text.big{font-size:18px !important}
   </header>
 
   <section class="layer" id="layer-netlayers">
-    <div><h2>Network and layers</h2><p class="sub">The 14 layers of the chain are on the left. Pick one to see what it is, and to light up its firms in the 3D network below. The globe, the flat map and the hardware viewer share the stage.</p></div>
   <main class="view" id="v-globe">
+    <div class="mid">
+      <div class="stage">
+        <div id="globe" aria-label="Interactive globe of supply-chain countries"></div>
+        <svg id="fmap" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flat map of supply-chain countries" style="display:none"></svg>
+        <div id="hwstage" style="display:none;position:absolute;inset:0;overflow:auto;padding:56px 16px 16px"></div>
+        <div class="hud t"><span id="hudmsg"></span><span class="vt"><button data-v="globe" aria-pressed="true">Globe</button><button data-v="map" aria-pressed="false">Map</button><button data-v="hardware" aria-pressed="false">Hardware</button></span></div>
+        <div class="hud sub"><span id="hudsel">NO TARGET</span><button type="button" class="pbtn" id="toDetails">Details below ↓</button></div>
+        <p class="zoomhint stagehint"></p>
+        <div class="hud b"><div class="legend" id="legend"></div><span id="hudcount"></span></div>
+      </div>
+    </div>
+    <div class="layerhead" id="detailsTop"><h2>Network and layers</h2><p class="sub">The 14 layers of the chain are in the left column below. Pick one to see what it is, and to light up its firms in the synthetic 3D network further down. The globe, the flat map and the hardware viewer share the full-width stage above.</p></div>
     <aside class="rail">
       <h2 class="lbl">The 14 layers</h2>
       <div id="lgleg" class="lgleg"></div>
@@ -307,20 +342,13 @@ svg text.big{font-size:18px !important}
         <div class="clist" id="clist"></div>
       </div>
     </aside>
-    <div class="mid">
-      <div class="stage">
-        <div id="globe" aria-label="Interactive globe of supply-chain countries"></div>
-        <svg id="fmap" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flat map of supply-chain countries" style="display:none"></svg>
-        <div id="hwstage" style="display:none;position:absolute;inset:0;overflow:auto;padding:56px 16px 16px"></div>
-        <div class="hud t"><span id="hudmsg"></span><span class="vt"><button data-v="globe" aria-pressed="true">Globe</button><button data-v="map" aria-pressed="false">Map</button><button data-v="hardware" aria-pressed="false">Hardware</button></span></div>
-        <div class="hud" style="top:38px"><span id="hudsel">NO TARGET</span></div>
-        <div class="hud b"><div class="legend" id="legend"></div><span id="hudcount"></span></div>
-      </div>
+    <aside class="read" id="read" aria-live="polite"></aside>
       <div class="panel netpanel">
-        <p class="netlbl"><span class="pill">SYNTHETIC</span> Every firm in this network is invented for illustration. Each has at least three providers and three buyers, except at the two ends of the chain. The real companies are in the readout on the right, each with the links its sources record.</p>
+        <p class="netlbl"><span class="pill">SYNTHETIC</span> Every firm in this network is invented for illustration. Each has at least three providers and three buyers, except at the two ends of the chain. The real companies are in the readout above, each with the links its sources record.</p>
         <div id="synctl"></div>
         <div class="synkey" id="synkey"></div>
-        <div class="synwrap"><div id="syn3d" style="height:520px;position:relative"></div><aside id="synbell" class="synbell"></aside></div>
+        <p class="zoomhint note"></p>
+        <div class="synwrap"><div id="syn3d" style="position:relative"></div><aside id="synbell" class="synbell"></aside></div>
         <button class="pbtn" id="syn3dreset" type="button" style="margin:8px 0">Reset view</button>
         <div id="syn3dinfo" class="netinfo"></div>
         <div id="tour" class="netinfo" aria-label="Guided demo of the chain">
@@ -329,8 +357,6 @@ svg text.big{font-size:18px !important}
           <div id="tourText"></div>
         </div>
       </div>
-    </div>
-    <aside class="read" id="read" aria-live="polite"></aside>
   </main>
   </section>
   <main class="view" id="v-doc"><div class="doc" id="layers"></div></main>
@@ -342,6 +368,7 @@ svg text.big{font-size:18px !important}
 <script src="hw-risk.js"></script>
 <script src="hw-extras.js"></script>
 <script src="teardown-film.js"></script>
+<script src="stage-layout.js"></script>
 <script>
 (async function(){
 const $=s=>document.querySelector(s);
@@ -574,7 +601,7 @@ function initGlobe(){
     globe.pointOfView({lat:24,lng:150,altitude:2.1},0);
     new ResizeObserver(()=>globe.width(el.clientWidth).height(el.clientHeight)).observe(el);
   }catch(e){
-    globe=null; el.innerHTML='<div class="fallback"><p>The 3D globe needs WebGL, which this browser has switched off. Every country is still in the list on the left.</p></div>';
+    globe=null; el.innerHTML='<div class="fallback"><p>The 3D globe needs WebGL, which this browser has switched off. Every country is still in the list below.</p></div>';
   }
 }
 let mapPaths=null;
@@ -625,6 +652,7 @@ function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n
 function select(iso){
   sel=iso; rmode=null; clearLayer(); drawRail(); drawRead(); $('#read').insertAdjacentHTML('beforeend', netLinks(iso)); paint();
   const c=byIso[iso]; if(globe&&c){globe.controls().autoRotate=false; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:1.7},900)}
+  if(LAYOUT&&c) LAYOUT.readChanged(c.name);
 }
 $('#legend').innerHTML=D.tiers.map(t=>`<span><i style="background:${t.color}"></i>${esc(t.short)}</span>`).join('');
 document.addEventListener('click',e=>{
@@ -1612,6 +1640,7 @@ function setLayer(n){
   if(lsel===n){ clearLayer(); drawRead(); return; }
   sel=null; rmode=null; lsel=n; legendRender(); if(SYN) SYN.hl(n);
   drawRail(); drawRead(); if(vmode!=='hardware') paint();
+  if(LAYOUT&&!tourQuiet) LAYOUT.readChanged('Layer '+n);
 }
 function layerRead(n){
   const L=D.chain14.layers.find(l=>l.n===n); if(!L) return;
@@ -1619,7 +1648,7 @@ function layerRead(n){
   $('#read').innerHTML=`<p style="margin:0 0 6px"><button class="pbtn" data-back="1">← Overview</button></p>
    <h2 class="lbl">Layer ${L.n} of 14${L.choke?' · chokepoint':''}</h2><h3>${esc(L.name)}</h3>
    <p class="role" style="color:var(--fg)">${esc(L.desc)}</p>
-   <p class="note">In the 3D network above, the synthetic firms in this layer are lit up. The real companies are listed below, each with the links the sources record.</p>
+   <p class="note">In the synthetic 3D network further down, the synthetic firms in this layer are lit up. The real companies are listed below, each with the links the sources record.</p>
    ${L.models.length?L.models.map(k=>`<div class="tvcard" style="margin-top:10px"><h3>${esc(modelName(k))}</h3><div class="chainview" data-cview="${esc(k)}" style="height:260px;position:relative"></div></div>`).join(''):'<p class="note">No 3D component model is built for this layer yet.</p>'}
    <hr><h2 class="lbl">Real companies in this layer (${cos.length})</h2>
    ${cos.map(coRow).join('')||'<p class="note">No company in data.json is mapped to this layer yet.</p>'}
@@ -1644,7 +1673,7 @@ const HW_DIE={wafer:0x5b6ee8,euv:C3.si}; /* the small squares drawn on a wafer *
    The patterns say which part names each record speaks about. The match is made by this site, so every flag is labelled derived. */
 const HW_RISK_LAYER={1:/quartz|gallium|germanium/i,4:/tin-plasma|mirror chain|13\.5 ?nm|EUV/i,7:/made by TSMC|compute die|logic die|GPU die|printed on it|chiplet/i,8:/HBM|stacked DRAM/i,9:/CoWoS|interposer|substrate|package/i};
 const HW_RISK_CONC=[[/advanced packaging/i,/CoWoS|interposer/i],[/server integration/i,/compute trays|tray chassis/i],[/Leading-edge foundry/i,/made by TSMC/i],[/HBM memory/i,/HBM|stacked DRAM/i],[/EUV/i,/13\.5 ?nm|EUV/i],[/Gallium/i,/gallium/i]];
-let HWX=null, FILM=null; /* add-on tools and the film, set up at start (hw-extras.js, teardown-film.js) */
+let HWX=null, FILM=null, LAYOUT=null; /* add-on tools and the film, set up at start (hw-extras.js, teardown-film.js) */
 let hwModel=null, hwUI={f:0,view:'AUTO',iso:false,risk:false,hover:null}, hwTween=0, hwTour={on:false,i:0,timer:null,off:null};
 
 const HW_SHARES=HwRisk.shareRecords(D);
@@ -2389,7 +2418,9 @@ if(window.TeardownFilm&&window.HwKit) FILM=TeardownFilm({esc,reduce,cName,PRODUC
   records:hwRiskRecords,shares:HW_SHARES,threshold:HwRisk.THRESHOLD,miniSvg:HwKit.miniSvg,addFanBlades:HwKit.addFanBlades,
   feedFor:(label,i,pid)=>HWX?HWX.feedFor(label,i,pid):[],
   onOpen:()=>{ hwIdleCancel(); hwTourStop(); hwHalt(); }});
+if(window.StageLayout) LAYOUT=StageLayout();
 drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); route(); initViewsTour();
 addEventListener('hashchange',route);
+addEventListener('resize',()=>{ const el=$('#globe'); if(globe&&el.clientWidth) globe.width(el.clientWidth).height(el.clientHeight); });
 })();
 </script>
