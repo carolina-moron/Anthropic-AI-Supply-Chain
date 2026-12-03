@@ -320,7 +320,7 @@ def build(research):
         ("The Human Architecture of Cyber Risk (thesis), Gabaldon, B.", "Thesis", "2026", "threat types TT1 to TT8, FMA-C method, INS-01, INS-02", "local document; no URL"),
         ("NYU SPS course deck: Anthropic Supply Chain, Third-Party and Integrated Risk Assessment", "Project author (student case study)", "2026-12", "riskmap G1, G2, G3, M1, M2, V1; planned actions cited as deck CYB-02, CYB-03; illustrative internal gaps", "local document; no URL"),
         ("ISO/IEC 27001:2022", "ISO/IEC", "2022", "control and clause references", "licensed standard; report says exact wording should be checked against it"),
-        ("ISO/IEC 27001:2022 to NIST CSF 2.0 informative reference", "NIST", "", "framework crosswalk", "NOT retrieved (report Tab 5)"),
+        ("ISO/IEC 27001:2022 informative references in the NIST CSF 2.0 Reference Tool export", "NIST", "2026-12-03", "check of the framework crosswalk", "retrieved 2026-12-03: https://csrc.nist.gov/extensions/nudp/services/json/csf/download?olirids=all (user-generated download, not an official NIST publication; report Tab 5)"),
         ("Reference reading: Clinton, Jones, McCarthy; Axiom and FTK; CISA and SANS guidance", "Various", "", "background only", "edition details not added; not to be cited yet"),
         ("Sayari Graph records", "Sayari", "2026-12-03", "network links, company flags, grade S items", "queried through Sayari tools; no record ids returned (research gap 29)"),
         ("Morningstar article citing the S-1", "Morningstar", "", "AI-01 revenue context", "NOT opened: HTTP 403 (assessment report, Tab 9)"),
