@@ -647,7 +647,7 @@ function mountViewer(el,keyEl,id,zoom=1,labels=false){
   g.position.sub(ctr); g.updateMatrixWorld(true); parts.forEach(o=>{ const c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); o.userData.dir=c.lengthSq()>1e-6?c.normalize():null; });
   pivot.add(g); pivot.scale.setScalar(3.3*zoom/Math.max(size.x,size.y,size.z)); pivot.rotation.set(.5,-.6,0); scene.add(pivot);
   if(keyEl) keyEl.innerHTML=key.map(([c,t])=>`<span><i style="background:${hex(c)}"></i>${esc(t)}</span>`).join('');
-  const fit=()=>{const w=el.clientWidth||300,h=el.clientHeight||220; renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix()};
+  const fit=()=>{const w=el.clientWidth||300,h=el.clientHeight||220; renderer.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix()};
   fit(); const ro=new ResizeObserver(fit); ro.observe(el);
   let drag=null, spin=!reduce, raf=0, dead=false;
   const dn=e=>{drag=[e.clientX,e.clientY]; spin=false; el.setPointerCapture&&el.setPointerCapture(e.pointerId)};
