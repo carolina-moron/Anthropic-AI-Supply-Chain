@@ -247,6 +247,16 @@ svg text.big{font-size:18px !important}
 .read{min-width:0;max-width:100%}
 .read .chainview{width:100%;max-width:100%;box-sizing:border-box}
 #vlayers .chainrow{grid-template-columns:28px minmax(0,1fr) auto}
+/* views tour: a visible cursor and caption; the page's own controls do the work */
+#demoCursor{position:fixed;left:0;top:0;width:16px;height:22px;pointer-events:none;z-index:10000;transition:transform .7s cubic-bezier(.45,.05,.2,1);will-change:transform;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+#demoCursor[hidden],#demoCaption[hidden]{display:none}
+#demoCursor svg{display:block}
+#demoCursor.click::after{content:"";position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;border:2px solid var(--ice);animation:vtRip .5s ease-out}
+@keyframes vtRip{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
+#demoCaption{position:fixed;left:0;top:0;z-index:10000;pointer-events:none;max-width:300px;padding:7px 10px;background:var(--panel);color:var(--fg);border:1px solid var(--ice);border-radius:4px;font-size:13px;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,0,.45);transition:left .7s cubic-bezier(.45,.05,.2,1),top .7s cubic-bezier(.45,.05,.2,1)}
+#demoCaption.end{left:50%!important;top:auto!important;bottom:16px;transform:translateX(-50%);max-width:90vw}
+#viewsHud{pointer-events:auto}
+@media (prefers-reduced-motion:reduce){#demoCursor,#demoCaption{transition:none}}
 </style>
 
 <div class="app">
@@ -1669,7 +1679,76 @@ function route(){
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); window.scrollTo({top:0}); }
   else window.scrollTo({top:0});
 }
-drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); route();
+/* ---- Views tour: a visible cursor glides to real controls, pauses, clicks; the page responds. Synthetic demo is untouched. ---- */
+const VT_GLIDE=700, VT_HOVER=400, VT_HOLD=900;
+let vtRun=0, vtBusy=false;
+const vtWait=ms=>new Promise(r=>setTimeout(r,ms));
+const vtVisible=el=>!!el&&el.getClientRects().length>0;
+const vtFirst=sel=>[...document.querySelectorAll(sel)].find(vtVisible)||null;
+const VT_STEPS=[
+ {find:()=>vtFirst('.vt button[data-v="globe"]'), label:'This is the globe: each dot is a country in the chain, coloured by its tier.'},
+ {find:()=>vtFirst('#clist [data-c]'), label:'Clicking a country opens its readout: policies, restrictions, value-chain role and cases.'},
+ {find:()=>vtFirst('#lgleg [data-lay]'), label:'Layers isolate one stage of the chain.'},
+ {find:()=>vtFirst('.vt button[data-v="map"]'), label:'The same countries on a flat map.'},
+ {find:()=>vtFirst('.vt button[data-v="hardware"]'), label:'Hardware, piece by piece: each product\'s parts.'},
+ {find:()=>vtFirst('#hwstage [data-hwp]'), label:'Selecting a product shows its parts and what it is used for.'}
+];
+function vtPlace(x,y){
+  const cur=document.getElementById('demoCursor'), cap=document.getElementById('demoCaption');
+  cur.style.transform=`translate(${x}px,${y}px)`;
+  const flip=x+22+300>innerWidth;
+  cap.style.left=(flip?Math.max(8,x-308):x+22)+'px';
+  cap.style.top=Math.min(y+22,innerHeight-60)+'px';
+}
+function vtCaption(t){ const cap=document.getElementById('demoCaption'); cap.classList.remove('end'); cap.textContent=t; cap.hidden=!t; }
+function vtHide(){ document.getElementById('demoCursor').hidden=true; document.getElementById('demoCaption').hidden=true; }
+function vtAbort(){ if(!vtBusy) return; vtRun++; vtBusy=false; document.removeEventListener('pointerdown',vtAbort,true); vtHide(); }
+async function moveAndClick(target,label,run){
+  if(!vtVisible(target)) return false;
+  target.scrollIntoView({block:'center'});
+  await vtWait(250); if(run!==vtRun) return false;
+  const r=target.getBoundingClientRect(), cur=document.getElementById('demoCursor');
+  cur.hidden=false; cur.classList.remove('click');
+  vtPlace(r.left+r.width/2, r.top+r.height/2);
+  vtCaption(label);
+  await vtWait(VT_GLIDE); if(run!==vtRun) return false;
+  await vtWait(VT_HOVER); if(run!==vtRun) return false;
+  cur.classList.add('click');
+  try{ target.click(); }catch(err){ console.warn('views tour: click failed', err); }
+  await vtWait(VT_HOLD);
+  return run===vtRun;
+}
+async function vtRunTour(){
+  if(vtBusy) return;
+  const run=++vtRun; vtBusy=true;
+  document.addEventListener('pointerdown',vtAbort,true);
+  const view=document.getElementById('v-globe'); if(view) view.scrollIntoView({block:'start'});
+  vtCaption(''); await vtWait(600);
+  for(const s of VT_STEPS){
+    if(run!==vtRun) return;
+    const el=s.find(); if(!el) continue; // control missing: skip this step
+    await moveAndClick(el,s.label,run);
+  }
+  if(run!==vtRun) return;
+  vtBusy=false; document.removeEventListener('pointerdown',vtAbort,true);
+  vtHide();
+  const cap=document.getElementById('demoCaption');
+  cap.textContent='Demo finished. Click any control to explore.'; cap.classList.add('end'); cap.hidden=false;
+  setTimeout(()=>{ if(!vtBusy && cap.classList.contains('end')) cap.hidden=true; },6000);
+}
+function initViewsTour(){
+  document.body.insertAdjacentHTML('beforeend',
+   '<div id="demoCursor" hidden aria-hidden="true"><svg width="16" height="22" viewBox="0 0 16 22"><path d="M1 1L1 17L5.2 13L8 19.4L10.6 18.3L7.9 12L13.6 12Z" fill="#ffffff" stroke="#060a13" stroke-width="1.4" stroke-linejoin="round"/></svg></div>'+
+   '<div id="demoCaption" hidden role="status" aria-live="polite"></div>');
+  const hud=document.querySelector('.hud.t');
+  if(hud) hud.insertAdjacentHTML('beforeend','<button class="pbtn" id="viewsHud" type="button">Show me the views</button>');
+  const nav=document.getElementById('nav');
+  if(nav) nav.insertAdjacentHTML('beforeend','<a href="#globe" id="viewsTour" data-r="views" style="border:1px solid var(--accent,#6fd3ff);border-radius:6px">▶ Show me the views</a>');
+  const go=e=>{ if(e) e.preventDefault(); vtRunTour(); };
+  document.getElementById('viewsHud').addEventListener('click',go);
+  document.getElementById('viewsTour').addEventListener('click',go);
+}
+drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); route(); initViewsTour();
 addEventListener('hashchange',route);
 })();
 </script>
