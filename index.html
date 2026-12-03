@@ -192,6 +192,9 @@ table.mx tbody th{white-space:nowrap;vertical-align:middle}
 #v-doc{overflow:visible;margin-top:22px;padding-top:18px;border-top:2px solid var(--line)}
 .layer{scroll-margin-top:16px;padding-top:6px;margin-bottom:34px}
 .layerx{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.synkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0;font-size:12px}
+.synkey .sk{display:inline-flex;align-items:center;gap:4px}
+.synkey .sk i{display:inline-block;width:10px;height:10px;border-radius:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tvsum{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0}
 .gstack{display:flex;height:10px;min-width:180px;flex:1;border-radius:3px;overflow:hidden;background:var(--line)}
@@ -282,7 +285,9 @@ svg text.big{font-size:18px !important}
       </div>
       <div class="panel netpanel">
         <p class="netlbl"><span class="pill">SYNTHETIC</span> Every firm in this network is invented for illustration. Each has three providers and three buyers, except at the two ends of the chain. The real companies are in the readout on the right, each with the links its sources record.</p>
+        <div class="synkey" id="synkey"></div>
         <div id="syn3d" style="height:440px;position:relative"></div>
+        <button class="pbtn" id="syn3dreset" type="button" style="margin:8px 0">Reset view</button>
         <div id="syn3dinfo" class="netinfo"></div>
       </div>
     </div>
@@ -863,7 +868,10 @@ function drawSynth(){
   const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
   G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x6b7a8f,transparent:true,opacity:0.5})));
   const info=$('#syn3dinfo');
-  const show=n=>{ const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
+  let zoomId=null;
+  $('#synkey').innerHTML=D.chain14.layers.map(l=>`<span class="sk"><i style="background:hsl(${(l.n/15*360).toFixed(0)} 70% 62%)"></i>${l.n}. ${esc(l.name)}</span>`).join('')+'<p class="note">Each colour is one layer of the chain. Grey lines link each point to the points in the next layer. Click a point to zoom in; its providers and buyers appear below. Points outside a selected layer are dimmed.</p>';
+  $('#syn3dreset').onclick=()=>{ zoomId=null; info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>'; };
+  const show=n=>{ zoomId=n.id; const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
     const list=(arr,none)=>arr.length?arr.map(x=>esc(x.name)).join('<br>'):`<small>${none}</small>`;
     info.innerHTML=`<b>${esc(n.name)}</b> <span class="pill">SYNTHETIC</span><br><small>Layer ${n.layer} · ${esc(n.stage)} · ${esc(n.iso)}</small>`+
       `<p><b>Providers (${sup.length})</b><br>${list(sup,'None in this model: the chain starts here, so this point has fewer than 3 providers.')}</p>`+
@@ -877,7 +885,10 @@ function drawSynth(){
   c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY}; moved=0;});
   c.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); G.rotation.y+=dx*0.006; G.rotation.x+=dy*0.006; drag={x:e.clientX,y:e.clientY}; });
   c.addEventListener('pointerup',e=>{ if(moved<5){ const r=c.getBoundingClientRect(); mouse.x=((e.clientX-r.left)/r.width)*2-1; mouse.y=-((e.clientY-r.top)/r.height)*2+1; ray.setFromCamera(mouse,cam); const h=ray.intersectObjects(meshes)[0]; if(h) show(h.object.userData.n); } drag=null; });
-  (function loop(){ if(!el.isConnected) return; if(!drag) G.rotation.y+=0.002; renderer.render(scene,cam); requestAnimationFrame(loop); })();
+  (function loop(){ if(!el.isConnected) return;
+    if(zoomId){ G.updateMatrixWorld(true); const p=P[zoomId].clone(); G.localToWorld(p); cam.position.lerp(p.clone().add(new THREE.Vector3(0,0,6)),0.08); cam.lookAt(p); }
+    else { cam.position.lerp(new THREE.Vector3(0,0,30),0.08); cam.lookAt(0,0,0); if(!drag) G.rotation.y+=0.002; }
+    renderer.render(scene,cam); requestAnimationFrame(loop); })();
 }
 
 /* ---- Chip anatomy: schematic exploded view (teaching model, not to scale) ---- */
