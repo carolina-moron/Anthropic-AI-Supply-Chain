@@ -747,6 +747,7 @@ function drawDoc(p){
     if(b.type==='suppliers') return suppliersBlock();
     if(b.type==='chip3d') return chip3dBlock();
     if(b.type==='ownpie') return ownpieBlock();
+    if(b.type==='summary') return `<section class="panel" style="border-left:3px solid var(--ice)"><h2>${esc(b.title||'Summary')}</h2><ul style="margin:8px 0 0 18px;color:var(--fg);line-height:1.55">${b.items.map(x=>`<li style="margin:6px 0">${x}</li>`).join('')}</ul></section>`;
     if(b.type==='warn') return `<div class="warn">${b.html}</div>`;
     if(b.type==='prose') return `<section><h2>${esc(b.title)}</h2><div class="prose">${b.html}</div></section>`;
     if(b.type==='sources') return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><ol class="sources">${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.publisher)}${s.date?' · '+esc(s.date):''}</small></li>`).join('')}</ol></section>`;
