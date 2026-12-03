@@ -459,6 +459,7 @@ document.addEventListener('click',e=>{
   const cf=e.target.closest('[data-cqf]'); if(cf){ cq=cf.dataset.cqf; ctier='all'; cgrp='country'; csel=null; return; }
   const fmb=e.target.closest('[data-fm]'); if(fmb){ fmSel=fmb.dataset.fm; route(); return; }
   const rk=e.target.closest('[data-rk]'); if(rk){ rkSel=rk.dataset.rk; const el=document.getElementById('rkdetail'); if(el) el.innerHTML=riskDetail(rkSel); return; }
+  const bs=e.target.closest('[data-bstage]'); if(bs){ bomStage=+bs.dataset.bstage; route(); return; }
   const rmb=e.target.closest('[data-rm]'); if(rmb){ rackModel=rmb.dataset.rm; rkSelNode=null; route(); return; }
   const rn=e.target.closest('[data-rn]'); if(rn){ rkSelNode=rn.dataset.rn; route(); return; }
   const og=e.target.closest('[data-og]'); if(og){ oSel=og.dataset.og; route(); return; }
@@ -1118,15 +1119,19 @@ function concentrationBlock(){
    <p class="note" style="margin-top:10px">Grades: E = estimate, R = reported, D = disclosed. Figures from different sources are not added together.</p></section>`;
 }
 /* teardown breakdown: 3D rack broken into parts, bill of materials and maker signals */
-let bomView=null;
+let bomView=null, bomStage=0;
 function bomBlock(){
   const B=D.bom; if(!B) return '';
   const groups={}; B.parts.forEach(p=>(groups[p.group]=groups[p.group]||[]).push(p));
   const parts=Object.keys(groups).map(g=>`<h2>${esc(g)}</h2><div class="tvcards">${groups[g].map(p=>`<article class="tvcard"><h3>${esc(p.part)}</h3><div class="tvf"><small>Id</small><div>${esc(p.id)}</div></div><div class="tvf"><small>Maker</small><div>${p.maker?esc(p.maker):'<span class="note">not named in the file</span>'}</div></div>${p.count!=null?`<div class="tvf"><small>Count</small><div>${esc(p.count)}</div></div>`:''}${p.note?`<div class="tvf"><div>${esc(p.note)}</div></div>`:''}</article>`).join('')}</div>`).join('');
   const makers=Object.entries(B.makers).map(([m,v])=>`<article class="tvcard"><h3>${esc(m)} <span class="pill" style="margin-left:6px">${esc(v.status)}</span></h3>${v.signals.map(s=>`<div class="tvf"><div>${esc(s)}</div></div>`).join('')}${v.sayari?`<div class="tvf"><small>Sayari record</small><div><a href="${esc(v.sayari)}" target="_blank" rel="noopener">Open in Sayari Graph</a></div></div>`:''}</article>`).join('');
-  return `<section><p class="sub">${esc(B.source)} <a href="${esc(B.source_url)}" target="_blank" rel="noopener">Source</a></p>
+  const byId=Object.fromEntries(B.parts.map(x=>[x.id,x]));
+  const st=B.stages||[], cur=bomStage, bar=`<div class="pbtns" style="justify-content:center;margin:6px 0">${st.map((s,i)=>`<button class="pbtn" data-bstage="${i}" aria-pressed="${i===cur}">${i+1}. ${esc(s.t)}</button>`).join('')}</div>`;
+  const sc=st[cur]; const stHtml=sc?`<div class="panel" style="padding:12px;margin-top:8px"><span class="lbl">Stage ${cur+1} of ${st.length} · ${esc(sc.t)}</span><p style="margin:6px 0;color:var(--fg)">${esc(sc.text)}</p><div class="tvcards">${sc.parts.map(k=>{const x=byId[k]; return x?`<article class="tvcard"><h3>${esc(x.part)}</h3>${x.maker?`<div class="tvf"><small>Maker</small><div>${esc(x.maker)}</div></div>`:''}</article>`:'';}).join('')}</div></div>`:'';
+  return `<section><p class="sub">${esc(B.source)} <a href="${esc(B.source_url)}" target="_blank" rel="noopener">Source</a></p>${bar}
    <div class="panel" style="padding:8px"><div id="bomv" style="height:420px;position:relative"></div>
    <label class="lbl" style="display:block;margin-top:8px;font-size:12px">Break the rack apart: <input id="bomexp" type="range" min="0" max="100" value="0" style="width:60%;vertical-align:middle"></label></div>
+   ${stHtml}
    <h2>Risk signals by maker</h2><p class="sub">Sayari flags and paths. A path or "possibly the same" link is a screen, not a finding.</p><div class="tvcards">${makers}</div>
    <h2>Bill of materials (${B.parts.length} lines)</h2>${parts}</section>`;
 }
@@ -1304,7 +1309,7 @@ function route(){
     document.querySelectorAll('[data-tvb]').forEach(el=>tvRender(+el.dataset.tvb));
     if(page.blocks.some(b=>b.type==='chain14')) chainMount();
     if(page.blocks.some(b=>b.type==='chip3d')){ if(chipView) chipView.dispose(); chipView=mountViewer($('#chipv'),null,chipSel); }
-    if(page.blocks.some(b=>b.type==='bom')){ if(bomView) bomView.dispose(); bomView=mountViewer($('#bomv'),null,'lenovo-rack'); }
+    if(page.blocks.some(b=>b.type==='bom')){ if(bomView) bomView.dispose(); bomView=mountViewer($('#bomv'),null,'lenovo-rack'); if(bomView&&bomView.explode) bomView.explode(bomStage/6); }
     if(page.blocks.some(b=>b.type==='hardware')){ const p=prodById[hsel]||PRODUCTS[0]; if(p) hv=mountViewer($('#hv'),$('#hvk'),p.model); } }
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); }
 }
