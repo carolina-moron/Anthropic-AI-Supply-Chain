@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>AI Company Incident Heatmap</title>
+<style>
+:root{color-scheme:light;
+ --cream:#F3EFE6;--char:#23211D;--rust:#A9492B;--rust-light:#E59A75;--paper:#FBF9F4;--line:#CFC6B4;--mute:#4E4A42;
+ --serif:"EB Garamond",Garamond,"Hoefler Text","Times New Roman",Georgia,serif;
+ --sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+html{font-size:19px}
+body{margin:0;background:var(--cream);color:var(--char);font:19px/1.55 var(--sans);overflow-wrap:break-word}
+a{color:var(--rust);text-underline-offset:3px}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:16px}
+header{background:var(--char);color:var(--cream);padding-block:24px 28px}
+header a{color:var(--rust-light)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.2;margin:0 0 12px}
+h1{font-size:40px}
+h2{font-size:31px;margin-top:44px;border-bottom:3px solid var(--rust);padding-bottom:6px}
+h3{font-size:25px;margin-top:20px}
+p{margin:0 0 12px}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin:16px 0}
+.dark{background:var(--char);color:var(--cream);border-color:var(--char)}
+.dark a{color:var(--rust-light)}
+.warn{border-left:8px solid var(--rust)}
+button{font:600 18px/1.3 var(--sans);cursor:pointer;color:var(--char);background:var(--paper);border:2px solid var(--char);border-radius:6px;padding:10px 16px}
+button[aria-pressed="true"]{background:var(--rust);border-color:var(--rust);color:#fff}
+button:focus-visible,a:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:3px solid var(--rust);outline-offset:2px}
+.toggle{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+#synth-banner{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--rust);color:#fff;font-weight:700;padding:12px 16px;border:3px dashed #fff;margin:12px 0}
+.scroll{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:17px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--char);color:var(--cream);font-weight:600}
+td{background:var(--paper)}
+.heat{min-width:1120px;table-layout:fixed;background:var(--paper)}
+.heat th,.heat td{border:1px solid var(--char);padding:0}
+.heat thead th{background:var(--paper);color:var(--char);font-size:16px;font-weight:600;letter-spacing:-.01em;vertical-align:bottom;text-align:center;padding:8px 1px;overflow-wrap:normal;hyphens:manual}
+.heat thead th:first-child{width:200px}
+.heat tbody th,.heat thead th:first-child{position:sticky;left:0;z-index:1}
+.heat tbody th{background:var(--paper);color:var(--char)}
+.heat button{display:block;width:100%;height:100%;min-height:92px;border:0;border-radius:0;background:transparent;color:inherit;padding:6px}
+.heat tbody th button{text-align:left;font-size:17px;padding:8px 10px}
+.heat td button{font-size:19px;font-variant-numeric:tabular-nums}
+.heat button:focus-visible{outline:4px solid #1d4ed8;outline-offset:-5px}
+.heat button[aria-pressed="true"]{box-shadow:inset 0 0 0 4px #1d4ed8;background:transparent;color:inherit}
+.heat tbody th button[aria-pressed="true"]{color:var(--char)}
+.legend{max-width:620px;margin:14px 0}
+.legend .bar{height:22px;border:1px solid var(--char);background:linear-gradient(90deg,#ffffcc,#ffeda0,#fed976,#feb24c,#fd8d3c,#fc4e2a,#e31a1c,#bd0026,#800026)}
+.legend .ticks{display:flex;justify-content:space-between;font-size:16px}
+.tag{display:inline-block;font-size:16px;font-weight:700;border:2px solid var(--char);border-radius:999px;padding:0 10px;margin:0 6px 4px 0;background:var(--paper);color:var(--char)}
+.tag.syn{background:var(--rust);border-color:var(--rust);color:#fff}
+.tag.p1{background:var(--rust-light);border-color:var(--char)}
+.rec{border-top:1px solid var(--line);padding-block:12px}
+.rec p{margin:0 0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
+.grid .box{margin:0}
+dl{margin:8px 0 0}
+dt{font-weight:700}
+dd{margin:0 0 6px}
+.codes{color:var(--mute)}
+details summary{cursor:pointer;font-weight:600;padding-block:8px}
+footer{margin-top:48px;padding-block:24px 40px;background:var(--char);color:var(--cream)}
+footer a{color:var(--rust-light)}
+ul{padding-left:24px}
+li{margin-bottom:8px}
+@media (max-width:760px){
+ h1{font-size:32px}
+ h2{font-size:27px}
+ .heat thead th:first-child{width:150px}
+ .heat{min-width:1040px}
+ .stack thead{display:none}
+ .stack,.stack tbody,.stack tr,.stack td{display:block;width:100%}
+ .stack tr{margin-bottom:14px;border:2px solid var(--char)}
+ .stack td::before{content:attr(data-h) ": ";font-weight:700}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<p><a href="index.html">&larr; Back to the supply chain site</a> &nbsp; <a href="assessment/report.html">Risk register</a></p>
+<h1>Security incidents disclosed by or about AI companies</h1>
+<p id="intro">Which kinds of action and consequence tend to occur together, and what to do about each group. Defensive use only: incidents are described by category, not by technique.</p>
+</div></header>
+
+<main class="wrap">
+<noscript><div class="box warn">This page needs JavaScript to draw the heatmap and tables.</div></noscript>
+
+<div class="box warn" id="headline"></div>
+
+<h2 id="h-heat">Cluster heatmap</h2>
+<div class="toggle" role="group" aria-label="Which records to cluster">
+<button type="button" data-mode="real" aria-pressed="true">Real incidents only</button>
+<button type="button" data-mode="mixed" aria-pressed="false">Real + synthetic</button>
+</div>
+<div id="synth-banner" role="status" hidden></div>
+<h3 id="heat-title"></h3>
+<p>Each cell is the share of records in the cluster that have that feature (0.00 to 1.00). Select a number to list the records that have the feature, or a cluster name to list all its records. On a narrow screen, scroll the table sideways.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Heatmap, scrolls sideways"><table class="heat" id="heat"></table></div>
+<div class="legend" aria-label="Colour scale"><div>Mean prevalence in cluster (pale = rare, dark red = common)</div><div class="bar"></div><div class="ticks"><span>0.0</span><span>0.2</span><span>0.4</span><span>0.6</span><span>0.8</span><span>1.0</span></div></div>
+<div class="grid" id="sizes"></div>
+<div class="box" id="drill" aria-live="polite"><p>Nothing selected yet. Select a cell or a cluster above.</p></div>
+
+<h2>Is four clusters justified?</h2>
+<div id="stability"></div>
+
+<h2>Proposed actions for each cluster</h2>
+<p>These are <strong>proposals</strong>, not adopted controls or evidence of what any company does today. The framework mappings (NIST CSF 2.0 categories, ISO/IEC 27001:2022 Annex A controls) are our proposed reading and need review. Register IDs refer to the <a href="assessment/report.html">cyber risk assessment</a> for Anthropic's compute supply chain. The actions follow the real-only clusters, and because those are unstable, treat the grouping as a way to organise the work, not as a finding.</p>
+<div class="box dark" id="top3"></div>
+<div id="actions"></div>
+
+<h2>All real incidents</h2>
+<p id="real-note"></p>
+<div class="scroll"><table class="stack" id="table"></table></div>
+
+<h2>How this was built</h2>
+<h3>The ten features</h3>
+<p>The categories follow the reference figure and resemble VERIS action and attribute categories. Our definitions are simplified and are not a full VERIS coding. In particular, "Misuse" here also covers account holders who break usage terms and agents that go beyond what they were allowed to do.</p>
+<dl id="defs"></dl>
+<h3>Roles and evidence status</h3>
+<p>Each record has exactly one role, so that being attacked, having a product used against others, a weak supplier, an own mistake and a model acting on its own stay apart. One event can harm several organisations: it is counted once, under the role shown, and others affected are named in the description.</p>
+<dl id="roles"></dl>
+<h3>Synthetic data method and limits</h3>
+<ol>
+<li>Draw a role with probability equal to its share of the real records.</li>
+<li>For each of the ten features, independently set 1 with probability equal to that feature's share among real records of that role. No smoothing.</li>
+<li>Redraw any record with all ten features at 0. Repeat until there are <span id="n-syn"></span> records. Random seed <span id="seed"></span>.</li>
+</ol>
+<p><strong>Limits.</strong> Synthetic records are not incidents and add no new information. They only repeat the patterns, and the biases, of the real records. Features are drawn independently within a role, so real combinations are blurred and combinations that never happened can appear. A feature never seen for a role never appears for it. Any apparent gain in cluster size or stability comes from the generator, not from evidence. They carry no company name, date or source.</p>
+<h3>Clustering method</h3>
+<p>K-means on the ten 0/1 features with squared Euclidean distance, k-means++ starting points, 50 restarts, fixed seeds. Clusters are numbered from largest to smallest. Stability: 200 bootstrap resamples are clustered again and compared with the full result using the adjusted Rand index (1 = identical grouping, about 0 = chance). The script is <a href="tools/cluster_incidents.py">tools/cluster_incidents.py</a>; its output is <a href="data/incidents-data.js">data/incidents-data.js</a>.</p>
+
+<h2>Limitations</h2>
+<ul>
+<li><strong>Disclosure bias.</strong> Only what someone chose to publish and we managed to open is here. Companies that report more look worse. Anthropic accounts for <span id="n-anth"></span> of the records, including its own detailed threat and evaluation reports, so this is not a comparison between companies and not a rate of incidents.</li>
+<li><strong>Uneven search.</strong> Other companies' misuse reports were not opened case by case, so the "model misused against others" role is dominated by Anthropic. Anthropic's September 2026 threat report was read only in part (its influence-operation cases are not counted as security incidents here).</li>
+<li><strong>Leads left out because the page would not open.</strong> These were seen in search results but are not counted: a reported Meta model evaluation breach (August 2026), reported public posting of user images by OpenAI models (September 2026), and a breach at an AI training-data vendor (Mercor, 2026). Absence from this page does not mean an event did not happen.</li>
+<li><strong>Small sample.</strong> <span id="n-real"></span> records over ten features is too few for stable clusters. One added record can move others between clusters.</li>
+<li><strong>One coder.</strong> The 0/1 coding is one coder's judgement (an AI assistant, not independently checked) from the cited page. Some pages were read through a summarising fetch tool; verify against the source before relying on any detail.</li>
+<li><strong>Unlike events.</strong> Test-environment events, criminal campaigns reported as one record each, and accidental exposures differ greatly in scale and harm. Each counts once; severity is not weighted. Anthropic's multi-case reports are split into one record per case, which raises their weight.</li>
+<li><strong>Empty columns.</strong> No record is coded Physical or Environmental. That reflects what these companies disclose, not an absence of such risk.</li>
+<li><strong>Descriptive, not predictive.</strong> Clusters summarise past disclosures. They do not estimate likelihood, assign blame or forecast the next incident.</li>
+</ul>
+
+<h2>Source of the chart design</h2>
+<div class="box">
+<p>The layout and the ten features follow <strong>Figure 3, "Cluster heatmap", page 14</strong> of Brianna Gabaldon, <em>The Human Architecture of Cyber Risk: How Micro-Businesses Operate Beyond Conventional Frameworks</em>, MS thesis, New York University School of Professional Studies, submitted April 20, 2026 (the heatmap appears again on page 42). That figure clusters 10,038 incidents from the Verizon community database (VCDB) at k=4, with a reported silhouette of 0.483 (pages 40&ndash;41). Its data and results are not reused here; everything on this page is computed from the records above.</p>
+<p>A note for readers of the thesis: its text and Table 3 (pages 15 and 41&ndash;43) describe cluster 0 as "mixed / low prevalence", while the figure shows cluster 0 with Physical at 0.99 and Availability Disruption at 0.76. Check this with the author before quoting either.</p>
+</div>
+</main>
+<footer><div class="wrap"><p>All sources accessed <span id="accessed"></span>. No private individual involved in an incident is named. <a href="index.html">Back to index</a>.</p></div></footer>
+
+<script src="data/incidents-data.js"></script>
+<script>
+(function(){
+"use strict";
+var D=window.INCIDENTS, $=function(id){return document.getElementById(id)};
+if(!D){$("headline").textContent="The data file data/incidents-data.js did not load.";return}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var F=D.features, byId={};
+D.real.concat(D.synthetic).forEach(function(r){byId[r.id]=r});
+var R=D.results, mode="real", selected=null;
+var STOPS=["#ffffcc","#ffeda0","#fed976","#feb24c","#fd8d3c","#fc4e2a","#e31a1c","#bd0026","#800026"];
+function colour(v){
+ var t=Math.max(0,Math.min(1,v))*(STOPS.length-1), i=Math.min(STOPS.length-2,Math.floor(t)), f=t-i;
+ var a=parseInt(STOPS[i].slice(1),16), b=parseInt(STOPS[i+1].slice(1),16);
+ var rgb=[16,8,0].map(function(s){return Math.round(((a>>s)&255)*(1-f)+((b>>s)&255)*f)});
+ var lum=rgb.map(function(c){c/=255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4)});
+ var L=0.2126*lum[0]+0.7152*lum[1]+0.0722*lum[2];
+ // black or white, whichever has the higher contrast
+ return{bg:"rgb("+rgb.join(",")+")",fg:(L+0.05)/0.05>=1.05/(L+0.05)?"#000":"#fff"};
+}
+function features(r){return F.filter(function(f,i){return r.x[i]}).map(function(f){return f.label}).join(", ")}
+function sources(r){return r.urls.map(function(u,i){return'<a href="'+esc(u)+'" rel="noopener" target="_blank">'+esc(new URL(u).hostname.replace(/^www\./,""))+(r.urls.length>1?" ("+(i+1)+")":"")+"</a>"}).join(", ")}
+
+function drawHeat(){
+ var res=R[mode];
+ $("heat-title").textContent=(mode==="real"?"K-means cluster profiles: "+res.n+" real incidents":"K-means cluster profiles: "+(res.n-res.n_synthetic)+" real + "+res.n_synthetic+" SYNTHETIC records");
+ var h='<thead><tr><th scope="col">Cluster</th>'+F.map(function(f){return'<th scope="col">'+esc(f.label).replace(/ /g,"<br>").replace("Environmental","Environ&shy;mental")+"</th>"}).join("")+"</tr></thead><tbody>";
+ res.clusters.forEach(function(c,j){
+  h+='<tr><th scope="row"><button type="button" data-c="'+j+'" aria-pressed="false">Cluster '+j+": "+esc(c.name)+"<br>(n = "+c.n+")</button></th>";
+  c.means.forEach(function(v,i){
+   var col=colour(v);
+   h+='<td style="background:'+col.bg+";color:"+col.fg+'"><button type="button" data-c="'+j+'" data-f="'+i+'" aria-pressed="false" aria-label="Cluster '+j+", "+esc(F[i].label)+": "+v.toFixed(2)+'">'+v.toFixed(2)+"</button></td>";
+  });
+  h+="</tr>";
+ });
+ $("heat").innerHTML=h+"</tbody>";
+ $("sizes").innerHTML=res.clusters.map(function(c,j){
+  var roles=Object.keys(c.roles).map(function(k){return c.roles[k]+" &times; "+esc(D.roles[k])}).join("; ");
+  return'<div class="box"><h3>Cluster '+j+": "+esc(c.name)+"</h3><p><strong>"+c.n+" records</strong>"+(mode==="mixed"?" ("+(c.n-c.n_synthetic)+" real, "+c.n_synthetic+" synthetic)":"")+". "+esc(c.summary)+'</p><p class="codes">Roles: '+roles+".</p></div>";
+ }).join("");
+ var b=$("synth-banner");
+ b.hidden=mode!=="mixed";
+ b.textContent=mode==="mixed"?"SYNTHETIC DATA INCLUDED: "+res.n_synthetic+" of "+res.n+" records are computer-generated, not real incidents. Do not quote these figures as evidence.":"";
+ $("drill").innerHTML="<p>Nothing selected yet. Select a cell or a cluster above.</p>";
+ drawStability();
+}
+
+function drill(c,f){
+ var cl=R[mode].clusters[c];
+ var rows=cl.ids.map(function(i){return byId[i]}).filter(function(r){return f===null||r.x[f]});
+ var real=rows.filter(function(r){return!r.synthetic}), syn=rows.filter(function(r){return r.synthetic});
+ var h="<h3>Cluster "+c+": "+esc(cl.name)+(f===null?" (all records)":", with "+esc(F[f].label))+"</h3>";
+ h+="<p>"+real.length+" real"+(mode==="mixed"?", "+syn.length+" synthetic":"")+".</p>";
+ real.forEach(function(r){
+  h+='<div class="rec"><p><strong>'+r.id+" &middot; "+esc(r.org)+": "+esc(r.title)+"</strong></p><p>"+esc(r.date)+" &middot; "+esc(D.roles[r.role])+" &middot; "+esc(D.status[r.status])+"</p><p>"+esc(r.description)+'</p><p class="codes">Coded: '+esc(features(r))+". "+esc(r.rationale)+"</p><p>Source: "+sources(r)+"</p></div>";
+ });
+ if(syn.length){
+  h+='<details><summary><span class="tag syn">SYNTHETIC</span> '+syn.length+" generated records (no source, not incidents)</summary>"+syn.map(function(r){return'<div class="rec"><span class="tag syn">SYNTHETIC</span> '+r.id+": "+esc(features(r))+"</div>"}).join("")+"</details>";
+ }
+ if(!rows.length)h+="<p>No record in this cluster has this feature.</p>";
+ $("drill").innerHTML=h;
+}
+
+function drawStability(){
+ var res=R[mode], s=res.stability, k4=res.diagnostics.filter(function(d){return d.k===res.k})[0];
+ var best=res.diagnostics.reduce(function(a,b){return b.silhouette>a.silhouette?b:a});
+ var h='<div class="box warn"><p><strong>'+(mode==="mixed"?"With synthetic records (not evidence): ":"Real incidents only: ")+"no. The clusters are not stable.</strong> The mean adjusted Rand index over "+s.bootstraps+" resamples is "+s.mean_ari.toFixed(2)+" (10th percentile "+s.p10_ari.toFixed(2)+"; only "+Math.round(s.share_above_075*100)+"% of resamples reach 0.75). Silhouette at k=4 is "+k4.silhouette.toFixed(2)+", which indicates weak separation; it is higher at k="+best.k+" ("+best.silhouette.toFixed(2)+"), and the inertia curve has no clear elbow. k=4 was chosen to match the reference figure, not because the data supports it.</p></div>";
+ h+='<div class="scroll"><table><thead><tr><th scope="col">k (number of clusters)</th><th scope="col">Inertia (elbow; lower is tighter)</th><th scope="col">Silhouette (higher is better)</th></tr></thead><tbody>';
+ res.diagnostics.forEach(function(d){h+="<tr><td>"+d.k+(d.k===res.k?" (shown)":"")+"</td><td>"+d.inertia.toFixed(1)+"</td><td>"+d.silhouette.toFixed(3)+"</td></tr>"});
+ $("stability").innerHTML=h+"</tbody></table></div>";
+}
+
+document.querySelector(".toggle").addEventListener("click",function(e){
+ var b=e.target.closest("button");if(!b)return;
+ mode=b.dataset.mode;
+ [].forEach.call(this.children,function(x){x.setAttribute("aria-pressed",String(x===b))});
+ drawHeat();
+});
+$("heat").addEventListener("click",function(e){
+ var b=e.target.closest("button");if(!b)return;
+ [].forEach.call(this.querySelectorAll("button"),function(x){x.setAttribute("aria-pressed",String(x===b))});
+ drill(+b.dataset.c,b.dataset.f===undefined?null:+b.dataset.f);
+ $("drill").scrollIntoView({block:"nearest"});
+});
+
+// static sections: real records only, except the synthetic method counts
+var real=D.real, n=real.length;
+var roleCounts=Object.keys(D.roles).map(function(k){return real.filter(function(r){return r.role===k}).length+" "+D.roles[k].toLowerCase()});
+$("headline").innerHTML="<p><strong>Read this first.</strong> "+n+" publicly disclosed incidents is too few for stable clusters (mean resampling agreement "+R.real.stability.mean_ari.toFixed(2)+" out of 1). The heatmap is a description of what has been disclosed. It is not a measure of which company is safer and it predicts nothing.</p>";
+$("real-note").textContent=n+" records. By role: "+roleCounts.join("; ")+". Synthetic records are never listed or counted here. Dates are disclosure dates unless the source gives only the event date. Accessed "+D.accessed+".";
+var heads=["ID and date","Organisation","Incident","Role","Evidence status","Coding and reason","Source"];
+$("table").innerHTML="<thead><tr>"+heads.map(function(h){return'<th scope="col">'+h+"</th>"}).join("")+"</tr></thead><tbody>"+real.slice().sort(function(a,b){return b.date.localeCompare(a.date)||a.id.localeCompare(b.id)}).map(function(r){
+ var cells=[r.id+"<br>"+esc(r.date),esc(r.org),"<strong>"+esc(r.title)+"</strong><br>"+esc(r.description),esc(D.roles[r.role]),esc(D.status[r.status]),esc(features(r))+'<br><span class="codes">'+esc(r.rationale)+"</span>",sources(r)+"<br>accessed "+esc(r.accessed)];
+ return"<tr>"+cells.map(function(c,i){return'<td data-h="'+heads[i]+'">'+c+"</td>"}).join("")+"</tr>";
+}).join("")+"</tbody>";
+
+var top=[];
+$("actions").innerHTML=R.real.clusters.map(function(c,j){
+ return"<h3>Cluster "+j+": "+esc(c.name)+" ("+c.n+' incidents)</h3><div class="grid">'+c.actions.map(function(a){
+  if(a.top)top.push(a);
+  return'<div class="box"><p><span class="tag p1">'+a.priority+'</span><span class="tag">Proposed</span></p><p><strong>'+esc(a.title)+"</strong></p><dl><dt>Owner</dt><dd>"+esc(a.owner)+"</dd><dt>2027 target</dt><dd>"+esc(a.target)+"</dd><dt>Success measure</dt><dd>"+esc(a.measure)+"</dd><dt>NIST CSF 2.0 (proposed)</dt><dd>"+esc(a.csf)+"</dd><dt>ISO/IEC 27001:2022 (proposed)</dt><dd>"+esc(a.iso)+'</dd><dt>Register</dt><dd><a href="assessment/report.html">'+esc(a.register.join(", "))+"</a></dd></dl></div>";
+ }).join("")+"</div>";
+}).join("");
+top.sort(function(a,b){return a.top-b.top});
+$("top3").innerHTML="<h3>Start with these three</h3><ol>"+top.map(function(a){return"<li><strong>"+esc(a.title)+"</strong> Owner: "+esc(a.owner)+". Target: "+esc(a.target)+".</li>"}).join("")+"</ol><p>The order is our judgement, not a computed score.</p>";
+
+$("defs").innerHTML=F.map(function(f){return"<dt>"+esc(f.label)+"</dt><dd>"+esc(f.definition)+"</dd>"}).join("");
+$("roles").innerHTML=Object.keys(D.roles).map(function(k){return"<dt>Role: "+esc(D.roles[k])+"</dt><dd>"+real.filter(function(r){return r.role===k}).length+" records</dd>"}).join("")+Object.keys(D.status).map(function(k){return"<dt>Status: "+esc(D.status[k])+"</dt><dd>"+real.filter(function(r){return r.status===k}).length+" records</dd>"}).join("");
+$("n-syn").textContent=D.synthetic.length;
+$("seed").textContent=D.seed;
+$("n-anth").textContent=real.filter(function(r){return r.org==="Anthropic"}).length+" of "+n;
+$("n-real").textContent=n;
+$("accessed").textContent=D.accessed;
+drawHeat();
+})();
+</script>
+</body>
+</html>
