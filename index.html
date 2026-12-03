@@ -1,3 +1,6 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Anthropic Compute Supply Chain</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="net-tools.css">
@@ -14,7 +17,7 @@
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
 }
 html,body{height:100%}
-body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.5;
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.5;
   background-image:radial-gradient(1200px 700px at 50% 38%,#0e1c33 0%,transparent 62%),linear-gradient(#0a1120,#060a13)}
 *{box-sizing:border-box}
 a{color:var(--ice);text-decoration:none} a:hover{text-decoration:underline}
@@ -26,7 +29,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
 /* top bar */
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:12px;border-bottom:1px solid var(--line)}
+html{scroll-padding-top:var(--headh,0px)}
+.top{position:sticky;top:0;z-index:9500;display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;padding-block:calc(8px + env(safe-area-inset-top,0px)) 8px;
+  margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px))) calc(-1 * max(16px,env(safe-area-inset-right,0px)));
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));background:rgba(6,10,19,.97);border-bottom:1px solid var(--line)}
+#menuBtn{display:none}
 .brand{display:flex;align-items:baseline;gap:10px;min-width:0}
 .brand h1{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.06em;text-transform:uppercase;margin:0;text-wrap:balance}
 .brand span{color:var(--dim);font-family:var(--mono);font-size:11px}
@@ -37,7 +44,6 @@ nav a:hover{color:var(--fg);text-decoration:none;border-color:var(--line)}
 nav a[aria-current="page"]{color:var(--bg);background:var(--ice);border-color:var(--ice)}
 nav a[data-r="risk-dashboard"]{border-color:#f2c35b;color:#f2c35b}
 nav a[data-r="risk-dashboard"][aria-current="page"]{background:#f2c35b;color:var(--bg)}
-@media (max-width:900px){nav{flex-wrap:nowrap;overflow-x:auto;width:100%;margin-left:0;scrollbar-width:thin}nav a{white-space:nowrap;flex:none}}
 
 /* kpi strip */
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-bottom:1px solid var(--line)}
@@ -112,7 +118,9 @@ nav a[data-r="risk-dashboard"][aria-current="page"]{background:#f2c35b;color:var
 .note{color:var(--mute);font-size:13px;border-left:2px solid var(--line2);padding-left:10px;margin:12px 0 0}
 
 /* document views */
-.doc{max-width:1360px;margin:0 auto;display:grid;gap:22px}
+.doc{max-width:1360px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+/* phones: nothing may widen the page, or the fixed header and menu no longer fit the screen */
+@media (max-width:900px){ .doc>*,.doc section,.doc section>*,.doc .panel{min-width:0} .doc .pill{white-space:normal} .doc div[style*="grid-template-columns:minmax"]:not(.tvbar){grid-template-columns:minmax(0,1fr) !important} }
 .doc h2{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.05em;text-transform:uppercase;margin:0;text-wrap:balance}
 .doc .prose{max-width:72ch;color:var(--fg)} .doc .prose p{margin:.5em 0} .doc .prose li{margin:.3em 0}
 .doc .sub{color:var(--mute);max-width:80ch;margin:4px 0 0}
@@ -361,6 +369,24 @@ svg text.big{font-size:18px !important}
 #syn3dinfo{overflow-wrap:anywhere}
 details.hwfold2{border-top:1px solid var(--line);padding:4px 0}
 details.hwfold2>summary{cursor:pointer;font-weight:600;padding:5px 0}
+/* header: nothing below 16px; on narrower screens the sections sit behind a Menu button */
+.top{flex-wrap:nowrap}
+.top .brand{flex:0 1 240px;flex-direction:column;gap:0}
+.top nav{flex:1 1 0;min-width:0;justify-content:flex-end;gap:0 2px}
+.top nav a,.top nav a .num,.top #menuBtn,.top .brand span{font-size:16px !important}
+.top nav a{letter-spacing:.02em;padding:1px 6px;white-space:nowrap}
+.top .brand h1{font-size:20px !important;line-height:1.15}
+.top .brand a{color:inherit;font-size:inherit !important}
+@media (max-width:1100px){
+  .top{justify-content:space-between;gap:10px}
+  .top .brand{flex:1 1 auto;flex-direction:row;flex-wrap:wrap;gap:0 10px}
+  .top .brand h1{font-size:18px !important;line-height:1.2}
+  #menuBtn{display:block;flex:none;min-height:44px;padding:8px 14px;border:1px solid var(--line2);border-radius:3px;font-family:var(--display);font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+  #menuBtn[aria-expanded="true"]{background:var(--ice);border-color:var(--ice);color:var(--bg)}
+  .top nav{display:none;position:absolute;left:0;right:0;top:100%;max-height:calc(100vh - var(--headh,0px));overflow:auto;margin:0;padding:8px max(16px,env(safe-area-inset-left,0px)) 16px;background:var(--bg2);border-bottom:1px solid var(--line2)}
+  .top.open nav{display:flex;flex-direction:column;flex-wrap:nowrap}
+  .top nav a{white-space:normal;padding:10px 8px;flex:none}
+}
 /* investigation design tab: the committed page, shown in a frame that fills the screen under the header */
 #v-invest{overflow:visible;padding-block:8px 12px}
 .invbar{margin:0 0 6px;font-size:13px}
@@ -369,10 +395,12 @@ details.hwfold2>summary{cursor:pointer;font-weight:600;padding:5px 0}
 
 <div class="app">
   <header class="top">
-    <div class="brand"><h1>Anthropic Compute Supply Chain</h1><span id="asof"></span></div>
+    <div class="brand"><h1><a href="#home">Anthropic Compute Supply Chain</a></h1><span id="asof"></span></div>
+    <button type="button" id="menuBtn" aria-expanded="false" aria-controls="nav">Menu</button>
     <nav aria-label="Sections" id="nav"></nav>
   </header>
 
+  <main class="view" id="v-home" hidden></main>
   <section class="layer" id="layer-netlayers">
   <main class="view" id="v-globe">
     <div class="mid">
@@ -446,6 +474,7 @@ details.hwfold2>summary{cursor:pointer;font-weight:600;padding:5px 0}
 <script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
 <script src="gl-views.js"></script>
 <script src="register.js"></script>
+<script src="landing.js"></script>
 <script src="views-tour.js"></script>
 <script src="hw-brief.js"></script>
 <script src="providers.js"></script>
@@ -470,6 +499,9 @@ details.hwfold2>summary{cursor:pointer;font-weight:600;padding:5px 0}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+/* with no address, or #home, the written overview is the page; keep the explorer from flashing up while data loads */
+const atHome=()=>['','#','#home'].includes(location.hash);
+if(atHome()){ $('#v-home').hidden=false; $('#v-home').innerHTML='<p class="note">Loading…</p>'; $('#layer-netlayers').hidden=true; $('#v-doc').hidden=true; }
 const SAY='https://graph.sayari.com/resource/entity/';
 const GRADE={S:'Sayari record',D:'Disclosed by the company or a government',R:'Press reporting',E:'Analyst estimate',A:'Allegation or open case'};
 let D,world;
@@ -503,6 +535,11 @@ const navLink=([id,n])=>`<a href="#${id}" data-r="${id}"><span class="num" style
 const navNumber=()=>document.querySelectorAll('#nav a .num').forEach((x,i)=>{ x.textContent=String(i+1).padStart(2,'0'); });
 $('#nav').innerHTML=ROUTES.map(navLink).join('');
 navNumber();
+$('#nav').insertAdjacentHTML('afterbegin','<a href="#home" data-r="home">Overview</a>');
+const setMenu=on=>{ $('.top').classList.toggle('open',on); $('#menuBtn').setAttribute('aria-expanded',String(on)); };
+$('#menuBtn').addEventListener('click',()=>setMenu(!$('.top').classList.contains('open')));
+$('#nav').addEventListener('click',e=>{ if(e.target.closest('a')) setMenu(false); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') setMenu(false); });
 $('#nav').insertAdjacentHTML('beforeend','<a href="#tour" id="tourTop" data-r="tour" style="border:1px solid var(--accent,#6fd3ff);border-radius:6px">▶ Autonomous demo</a>');
 $('#tourTop').addEventListener('click',e=>{ e.preventDefault(); const t=$('#synstage'); if(t) t.scrollIntoView({block:'center'}); setTimeout(()=>$('#tourStart').click(),300); });
 const PRODUCTS=D.products||[], REGS=D.regs||[];
@@ -711,14 +748,13 @@ function initGlobe(){
     globe=null; globeFailed=true; el.innerHTML='<div class="fallback"><p>The 3D globe needs WebGL, which this browser has switched off. Every country is still in the list below.</p></div>';
   }
 }
-/* the globe exists only while it is on screen in globe mode; its view point is kept for the next time.
-   globe.gl's _destructor is not called: it empties objects that its running transitions still update, which throws. */
+/* the globe exists only while it is on screen in globe mode; its view point is kept for the next time */
 function dropGlobe(){
   if(!globe) return;
   try{ globePov=globe.pointOfView(); if(globeRO) globeRO.disconnect(); globe.pauseAnimation&&globe.pauseAnimation();
-    const r=globe.renderer&&globe.renderer(); if(r){ r.dispose(); r.forceContextLoss&&r.forceContextLoss(); } }
+    const r=globe.renderer&&globe.renderer(); globe._destructor&&globe._destructor(); if(r){ r.dispose(); r.forceContextLoss&&r.forceContextLoss(); } }
   catch(e){ console.warn('globe did not close cleanly',e); }
-  globe=null; globeRO=null; $('#globe').innerHTML='';
+  globe=null; globeRO=null; globeCopies={}; $('#globe').innerHTML='';
 }
 function flyGlobe(pov,ms){
   globeSpin=false; globePov=pov;
@@ -733,6 +769,11 @@ function lazyGlobe(){
     resume(){ globe&&globe.resumeAnimation&&globe.resumeAnimation(); }
   });
 }
+/* globe.gl writes its 3D objects onto the data it is given. So the globe gets copies of the site's records, kept per
+   layer only while they stay on show: a record that left, or that a closed globe held, must not bring its old object back */
+let globeCopies={};
+const ownData=(layer,list)=>{ const was=globeCopies[layer]||new Map(), now=new Map();
+  list.forEach(o=>now.set(o,Object.assign(was.get(o)||{},o))); globeCopies[layer]=now; return [...now.values()]; };
 let mapPaths=null;
 const proj=(lng,lat)=>[(lng+180)/360*1000,(84-lat)/142*500];
 function drawMap(){
@@ -786,7 +827,7 @@ function paintGlobe(){
   const vis=visible(), ids=new Set(vis.map(c=>c.id));
   globe.polygonCapColor(f=>{const c=byId[f.id]; if(!c||!ids.has(f.id)) return 'rgba(22,38,62,.55)'; return c.iso===sel?'rgba(255,255,255,.55)':hexA(colorOf(c),.42)})
     .polygonAltitude(f=>byId[f.id]&&byId[f.id].iso===sel?.03:.006)
-    .pointsData(pointsFor(vis)).labelsData(vis).arcsData(flows()).ringsData(TR()?(TR().kind==='route'?vis.filter(c=>c.ring):[]):vis.filter(c=>c.ring&&active.has('risk')));
+    .pointsData(ownData('points',pointsFor(vis))).labelsData(ownData('labels',vis)).arcsData(ownData('arcs',flows())).ringsData(ownData('rings',TR()?(TR().kind==='route'?vis.filter(c=>c.ring):[]):vis.filter(c=>c.ring&&active.has('risk'))));
 }
 /* Earth view for the tools panel: the globe shows recorded extraction and material countries until the next repaint */
 const EARTH_COL={extraction:'#f2c35b',other:'#6fd3ff'};
@@ -806,7 +847,7 @@ function paintEarth(list){
   const pts=list.map(p=>({iso:p.iso,name:p.country,lat:p.lat,lng:p.lng,weight:p.extraction?4:2,col:p.extraction?EARTH_COL.extraction:EARTH_COL.other,tip:p.why.length>8?p.why.slice(0,8).concat(`and ${p.why.length-8} more`):p.why,text:p.iso+(p.extraction?' EXTRACTION':'')}));
   const byFeature=new Map(list.map(p=>[(byIso[p.iso]||{}).id,p]));
   globe.polygonCapColor(f=>{const p=byFeature.get(f.id); return p?hexA(p.extraction?EARTH_COL.extraction:EARTH_COL.other,.42):'rgba(22,38,62,.55)'})
-    .polygonAltitude(.006).pointsData(pts).labelsData(pts).labelText(c=>c.text).arcsData([]).ringsData([]);
+    .polygonAltitude(.006).pointsData(ownData('points',pts)).labelsData(ownData('labels',pts)).labelText(c=>c.text).arcsData([]).ringsData([]);
 }
 const hideEarth=()=>{ if(earth) paint(); };
 function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
@@ -2645,7 +2686,7 @@ function suppliersBlock(){
       return `<div class="tvbar" style="grid-template-columns:minmax(160px,240px) 1fr 180px;cursor:default"><span><b>${esc(m.n)}</b><br><small>${esc(m.c||'')}</small>${flag}</span><i style="width:${n!=null?Math.min(100,n):0}%;background:var(--ice)"></i><b style="font-family:var(--mono);font-weight:400;font-size:12px">${esc(m.share||'share not given')} ${m.g?`<span class="g ${esc(m.g)}">${esc(m.g)}</span>`:''}</b></div>`; }).join('');
     const tier=D.tiers.find(t=>t.id===q.tier);
     return `<article class="tvcard"><span class="lbl" style="font-size:11px;color:${tier?tier.color:'var(--mute)'}">${esc(tier?tier.short:'')}</span><h3>${esc(q.name)}</h3><p class="note">${esc(q.what||'')}</p>${mk}${meta({g:(q.makers[0]||{}).g,s:(q.makers[0]||{}).s})}</article>`; }).join('');
-  return `<section><h2>Who supplies each concentrated part</h2><p class="sub">Makers and shares as stated in the site's product data. Bars show the share where a percentage is given. Grades: E = estimate, R = reported, D = disclosed.</p><div class="tvcards" style="grid-template-columns:repeat(auto-fill,minmax(380px,1fr))">${rows}</div></section>`;
+  return `<section><h2>Who supplies each concentrated part</h2><p class="sub">Makers and shares as stated in the site's product data. Bars show the share where a percentage is given. Grades: E = estimate, R = reported, D = disclosed.</p><div class="tvcards" style="grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr))">${rows}</div></section>`;
 }
 /* chips in 3D: pick a chip, break it into parts, see its components */
 let chipSel='h100', chipView=null;
@@ -2874,7 +2915,7 @@ function initInvest(){
   /* menu items that act on the page without changing the address must leave the tab first */
   $('#nav').addEventListener('click',e=>{
     const a=e.target.closest('a[data-r]');
-    if(a&&FRAMES[location.hash.slice(1)]&&['tour','views','film'].includes(a.dataset.r)){ history.pushState(null,'','#globe'); route(); }
+    if(a&&(atHome()||FRAMES[location.hash.slice(1)])&&['tour','views','film'].includes(a.dataset.r)){ history.pushState(null,'','#globe'); route(); }
   },true);
   /* the incident heatmap gets its tab only when that page is there */
   Promise.resolve().then(()=>fetch(FRAMES.incidents.src,{method:'HEAD'})).then(r=>{
@@ -2884,21 +2925,22 @@ function initInvest(){
     if(location.hash==='#incidents') route();
   }).catch(()=>{});
 }
-function showFrame(id){
-  $('#v-invest').hidden=!id; $('#layer-netlayers').hidden=!!id; $('#v-doc').hidden=!!id;
-  if(!id) return;
-  const f=tabFrame(id);
-  $('#v-invest').querySelectorAll('iframe').forEach(x=>{ x.hidden=x!==f; });
-  $('#invopen').href=FRAMES[id].src;
+function showFrame(id,home){
+  const away=!!id||!!home;
+  $('#v-home').hidden=!home; $('#v-invest').hidden=!id; $('#layer-netlayers').hidden=away; $('#v-doc').hidden=away;
+  if(!away) return;
+  if(id){ const f=tabFrame(id);
+    $('#v-invest').querySelectorAll('iframe').forEach(x=>{ x.hidden=x!==f; });
+    $('#invopen').href=FRAMES[id].src; }
   if(VIEWS) VIEWS.stop(); tourPause('Paused while another tab is open. Resume continues the demo.');
   const cue=$('#readCue'); if(cue) cue.hidden=true;
 }
 function route(){
-  const raw=(location.hash||'#globe').slice(1), id=ALIAS[raw]||raw;
-  const tab=FRAMES[id]?id:null;
-  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(tab||'globe')?'page':'false'));
-  showFrame(tab);
-  if(tab){ window.scrollTo({top:0}); return; }
+  const raw=(location.hash||'').slice(1)||'home', id=ALIAS[raw]||raw;
+  const tab=FRAMES[id]?id:null, home=id==='home';
+  document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(tab||(home?'home':'globe'))?'page':'false'));
+  showFrame(tab,home);
+  if(tab||home){ window.scrollTo({top:0}); return; }
   if(id!=='globe'){ const el=document.getElementById('layer-'+id); if(el&&id==='hwresearch'){ const d=el.querySelector('details.hwfold2'); if(d) d.open=true; } if(el) el.scrollIntoView({block:'start'}); }
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); window.scrollTo({top:0}); }
   else window.scrollTo({top:0});
@@ -2940,7 +2982,7 @@ if(window.TeardownFilm&&window.HwKit) FILM=TeardownFilm({esc,reduce,cName,PRODUC
 if(window.RiskRegister) RiskRegister.load().then(r=>{ HWREG=r; if(vmode==='hardware'&&hwCur) hwDetail(); });
 if(window.StageLayout) LAYOUT=StageLayout();
 if(window.StageKey) KEY=StageKey({D,esc,reduce,host:$('#stagekey'),mainTier,visible,stopNos,flows,state:()=>({vmode,sel,trace:TR(),active,earth,earthColours:EARTH_COL})});
-drawRail(); drawRead(); legendRender(); lazyGlobe(); paint(); if(window.Providers) Providers.init($('#layer-providers'),SAYARI); renderLayers(); initInvest(); route(); initViewsTour();
+drawRail(); drawRead(); legendRender(); lazyGlobe(); paint(); if(window.Providers) Providers.init($('#layer-providers'),SAYARI); renderLayers(); initInvest(); Landing.render($('#v-home'),{D,net:SAYARI,esc,meta,GRADE}); initViewsTour(); route();
 $('#netreal').addEventListener('change',e=>setRealOnly(e.target.checked));
 document.querySelectorAll('[data-netview]').forEach(x=>x.addEventListener('change',()=>{ tourUser(); setView({[x.dataset.netview]:x.checked}); }));
 netLabel(); netGaps();

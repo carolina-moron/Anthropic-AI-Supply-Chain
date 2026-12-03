@@ -8,11 +8,10 @@ window.StageLayout=function(){
   const root=document.documentElement;
   let engaged=null;
 
-  /* the stage takes the screen left under the header; where the header itself is tall (phones), the whole screen */
-  function fit(){
-    const top=$('.top'), h=top?top.offsetHeight:0;
-    root.style.setProperty('--headh',(h&&h<window.innerHeight*.3?h:0)+'px');
-  }
+  /* the header stays on screen, so the stage and every scroll target start below it */
+  const headh=()=>{ const top=$('.top'); return top?top.offsetHeight:0; };
+  function fit(){ root.style.setProperty('--headh',headh()+'px'); }
+  if(window.ResizeObserver&&$('.top')) new ResizeObserver(fit).observe($('.top'));
 
   /* wheel: the page scrolls, unless the view under the pointer was clicked or Ctrl / Cmd is held */
   const IDLE='Scroll moves the page. Click the 3D view, or hold Ctrl or ⌘, to zoom with the wheel.';
@@ -39,13 +38,13 @@ window.StageLayout=function(){
   /* the readout is below the stage */
   const cue=document.createElement('button');
   cue.type='button'; cue.id='readCue'; cue.hidden=true; document.body.appendChild(cue);
-  const inView=()=>{ const r=$('#read').getBoundingClientRect(); return r.top>=0&&r.top<window.innerHeight*.85; };
+  const inView=()=>{ const r=$('#read').getBoundingClientRect(); return r.top>=headh()-1&&r.top<window.innerHeight*.85; };
   const go=el=>{ if(el&&el.scrollIntoView) el.scrollIntoView({block:'start'}); };
   cue.addEventListener('click',()=>{ cue.hidden=true; go($('#read')); });
   function readChanged(what){
     const el=$('#read'); if(!el) return;
     const r=el.getBoundingClientRect();
-    if(r.top<0){ cue.hidden=true; go(el); return; } /* already past its top: start the new readout from there */
+    if(r.top<headh()-1){ cue.hidden=true; go(el); return; } /* already past its top: start the new readout from there */
     if(inView()){ cue.hidden=true; return; }
     cue.textContent=`${what}: see details below ↓`; cue.hidden=false;
   }
