@@ -622,6 +622,7 @@ document.addEventListener('click',e=>{
   const om=e.target.closest('[data-omode]'); if(om){ oMode=om.dataset.omode; oSel=null; route(); return; }
   const cm=e.target.closest('[data-chipm]'); if(cm){ chipSel=cm.dataset.chipm; route(); return; }
   const lay=e.target.closest('[data-lay]'); if(lay){ setLayer(+lay.dataset.lay); return; }
+  const hwkEl=e.target.closest('[data-hwk]'); if(hwkEl){ hwPick(hwkEl.dataset.hwk); return; }
   const hwb=e.target.closest('[data-hwp]'); if(hwb){ hwSel=hwb.dataset.hwp; hwRender(); return; }
   const nf=e.target.closest('[data-nistf]'); if(nf){ nistF=nf.dataset.nistf; nistC=null; route(); return; }
   const nc=e.target.closest('[data-nistc]'); if(nc){ nistC=nc.dataset.nistc||null; route(); return; }
@@ -1402,13 +1403,120 @@ function hwRender(){
   if(hwTop){ hwTop.dispose(); hwTop=null; }
   const el=$('#hwstage'); if(!el) return;
   const p=prodById[hwSel]||PRODUCTS[0]; if(!p){ el.innerHTML=''; return; }
-  el.innerHTML=`<div class="pbtns">${PRODUCTS.map(q=>`<button class="pbtn" data-hwp="${esc(q.id)}" aria-pressed="${q.id===p.id}">${esc(q.name)}</button>`).join('')}</div>
+  hwCur=p; if(!hwPk||hwPk.pid!==p.id) hwPk=null;
+  el.innerHTML=`<div class="hwgrid"><div class="hwmain"><div class="pbtns">${PRODUCTS.map(q=>`<button class="pbtn" data-hwp="${esc(q.id)}" aria-pressed="${q.id===p.id}">${esc(q.name)}</button>`).join('')}</div>
    <div class="viewer" id="hwv" style="height:300px"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div>
    <label class="lbl" style="display:block;font-size:12px;margin:8px 0 4px">Teardown: slide to take the product apart and see its parts <input id="hwexp" type="range" min="0" max="100" value="0" style="width:100%;margin-top:4px"></label>
    <div class="pkeys" id="hwk"></div>
-   <p class="role" style="color:var(--fg);font-size:14px;margin:8px 0 0"><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''} <a href="#hardware">Full hardware page below →</a></p>`;
+   <p class="role" style="color:var(--fg);font-size:14px;margin:8px 0 0"><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''} <a href="#hardware">Full hardware page below →</a></p></div>
+   <div class="hwside" id="hwside"></div></div>`;
   hwTop=mountViewer($('#hwv'),$('#hwk'),p.model);
+  hwKeys=[...$('#hwk').children].map((s,j)=>{ s.dataset.hwk=j; s.tabIndex=0; s.setAttribute('role','button'); s.setAttribute('aria-pressed','false'); return s.textContent; });
+  hwDetail();
 }
+
+/* ---- Part detail beside the hardware viewer, and the materials list ----
+   Only data.json and the site's own data are used. Anything the record does not name is marked "not stated".
+   A link from a part to a chain layer is a keyword match on its name: it is labelled derived. */
+const HW_STOP=new Set(['the','and','for','with','that','from','made','them','each','their','into','both','most','only','more','then','itself','total','about','where','which','these','over','are','its','all','per','not','one','two']);
+const HW_LAYER_RULES=[
+ [/HBM|stacked DRAM|DRAM|memory stack/i,[8]],
+ [/logic die|compute die|GPU die|GPUs \(|CPUs \(|chiplet|I\/O die|accelerator itself/i,[6,7]],
+ [/interposer|CoWoS|substrate|solder|heat spreader|\bABF\b|glass-cloth|copper pads|through-silicon|package/i,[9]],
+ [/EDA|layers drawn/i,[5,6]],
+ [/lithography|tin-plasma|mirror|being printed/i,[4]],
+ [/resist|neon|excimer/i,[2]],
+ [/silicon ingot|molten silicon|300 mm|silicon wafer/i,[3]],
+ [/quartz|crucible|gallium|germanium/i,[1]],
+ [/printed on it/i,[7]],
+ [/switch|adapter|riser|NVLink|optical|transceiver|fibre|fiber|server|rack|chassis|trays?/i,[10]],
+ [/PSU|power|PDU|cooling|grid|substation|data hall|^fans?\b|fan (wall|cage)/i,[11]]
+];
+/* the anatomy row on this site that describes each part of the package model (matched by hand; other rows are not stretched to fit) */
+const HW_MAT_MAP={package:[[/Logic die/i,/Compute die/i],[/HBM/i,/HBM memory/i],[/interposer/i,/Interposer/i],[/Organic substrate/i,/Package substrate/i],[/Solder balls/i,/Solder bumps/i],[/Heat spreader/i,/Heat spreader/i]]};
+/* the materials and inputs listed in the materials detail: their product ids in data.json */
+const HW_MAT_IDS=['quartz','mineral','gas','resist','substrate','hbm','euv'];
+let hwCur=null, hwKeys=[], hwPk=null;
+const hwW=s=>[...new Set(String(s).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!HW_STOP.has(w)).map(w=>w.slice(0,6)))];
+const hwHit=(a,b)=>{ const B=new Set(hwW(b)); return hwW(a).filter(w=>B.has(w)); };
+function hwLayers(text){ const out=new Set(); HW_LAYER_RULES.forEach(([re,ns])=>{ if(re.test(text)) ns.forEach(n=>out.add(n)); }); return [...out].sort((a,b)=>a-b); }
+function hwIsBom(p){ return (p.id==='rack'||p.id==='gpuserver')&&!!(D.bom&&D.bom.parts); }
+function hwLayerRow(n){
+  const L=D.chain14.layers.find(l=>l.n===n); if(!L) return '';
+  const cos=(LAYER_CO[n]||[]).map(id=>D.companies.find(c=>c.id===id)).filter(Boolean);
+  const ctry=[...new Set(cos.flatMap(c=>c.countries||[]))];
+  return `<li><b>Layer ${L.n}: ${esc(L.name)}</b>${L.choke?' <span class="pill">chokepoint</span>':''}<br><small>${esc(L.desc)}</small><br><small>Firms the site maps to this layer (derived from the site's own mapping; not a claim that they make this part): ${cos.length?esc(cos.map(c=>c.name).join(' · ')):'none mapped'}${ctry.length?'. Their countries (derived): '+esc(ctry.join(', ')):''}</small></li>`;
+}
+function hwPartHtml(p,i){
+  const label=hwKeys[i]||'';
+  const rows=matsFor(p);
+  const bomHits=hwIsBom(p)?D.bom.parts.filter(x=>hwHit(label,x.part).length):[];
+  /* materials: a hand-matched anatomy row, else the Lenovo BOM line's note, else not stated */
+  const map=(HW_MAT_MAP[p.id]||[]).find(([k])=>k.test(label));
+  const mrow=map?rows.find(r=>map[1].test(r.part)):null;
+  let mat;
+  if(mrow) mat=`<p>${esc(mrow.material)}</p><p class="note">Source: ${esc(mrow.src)}, row "${esc(mrow.part)}".</p>`;
+  else if(bomHits.length) mat=bomHits.map(x=>{ const r=rows.find(q=>q.part===x.part); return `<p><b>${esc(x.part)}:</b> ${esc(r?r.material:'not stated in the file')} <span class="note">(Lenovo teardown BOM)</span></p>`; }).join('');
+  else mat='<p>Not stated in the sources yet.</p>';
+  /* makers: BOM maker field, and product makers whose name shares words with this part's label (derived) */
+  const pm=(p.makers||[]).filter(m=>hwHit(label,m.n).length);
+  let mk=bomHits.filter(x=>x.maker).map(x=>`<li>${esc(x.maker)} <span class="note">(Lenovo teardown BOM, line "${esc(x.part)}")</span></li>`).join('');
+  mk+=pm.map(m=>`<li>${esc(m.n)}${m.c?', '+esc(m.c):''}${m.share?' · '+esc(m.share):''} <span class="note">(${esc(GRADE[m.g]||m.g)}; matched by name words, derived)</span></li>`).join('');
+  const makers=mk?`<ul>${mk}</ul>`:'<p>No maker named in the sources for this part.</p>';
+  /* chain layers: keyword match on the label and on any BOM line it matches */
+  const lay=[...new Set([...hwLayers(label),...bomHits.flatMap(x=>hwLayers(x.part))])].sort((a,b)=>a-b);
+  const layHtml=lay.length?`<ul>${lay.map(hwLayerRow).join('')}</ul><p class="note">Layer links are matched by keywords in the name. They are derived, not stated by a source.</p>`:'<p>No chain layer matched by name for this part.</p>';
+  return `<div class="rule"><span class="lbl">Selected part</span><h3>${esc(label)}</h3>
+   <p><b>What it is</b> (as recorded in the 3D model key): ${esc(label)}. The key gives a name only; this model has no separate description or material text.</p>
+   <p><b>Why it is used</b> (from the description): the model gives no reason for this part on its own. The product description says, at product level: ${p.used?esc(p.used):'no use is recorded for this product in data.json.'}</p>
+   <p><b>Built-in materials</b></p>${mat}
+   <p><b>Where it sits in the global chain</b></p>${layHtml}
+   <p><b>Makers</b></p>${makers}</div>`;
+}
+function hwTeardown(p){
+  const items=hwKeys.map((k,j)=>{ const cut=k.indexOf(':'); const purpose=cut>=0?k.slice(cut+1).trim():'Named in the model key only; no purpose is recorded.'; return `<li><button class="pbtn" data-hwk="${j}" aria-pressed="${!!hwPk&&hwPk.pid===p.id&&hwPk.i===j}">${esc(k)}</button><br><small>${esc(purpose)}</small></li>`; }).join('');
+  return `<div class="rule"><span class="lbl">Teardown: every part of ${esc(p.name)}</span>${items?`<ol style="margin:6px 0 0 18px;padding:0">${items}</ol>`:'<p class="note">The 3D model did not load, so the part list is not shown.</p>'}</div>`;
+}
+function hwBomHtml(p){
+  if(!hwIsBom(p)) return '';
+  const B=D.bom, by=Object.fromEntries(B.parts.map(x=>[x.id,x])), order=[];
+  B.stages.forEach(s=>s.parts.forEach(id=>{ if(by[id]&&!order.includes(id)) order.push(id); }));
+  B.parts.forEach(x=>{ if(!order.includes(x.id)) order.push(x.id); });
+  return `<div class="rule"><span class="lbl">Lenovo rack: full bill of materials</span><p class="note">${esc(B.title)}. ${esc(B.source)}</p><ol style="margin:6px 0 0 18px;padding:0">${order.map(id=>by[id]).map(x=>`<li>${esc(x.part)}${x.count!=null?' · x'+esc(x.count):''} · maker: ${esc(x.maker||'not named in the file')}</li>`).join('')}</ol></div>`;
+}
+function hwMaterialsHtml(){
+  const items=HW_MAT_IDS.map(id=>prodById[id]).filter(Boolean).map(p=>{
+    const layers=D.chain14.layers.filter(l=>(l.models||[]).includes(p.id));
+    const mk=(p.makers||[]).length?`<ul>${p.makers.map(m=>`<li>${esc(m.n)}${m.c?' ('+esc(m.c)+')':''}${m.share?' · '+esc(m.share):''}</li>`).join('')}</ul>`:'<p>Not stated in the sources yet.</p>';
+    return `<article class="tvcard"><h3>${esc(p.name)}</h3>
+     <p><b>What it is:</b> ${esc(p.what)}</p>
+     <p><b>Why it is there:</b> ${p.used?esc(p.used):'Not stated in the sources yet.'}</p>
+     <p><b>What it makes:</b> ${layers.length?layers.map(l=>`Layer ${l.n}: ${esc(l.name)}`).join('; '):'Not stated in the sources yet.'}</p>
+     <p><b>Where it comes from:</b> ${p.countries&&p.countries.length?esc(p.countries.join(', ')):'country not stated'}</p>${mk}
+     ${layers.map(l=>`<p class="note">Layer ${l.n}${l.choke?' (chokepoint)':''}: ${esc(l.desc)}</p>`).join('')}</article>`;
+  }).join('');
+  return `<div class="rule"><span class="lbl">Materials detail</span><p class="note">Each entry reuses the product's own record in data.json (what, used, makers, countries) and the chain14 layers that list the product. Where the record names no maker or country, it says so.</p><div class="tvcards" style="grid-template-columns:1fr !important">${items}</div></div>`;
+}
+function hwDetail(){
+  const el=$('#hwside'); if(!el||!hwCur) return;
+  const p=hwCur;
+  const head=`<p class="note" style="color:var(--fg)"><b>Sourced detail is shown where the record names it; the rest is marked as not stated.</b> The 3D model is schematic, not to scale.</p>`;
+  const pick=(hwPk&&hwPk.pid===p.id&&hwKeys[hwPk.i]!=null)?hwPartHtml(p,hwPk.i):'<p class="note">Click a part in the list under the model, or in the teardown list, to see its detail here.</p>';
+  el.innerHTML=head+pick+hwTeardown(p)+hwBomHtml(p)+hwMaterialsHtml();
+}
+function hwPick(i){
+  if(!hwCur) return;
+  hwPk={pid:hwCur.id,i:+i};
+  document.querySelectorAll('#hwk [data-hwk]').forEach(s=>s.setAttribute('aria-pressed',String(+s.dataset.hwk===+i)));
+  hwDetail();
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-hwk]')) e.target.click(); });
+(function hwStyle(){
+  if(document.getElementById('hwcss')) return;
+  const s=document.createElement('style'); s.id='hwcss';
+  s.textContent='.hwgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.hwmain,.hwside{min-width:0}.hwside .rule{margin-top:12px}@media (min-width:900px){.hwgrid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}';
+  document.head.appendChild(s);
+})();
 /* the plain-language front of the chain: what it is, what each tier means, where the risk sits, and the limit of the tiers */
 function plainBlock(){
   const cons=D.concentration.map(c=>`<li><b>${esc(c.item)}</b>: ${esc(c.label)} <span class="g ${esc(c.grade)}">${esc(c.grade)}</span></li>`).join('');
