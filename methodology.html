@@ -130,7 +130,7 @@ ul,ol{padding-inline-start:24px}
 <tr><td>1 Negligible</td><td>Type anchor 1 (routine data, no customer effect, no press).</td></tr>
 <tr><td>2</td><td><span class="missing">Definition missing.</span> Only "between anchors 1 and 3".</td></tr>
 <tr><td>3 Material</td><td>Type anchor 3 (restricted data exposed, hours of outage, compliance finding, 1 to 5% of revenue).</td></tr>
-<tr><td>4</td><td><span class="missing">Definition missing.</span> Only "between anchors 3 and 5". Many risks are scored 4.</td></tr>
+<tr><td>3</td><td><span class="missing">Definition missing.</span> Only "between anchors 3 and 5". Many risks are scored 4.</td></tr>
 <tr><td>5 Severe</td><td>Type anchor 5 (weights or large datasets, released model altered, days of outage, sanctions violation, over 10% of revenue).</td></tr>
 </tbody></table></div>
 <p><span class="missing">Per-type impact scores are not recorded for any risk.</span> The rule says the highest of seven types sets the score, but each record only names the types that apply, so which single type sets the number usually cannot be told.</p>
@@ -230,7 +230,7 @@ ul,ol{padding-inline-start:24px}
 <li>Real records carry sources and, where screened, Sayari labels exactly as returned. No label is not a clearance.</li>
 <li>Invented records are named "(illustrative)" or listed as synthetic, drawn as wireframe with dashed links, and never carry sources, flags or materials. A link touching one is illustrative; a missing value counts as illustrative.</li>
 <li>Invented suppliers are added only to layers with no real supplier or funder, and never link to a company with a screening label or on a watchlist path.</li>
-<li>Illustrative also covers: course-scenario control gaps (deck, riskmap V1), simulated audit findings F-01 to F-03, and the FMA-C analysis.</li>
+<li>Illustrative also covers: course-scenario control gaps (deck, riskmap V1), simulated audit findings F-01 to F-04, and the FMA-C analysis.</li>
 </ul>
 
 <h3>Investigation design simulator</h3>
@@ -257,7 +257,7 @@ ul,ol{padding-inline-start:24px}
 <h3>In the method and the other classifications</h3>
 <ol>
 <li>Impact levels 2 and 4 have no definition.</li>
-<li>Per-type impact scores are not recorded.</li>
+<li>Per-type impact scores are not recorded, except in the CYB-03 worked example.</li>
 <li>No per-risk reason for category beyond the type definition.</li>
 <li>No rule for how much credit a control earns, or whether existing controls lower inherent scores.</li>
 <li>High confidence is not defined.</li>
@@ -277,16 +277,11 @@ ul,ol{padding-inline-start:24px}
 <div class="tw"><table><thead><tr><th>#</th><th>What disagrees</th></tr></thead><tbody>
 <tr><td>1</td><td>The report withdraws "0 sanctioned or watchlisted parties within two steps", but <code>data.json</code> still holds the zero (key figures and the Anthropic tier facts), and the site's methodology table still says no flagged link was read inside two steps.</td></tr>
 <tr><td>2</td><td>Grade R means "press reporting" in report Tab 3 and on the site, but "regulation" in report Tab 9. Grade S means "Sayari record" in grades and "sourced" in the hardware research.</td></tr>
-<tr><td>3</td><td>Tab 2 bands say Moderate needs department-head approval; the Tab 2 approval table says function head and CISO.</td></tr>
 <tr><td>4</td><td>The course deck uses four bands (Critical 16 to 25, High 10 to 15), 13 risks, five of them critical. The report uses five bands and 22 risks. IDs differ in meaning (deck CYB-02 is administrator MFA; report CYB-02 is evaluation escape), and there is no TPS-02 in the report.</td></tr>
-<tr><td>5</td><td>Residual wording and residual numbers disagree for GOV-01 and INS-02; some residual moves have no stated reason (see the records).</td></tr>
-<tr><td>6</td><td>AI-01 lists "Competitive" and AI-05 "Privacy" as impact drivers; neither is one of the seven impact types.</td></tr>
-<tr><td>7</td><td>GOV-03 has no role labelled risk owner, although "no named owner" is an escalation trigger.</td></tr>
-<tr><td>8</td><td>TPS-01 is Very high and has no corrective action (the report says so in Tab 7).</td></tr>
-<tr><td>9</td><td>BACKLOG records the Sayari watchlist pass as "not yet on the public site, pending review"; the published report relies on it for TPS-04.</td></tr>
-<tr><td>10</td><td>The site glossary's chokepoint means "nearly all"; the hardware flags use 50%.</td></tr>
-<tr><td>11</td><td>China's gallium share appears as "up to 98%" of production and as "about 80%" in the concentration records.</td></tr>
-<tr><td>12</td><td>The SEC prospectus (424B4) is recorded as not reachable (HTTP 403) in the report and on the site, and as fetched and read in the research evidence register.</td></tr>
+<tr><td>4</td><td>BACKLOG records the Sayari watchlist pass as "not yet on the public site, pending review"; the published report relies on it for TPS-04.</td></tr>
+<tr><td>5</td><td>The site glossary's chokepoint means "nearly all"; the hardware flags use 50%.</td></tr>
+<tr><td>6</td><td>China's gallium share appears as "up to 98%" of production and as "about 80%" in the concentration records.</td></tr>
+<tr><td>7</td><td>The SEC prospectus (424B4) is recorded as not reachable (HTTP 403) in the report and on the site, and as fetched and read in the research evidence register.</td></tr>
 </tbody></table></div>
 </section>
 

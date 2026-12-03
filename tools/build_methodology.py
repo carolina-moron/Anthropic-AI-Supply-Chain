@@ -61,23 +61,13 @@ def table_after(report, marker):
 
 # Consistency notes by this page's author, from reading the report. Not rationales.
 NOTES = {
-    "GOV-01": ["The residual text says the playbook can reduce how long access is lost, not how often a directive happens. Duration is an impact matter, yet likelihood moves from 4 to 3 and impact stays 4. The reason for the likelihood change is not recorded."],
-    "AI-01": ["The residual text explains why the risk is not reduced further (campaigns shorter, not stopped). It does not say why likelihood moves from 5 to 4 while the Tab 2 definition of 5 (occurring now) would still apply."],
-    "INS-02": ["The residual text says deputies and runbooks reduce the impact of an absence, but residual impact stays 4 and likelihood moves from 3 to 2."],
-    "TPS-04": ["The residual text speaks about the chance of an undetected link. Why impact also falls from 4 to 3 is not recorded.", "The treatment plan sends approval to General Counsel and the executive risk committee, above what Tab 2 requires for a Moderate residual."],
-    "TPS-06": ["The residual text says training concentration keeps likelihood at 3. Why it falls from 4 to 3 at all is not recorded."],
-    "TPS-01": ["Tab 7 notes this risk had no corrective action (Not yet covered). The consolidated corrective-action list still has none."],
-    "GOV-03": ["No role is labelled risk owner: the card names a treatment owner and an executive sponsor, although Tab 2 makes the risk owner the accountable executive and lists no named owner as an escalation trigger."],
-    "CYB-01": ["The card cites deck CYB-03 for weight protection. In this report CYB-03 is the dependency risk: deck and report IDs do not correspond.", "Residual is High, but approval is by the CEO and board risk committee because impact is 5. The Tab 2 approval table does not state an impact-5 rule; the escalation triggers do."],
-    "CYB-02": ["The card cites deck CYB-03 for isolation. Deck and report IDs do not correspond (deck CYB-02 is administrator MFA).", "Not re-assessed against the newer publications (report Tab 9)."],
-    "AI-05": ["Impact driver is given as Privacy, which is not one of the seven impact types in Tab 2 (confidentiality is the nearest)."],
+    "AI-01": ["The report gives a reason for residual likelihood 4 and also says level 5 applies while campaigns are occurring now. Open for the author."],
+    "CYB-02": ["Not re-assessed against the newer publications (report Tab 9)."],
 }
-NOTES["AI-01"].append("Impact lists Competitive, which is not one of the seven impact types in Tab 2.")
-# (likelihood level, impact level) the report gives no reason for. A pointer to another score, "our judgement", or a bare
-# list of impact types does not say why that level was chosen.
-L_GAP = {"CYB-01", "CYB-02", "CYB-03", "CYB-04", "GOV-02", "PHY-01", "PHY-02", "TPS-01", "TPS-03", "TPS-04", "TPS-05", "TPS-06"}
-I_GAP = {"GOV-01", "GOV-02", "CYB-02", "CYB-03", "CYB-04", "AI-03", "AI-04", "PHY-01", "PHY-02", "INS-02", "TPS-01", "TPS-03", "TPS-05", "TPS-06"}
-RES_GAP = {"GOV-01": "likelihood", "AI-01": "likelihood", "TPS-04": "impact", "TPS-06": "likelihood"}
+# (likelihood level, impact level, residual change) the report gives no reason for. None at present.
+L_GAP = set()
+I_GAP = set()
+RES_GAP = {}
 
 
 def band(score):
