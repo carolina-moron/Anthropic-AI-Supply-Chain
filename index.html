@@ -530,7 +530,7 @@ const tierChip=id=>{const t=tierOf[id];return t?`<span class="chip" style="--c:$
 
 /* header */
 $('#asof').textContent='AS OF '+D.asOf;
-const ROUTES=[['risk-dashboard','Risk dashboard'],['methodology','Methodology & sources'],['investigation','Investigation design'],['globe','Globe'],['providers','Who provides what to Anthropic'],['netlayers','Network and layers'],['plain','The chain in plain words'],['network','Who owns whom'],['holds','Who holds what'],['concentration','Where the chain is concentrated'],['hwresearch','Three engines'],['diversion','Name check']];
+const ROUTES=[['risk-dashboard','Risk dashboard'],['methodology','Methodology & sources'],['investigation','Investigation design'],['globe','Globe'],['providers','Who provides what to Anthropic'],['data-centres','Data centres'],['netlayers','Network and layers'],['plain','The chain in plain words'],['network','Who owns whom'],['holds','Who holds what'],['concentration','Where the chain is concentrated'],['hwresearch','Three engines'],['diversion','Name check']];
 const navLink=([id,n])=>`<a href="#${id}" data-r="${id}"><span class="num" style="opacity:.6;font-size:10.5px"></span> ${esc(n)}</a>`;
 const navNumber=()=>document.querySelectorAll('#nav a .num').forEach((x,i)=>{ x.textContent=String(i+1).padStart(2,'0'); });
 $('#nav').innerHTML=ROUTES.map(navLink).join('');
@@ -2887,6 +2887,7 @@ function renderLayers(){
 const FRAMES={
   'risk-dashboard':{src:'risk-dashboard.html',title:'Risk dashboard'},
   methodology:{src:'methodology.html',title:'Methodology and sources'},
+  'data-centres':{src:'data-centres.html',title:'Data centres'},
   incidents:{src:'incidents.html',title:'Incident heatmap'},
   investigation:{src:'investigation.html',title:'Investigation design',el:'investframe'}
 };

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Anthropic data centres</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site-theme.css">
+<style>
+body{padding:0 16px 64px}
+main{max-width:1360px;margin:0 auto}
+h1{font-size:32px}h2{font-size:26px;border-bottom:1px solid var(--line);padding-bottom:6px;margin-top:40px}h3{font-size:22px;margin:24px 0 8px}
+p,li{max-width:90ch}
+.box{border:1px solid var(--line);border-left:3px solid var(--t4);border-radius:4px;background:var(--panel);padding:4px 16px;margin:14px 0}
+.tw{overflow-x:auto;margin:12px 0}
+.tw table{min-width:760px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));gap:12px;list-style:none;padding:0;margin:0}
+.grid>li{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px 14px;min-width:0;max-width:none;overflow-wrap:anywhere}
+dl{margin:8px 0}dt{color:var(--mute);font-weight:600;margin-top:8px}dd{margin:0}
+.tag{display:inline-block;border:1px solid var(--c,var(--line2));color:var(--c,var(--mute));border-radius:3px;padding:0 8px;font-family:var(--mono)}
+.C{--c:var(--ok)}.R{--c:var(--t4)}.E{--c:var(--t2)}.none{--c:var(--risk)}
+.muted{color:var(--mute)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:4px;margin:10px 0;padding:0 14px}
+summary{cursor:pointer;padding:12px 0;font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.04em}
+.stack{list-style:none;padding:0;counter-reset:l;max-width:900px}
+.stack li{counter-increment:l;border:1px solid var(--line2);border-radius:4px;background:var(--panel);padding:8px 14px;margin:0;max-width:none}
+.stack li+li{margin-top:16px;position:relative}
+.stack li+li::before{content:"";position:absolute;left:24px;top:-17px;height:16px;border-left:2px solid var(--ice)}
+.stack b::before{content:counter(l) ". ";color:var(--ice)}
+.map{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--bg2)}
+.map svg{display:block;width:100%;min-width:640px;max-width:960px;margin:0 auto;height:auto}
+@media (max-width:600px){h1{font-size:26px}h2{font-size:22px}}
+@media print{:root{color-scheme:light;--bg:#fff;--bg2:#fff;--panel:#fff;--panel2:#eee;--line:#bbb;--line2:#888;--fg:#111;--mute:#444;--ice:#064f73;--ok:#0d5c48;--t4:#6b4a00;--t2:#333a99;--risk:#8f1d14}body{background:#fff;padding:0}.back{display:none}.tw,.map{overflow:visible}}
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="index.html">Back to the site</a></p>
+  <h1>Data centres Anthropic uses: the breakdown</h1>
+  <div class="box">
+    <p><b>Public information only, accessed <span id="accessed"></span>.</b> Places are given at town, county or parish level. No layouts, security arrangements or precise coordinates are included. "Not disclosed" means no public figure was found in the pages used.</p>
+    <p><span class="tag C">Confirmed</span> a company or party to the deal states the link. <span class="tag R">Reported</span> press, often unnamed sources. <span class="tag E">Estimate</span> analyst estimate or unconfirmed candidate. The level rates the link between Anthropic and the site; individual figures can be weaker and say so.</p>
+  </div>
+  <p id="summary"></p>
+  <p><a href="#sites">Sites</a> · <a href="#map">Map</a> · <a href="#layers">What a data centre consists of</a> · <a href="#consider">What needs to be considered</a> · <a href="#hazards">Site hazard notes</a> · <a href="#limits">Limits and gaps</a></p>
+  <noscript><p>This page needs JavaScript to show its tables.</p></noscript>
+
+  <h2 id="sites">Site by site</h2>
+  <div class="tw"><table><thead><tr><th>No.</th><th>Site and place</th><th>Operator</th><th>Capacity</th><th>Evidence</th><th>Sources</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div id="cards"></div>
+  <h3>Capacity with no publicly named site</h3>
+  <div class="tw"><table><thead><tr><th>Provider</th><th>What is public</th><th>Evidence</th><th>Sources</th></tr></thead><tbody id="unsited"></tbody></table></div>
+
+  <h2 id="map">Where the named places are</h2>
+  <p class="muted">A schematic. Dots are rounded to about one degree and nudged apart; they do not locate a facility. Numbers match the table. On a narrow screen, scroll sideways.</p>
+  <div class="map" id="mapbox"></div>
+  <ol id="maplist"></ol>
+
+  <h2 id="layers">What a data centre consists of</h2>
+  <p class="muted">A general model, from the power coming in to the people who run it. It does not describe the equipment at any named site.</p>
+  <ol class="stack" id="stack"></ol>
+
+  <h2 id="consider">What needs to be considered</h2>
+  <p>Due diligence for a tenant or customer that does not run the building. ISO/IEC 27001:2022 (Annex A) and NIST CSF 2.0 references are <b>proposed</b> by this page. Risk IDs point to the site's assessment register; the match is this page's judgement. <span class="tag none">No register entry</span> marks a gap.</p>
+  <div id="cons"></div>
+
+  <h2 id="hazards">Site hazard notes</h2>
+  <p class="muted">Only matters a source reports. Absence of a note does not mean a site has no hazards.</p>
+  <ul id="haz"></ul>
+  <h3>Company-wide, from Anthropic's own filing</h3>
+  <ul id="company"></ul>
+
+  <h2 id="limits">Limitations and gaps</h2>
+  <ul id="lim"></ul>
+</main>
+<script src="data-centres-data.js"></script>
+<script>
+(function(){
+'use strict';
+const D=window.DataCentres, $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const EV={C:'Confirmed',R:'Reported',E:'Estimate'};
+const tag=e=>`<span class="tag ${e}">${EV[e]}</span>`;
+const src=ids=>ids.map(k=>{const s=D.SRC[k];return `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.opened?'':' <span class="muted">(not opened)</span>'}`;}).join('; ');
+const num=new Map(D.SITES.map((s,i)=>[s.id,i+1]));
+const groups=[...new Set(D.SITES.map(s=>s.group))];
+const count=e=>D.SITES.filter(s=>s.ev===e).length;
+
+$('accessed').textContent=D.accessed;
+$('summary').innerHTML=`<b>${D.SITES.length} named places:</b> ${count('C')} confirmed, ${count('R')} reported, ${count('E')} estimated or possible. Much of the contracted capacity has no public site.`;
+$('rows').innerHTML=groups.map(g=>`<tr><th colspan="6" scope="colgroup">${esc(g)}</th></tr>`+D.SITES.filter(s=>s.group===g).map(s=>
+  `<tr class="site"><td>${num.get(s.id)}</td><td><a href="#s-${s.id}">${esc(s.name)}</a><br>${esc(s.place)}</td><td>${esc(s.operator)}</td><td>${esc(s.capacity)}</td><td>${tag(s.ev)}</td><td>${src(s.src)}</td></tr>`).join('')).join('');
+$('cards').innerHTML=groups.map(g=>`<h3>${esc(g)}</h3><ul class="grid">${D.SITES.filter(s=>s.group===g).map(s=>
+  `<li id="s-${s.id}"><h4>${num.get(s.id)}. ${esc(s.name)}</h4><p>${tag(s.ev)} ${esc(s.link)}</p><dl>${[['Operator',s.operator],['Place',s.place],['Capacity',s.capacity],['Chips',s.chips],['Power',s.power],['Water and cooling',s.water],['Status and date',s.status]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}<dt>Sources, accessed ${D.accessed}</dt><dd>${src(s.src)}</dd></dl></li>`).join('')}</ul>`).join('');
+$('unsited').innerHTML=D.UNSITED.map(u=>`<tr><td>${esc(u.op)}</td><td>${esc(u.what)}</td><td>${tag(u.ev)}</td><td>${src(u.src)}</td></tr>`).join('');
+
+/* schematic: equirectangular, same projection as the stored outline */
+const X=lo=>(lo+126)*640/61, Y=la=>(50.5-la)*400/30;
+const NUDGE={abernathy:[-8,-14],barberlake:[-18,12],rockdale:[14,-4],beacon:[0,8]};
+const COL={C:'var(--ok)',R:'var(--t4)',E:'var(--t2)'};
+$('mapbox').innerHTML=`<svg viewBox="0 0 640 400" role="img" aria-label="Schematic map of the United States with the named places numbered; the list below gives them."><path d="${D.outline}" fill="var(--panel2)" stroke="var(--line2)"/>${D.SITES.map(s=>{const n=NUDGE[s.id]||[0,0],x=X(s.at[0])+n[0],y=Y(s.at[1])+n[1];
+  return `<g><title>${esc(s.name+', '+s.place+' ('+EV[s.ev]+')')}</title><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="13" fill="var(--bg)" stroke="${COL[s.ev]}" stroke-width="2.5"${s.ev==='C'?'':' stroke-dasharray="4 3"'}/><text x="${x.toFixed(0)}" y="${(y+6).toFixed(0)}" text-anchor="middle" fill="var(--fg)" font-size="16">${num.get(s.id)}</text></g>`;}).join('')}</svg>`;
+$('maplist').innerHTML=D.SITES.map(s=>`<li>${esc(s.name)}, ${esc(s.place)} ${tag(s.ev)}</li>`).join('');
+
+$('stack').innerHTML=D.LAYERS.map(([n,w])=>`<li><b>${esc(n)}</b><br>${esc(w)}</li>`).join('');
+const list=a=>`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+const none='<span class="tag none">No register entry</span>';
+const riskLink=id=>`<a href="assessment/report.html#risk-${id.toLowerCase()}" target="_blank" rel="noopener">${id}</a> ${esc(D.RISK[id])}`;
+$('cons').innerHTML=D.CONS.map(([area,why,threats,qs,ev,iso,csf,risks,note])=>
+  `<details open class="con"><summary>${esc(area)}${risks.length?'':' · no register entry'}</summary><dl><dt>Why it matters</dt><dd>${esc(why)}</dd><dt>Threats and hazards</dt><dd>${esc(threats)}</dd><dt>Ask the operator</dt><dd>${list(qs)}</dd><dt>Evidence to request</dt><dd>${list(ev)}</dd><dt>ISO/IEC 27001:2022 (proposed)</dt><dd>${esc(iso)}</dd><dt>NIST CSF 2.0 (proposed)</dt><dd>${esc(csf)}</dd><dt>Register</dt><dd>${risks.length?risks.map(riskLink).join('<br>'):none}${note?`<br><span class="muted">${esc(note)}</span>`:''}</dd></dl></details>`).join('');
+const haz=D.SITES.filter(s=>s.hazards.length);
+$('haz').innerHTML=haz.map(s=>`<li><b>${esc(s.name)}, ${esc(s.place)}</b><ul>${s.hazards.map(h=>`<li>${esc(h.text)} ${src([h.src])}</li>`).join('')}</ul></li>`).join('')+
+  `<li>No sourced site-specific hazard note: ${esc(D.SITES.filter(s=>!s.hazards.length).map(s=>s.name).join(', '))}.</li>`;
+$('company').innerHTML=D.COMPANY.map(c=>`<li>${esc(c)}</li>`).join('')+`<li>Source: ${src(['fwp'])}</li>`;
+$('lim').innerHTML=D.LIMITS.map(c=>`<li>${esc(c)}</li>`).join('');
+})();
+</script>
+</body>
+</html>
