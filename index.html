@@ -444,6 +444,8 @@ document.addEventListener('click',e=>{
   const hx=e.target.closest('[data-hpx]'); if(hx){ hsel=hx.dataset.hpx; return; }
   const cf=e.target.closest('[data-cqf]'); if(cf){ cq=cf.dataset.cqf; ctier='all'; cgrp='country'; csel=null; return; }
   const fmb=e.target.closest('[data-fm]'); if(fmb){ fmSel=fmb.dataset.fm; route(); return; }
+  const og=e.target.closest('[data-og]'); if(og){ oSel=og.dataset.og; route(); return; }
+  const om=e.target.closest('[data-omode]'); if(om){ oMode=om.dataset.omode; oSel=null; route(); return; }
   const cm=e.target.closest('[data-chipm]'); if(cm){ chipSel=cm.dataset.chipm; route(); return; }
   const cc=e.target.closest('[data-chain]'); if(cc){ chainSel=+cc.dataset.chain; if(vmode==='layers'){ vlayersRender(); return; } route(); return; }
   const nf=e.target.closest('[data-nistf]'); if(nf){ nistF=nf.dataset.nistf; nistC=null; route(); return; }
@@ -747,6 +749,7 @@ function drawDoc(p){
     if(b.type==='suppliers') return suppliersBlock();
     if(b.type==='chip3d') return chip3dBlock();
     if(b.type==='ownpie') return ownpieBlock();
+    if(b.type==='originpie') return originBlock();
     if(b.type==='summary') return `<section class="panel" style="border-left:3px solid var(--ice)"><h2>${esc(b.title||'Summary')}</h2><ul style="margin:8px 0 0 18px;color:var(--fg);line-height:1.55">${b.items.map(x=>`<li style="margin:6px 0">${x}</li>`).join('')}</ul></section>`;
     if(b.type==='warn') return `<div class="warn">${b.html}</div>`;
     if(b.type==='prose') return `<section><h2>${esc(b.title)}</h2><div class="prose">${b.html}</div></section>`;
@@ -1169,6 +1172,28 @@ function ownpieBlock(){
     <div class="panel" style="padding:12px;text-align:center"><span class="lbl">Equity (stated stakes)</span>${pieSvg(equity)}<div class="keys" style="justify-content:center;flex-direction:column;align-items:flex-start">${leg(equity)}</div></div>
     <div class="panel" style="padding:12px;text-align:center"><span class="lbl">General voting power</span>${pieSvg(vote)}<div class="keys" style="justify-content:center;flex-direction:column;align-items:flex-start">${leg(vote)}</div></div></div>
    <h2>Who holds what</h2><div class="tvcards">${legend}</div></section>`;
+}
+/* origin pie: companies by country of origin; click a country to list its entities; same colours in both views */
+let oMode='country', oSel=null;
+const OPAL=['#6fd3ff','#ff9b6b','#f2c35b','#5fe0b5','#8f9bff','#e08bd0','#ff6b62','#c9d6e6','#9fe870','#ffd27f','#7fb2ff','#d9a0ff'];
+function originBlock(){
+  const cs=D.companies||[], orig=c=>(c.countries&&c.countries.length)?c.countries[0]:'NONE';
+  const byC={}; cs.forEach(c=>{const k=orig(c); (byC[k]=byC[k]||[]).push(c);});
+  const keys=Object.keys(byC).sort((a,b)=>byC[b].length-byC[a].length), col={}; keys.forEach((k,i)=>col[k]=OPAL[i%OPAL.length]);
+  const name=k=>k==='NONE'?'Not recorded':cName(k);
+  const slices=oMode==='country'?keys.map(k=>({k,v:byC[k].length,c:col[k],l:name(k)})):cs.map(c=>({k:c.id,v:1,c:col[orig(c)],l:c.name}));
+  const total=slices.reduce((a,s)=>a+s.v,0)||1; let a0=-Math.PI/2, out='';
+  slices.forEach(s=>{ const a1=a0+s.v/total*2*Math.PI, large=(a1-a0)>Math.PI?1:0, cx=130,cy=130,r=115;
+    const x0=cx+r*Math.cos(a0), y0=cy+r*Math.sin(a0), x1=cx+r*Math.cos(a1), y1=cy+r*Math.sin(a1);
+    out+=`<path d="M${cx},${cy} L${x0},${y0} A${r},${r} 0 ${large} 1 ${x1},${y1} Z" fill="${s.c}" stroke="#060a13" stroke-width="2" ${oMode==='country'?`data-og="${esc(s.k)}" style="cursor:pointer"`:''}><title>${esc(s.l)}: ${s.v}</title></path>`;
+    a0=a1; });
+  const legend=keys.map(k=>`<button class="pbtn" data-og="${esc(k)}" aria-pressed="${oSel===k}" style="--c:${col[k]}"><i class="dot" style="background:${col[k]}"></i>${esc(name(k))} · ${byC[k].length}</button>`).join(' ');
+  const list=oSel&&byC[oSel]?byC[oSel].map(c=>`<div class="rule"><b>${esc(c.name)}</b> ${c.lvl?`<span class="pill lv-${esc(c.lvl)}">${esc(LVN[c.lvl]||c.lvl)}</span>`:''}<p class="note">${esc(c.role||'')}</p></div>`).join(''):'<p class="note">Click a country in the pie or the legend to list its entities.</p>';
+  return `<section><h2>Who is in the chain, by country of origin</h2><p class="sub">Each company is counted once, by the first country on its record. The same colour marks the same country in both views.</p>
+   <div class="pbtns"><button class="pbtn" data-omode="country" aria-pressed="${oMode==='country'}">By country</button><button class="pbtn" data-omode="entity" aria-pressed="${oMode==='entity'}">By entity</button></div>
+   <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:10px">
+    <div class="panel" style="padding:12px;text-align:center"><svg viewBox="0 0 260 260" style="width:100%;max-width:320px;height:auto">${out}</svg><div class="pbtns" style="justify-content:center;margin-top:8px">${oMode==='country'?legend:''}</div></div>
+    <div class="panel" style="padding:12px">${oMode==='country'?`<span class="lbl">${oSel?esc(name(oSel))+' · '+(byC[oSel]||[]).length+' entities':'Entities'}</span><div style="margin-top:8px">${list}</div>`:'<p class="note">Each slice is one company. Click "By country" to list a country’s entities.</p>'}</div></div></section>`;
 }
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
