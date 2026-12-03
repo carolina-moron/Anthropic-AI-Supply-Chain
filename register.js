@@ -20,10 +20,13 @@ function parse(html){
     const t=field.Treatment;
     if(t){ const note=t.querySelector('.note'); plan=clean(note&&note.textContent); treatment=clean([...t.childNodes].filter(n=>n!==note).map(n=>n.textContent).join(' ')); }
     const text=name=>clean(field[name]&&field[name].textContent);
-    list.push({anchor:card.id,id:clean((card.querySelector('.id')||{}).textContent),title:clean((card.querySelector('h3')||{}).textContent),
+    const driver=(text('Inherent rating').match(/Impact driver:\s*([^.]+)/)||[])[1]||'';
+    list.push({driver,anchor:card.id,id:clean((card.querySelector('.id')||{}).textContent),title:clean((card.querySelector('h3')||{}).textContent),
       statement:text('Risk statement'),inherent:rating('Inherent rating'),residual:rating('Residual rating'),treatment,plan,url:URL_+'#'+card.id});
   });
   const byId={}; list.forEach(r=>{ byId[r.id]=r; });
+  /* the register's own priority order */
+  doc.querySelectorAll('#prio-register tr').forEach(tr=>{ const cells=tr.querySelectorAll('td'); if(cells.length>1){ const r=byId[clean(cells[1].textContent)]; if(r) r.rank=+clean(cells[0].textContent); } });
   return {list,byId};
 }
 /* "Very high (15 of 25)" */

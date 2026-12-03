@@ -73,14 +73,14 @@ function friendFoe(){
      ${point('Who gets the chips.','These partners decide how to split scarce chips between their own AI work, their other customers and Anthropic.',
        `Partly supported: the filing says these cloud providers “may prioritise their own compute needs or those of their other customers”. ${link(FWP.url,'Filing')}. <b>That Anthropic has sought more compute than partners were willing to provide is reported from the S-1 in the excerpt and was not independently checked.</b>`)}
      ${point('Distillation.','Rival labs, mostly based in China according to the excerpt, use Claude’s answers to train their own models, against Anthropic’s terms. The S-1 reportedly puts revenue from users who violated its usage policy or commercial terms at about 5 to 7%. That group is all policy and terms violators, not only distillers.',
-       `<b>Not independently checked in the S-1 itself (the file was too large to open).</b> The period conflicts: the excerpt says the first half of 2026; ${link(SECOND.url,SECOND.title)} says the nine months to 30 September 2026. China basis: per the excerpt, not independently checked.`)}
+       `<b>Not independently checked in the S-1 itself (the file was too large to open).</b> The period conflicts: the excerpt says the first half of 2026; ${link(SECOND.url,SECOND.title)} says the nine months to 30 September 2026. China basis: per the excerpt, not independently checked. The assessment register treats distillation as <a href="assessment/report.html#risk-ai-01" target="_blank" rel="noopener">AI-01</a>.`)}
      ${point('The trade-off.','Stricter enforcement against those users also takes away the revenue they pay.',
        `<b>Per the user’s excerpt; not checked in the S-1.</b> ${link(SECOND.url,'The same secondary write-up')} covers the same revenue.`)}
     </ol>
-    <div id="prv-register"><p><small>Related risks in this site’s assessment register: <a href="assessment/report.html#risk-tps-06" target="_blank" rel="noopener">TPS-06</a>, <a href="assessment/report.html#risk-tps-03" target="_blank" rel="noopener">TPS-03</a>.</small></p></div></div>`;
+    <div id="prv-register"><p><small>Related risks in this site’s assessment register: <a href="assessment/report.html#risk-tps-06" target="_blank" rel="noopener">TPS-06</a>, <a href="assessment/report.html#risk-tps-03" target="_blank" rel="noopener">TPS-03</a>, <a href="assessment/report.html#risk-ai-01" target="_blank" rel="noopener">AI-01</a> (distillation).</small></p></div></div>`;
 }
 /* the register entries this box relates to, with the titles and ratings read from the report */
-const RELATED=['TPS-06','TPS-03'];
+const RELATED=['TPS-06','TPS-03','AI-01'];
 function registerHtml(reg){
   const found=RELATED.map(id=>reg.byId[id]).filter(Boolean);
   if(!found.length) return '';

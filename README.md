@@ -37,6 +37,7 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
 - `data.json`: all content. Tiers, countries, companies, risks (`risks`, `riskmap`, `riskcats`), regulations (`regs`), NIST CSF 2.0 (`nist`), the 14-layer grid (`chain14`), the FMA-C analysis (`fmac` for the plant-shop case, `fmacAnth` for Anthropic), ownership graph (`graph`), sources (`sources`), pages (`pages`).
 - `providers.js`: the “Who provides what to Anthropic” section, built from the supply, distribution and investment links in `sayari-network.json`.
 - `hw-brief.js`: what is recorded about each hardware product's risks (shares, register entries, rules, cases), for the film and the part drawer.
+- `views-tour.js`: “Show me the views”, the guided story of the recorded chokepoints and the highest-rated register risks.
 - `register.js`: reads the risk register out of `assessment/report.html`.
 - `hw-risk.js`: risk rules for the hardware view (a recorded share of 50% or more flags the matched part) and the reader's own risk feed.
 - `hw-extras.js`: hardware view tools: fans, minimap, rack row, local parts-list edits, risk feed.

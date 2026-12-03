@@ -273,14 +273,12 @@ svg text.big{font-size:18px !important}
 #vlayers .chainrow{grid-template-columns:28px minmax(0,1fr) auto}
 /* views tour: a visible cursor and caption; the page's own controls do the work */
 #demoCursor{position:fixed;left:0;top:0;width:16px;height:22px;pointer-events:none;z-index:10000;transition:transform .7s cubic-bezier(.45,.05,.2,1);will-change:transform;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
-#demoCursor[hidden],#demoCaption[hidden]{display:none}
+#demoCursor[hidden]{display:none}
 #demoCursor svg{display:block}
 #demoCursor.click::after{content:"";position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;border:2px solid var(--ice);animation:vtRip .5s ease-out}
 @keyframes vtRip{from{transform:scale(.3);opacity:1}to{transform:scale(1.4);opacity:0}}
-#demoCaption{position:fixed;left:0;top:0;z-index:10000;pointer-events:none;max-width:300px;padding:7px 10px;background:var(--panel);color:var(--fg);border:1px solid var(--ice);border-radius:4px;font-size:13px;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,0,.45);transition:left .7s cubic-bezier(.45,.05,.2,1),top .7s cubic-bezier(.45,.05,.2,1)}
-#demoCaption.end{left:50%!important;top:auto!important;bottom:16px;transform:translateX(-50%);max-width:90vw}
 #viewsHud{pointer-events:auto}
-@media (prefers-reduced-motion:reduce){#demoCursor,#demoCaption{transition:none}}
+@media (prefers-reduced-motion:reduce){#demoCursor{transition:none}}
 /* full-page stage: stage across the whole window, the two side panels below it as columns, then the synthetic network */
 .app > .layer#layer-netlayers{padding-top:0}
 #v-globe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:14px;align-items:start;overflow:visible;padding-top:0}
@@ -445,6 +443,7 @@ details.hwfold2>summary{cursor:pointer;font-weight:600;padding:5px 0}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
 <script src="register.js"></script>
+<script src="views-tour.js"></script>
 <script src="hw-brief.js"></script>
 <script src="providers.js"></script>
 <script src="hw-risk.js"></script>
@@ -2156,7 +2155,7 @@ function hwIdleArm(first){
   const wait=()=>{ clearTimeout(idle.timer); idle.timer=setTimeout(fire,ms); };
   const fire=()=>{
     const el=$('#hwstage'), r=el&&el.getBoundingClientRect(), a=document.activeElement;
-    if(document.hidden||(FILM&&FILM.isOpen())||hwDrawer||vtBusy||(el&&el.querySelector('details[open]'))||!r||(r.height&&(r.bottom<=innerHeight*.3||r.top>=innerHeight*.7))||(a&&a.matches&&a.matches('textarea,input[type="text"],input[type="number"]'))){ wait(); return; }
+    if(document.hidden||(FILM&&FILM.isOpen())||hwDrawer||(VIEWS&&VIEWS.busy())||(el&&el.querySelector('details[open]'))||!r||(r.height&&(r.bottom<=innerHeight*.3||r.top>=innerHeight*.7))||(a&&a.matches&&a.matches('textarea,input[type="text"],input[type="number"]'))){ wait(); return; }
     hwIdleCancel(); if(vmode==='hardware'&&!hwTour.on) hwTourPlay();
   };
   const idle=hwIdle={timer:null,bump:wait};
@@ -2797,7 +2796,7 @@ function showInvest(on){
   $('#v-invest').hidden=!on; $('#layer-netlayers').hidden=on; $('#v-doc').hidden=on;
   if(!on) return;
   const f=$('#investframe'); if(!f.getAttribute('src')) f.setAttribute('src','investigation.html');
-  vtAbort(); tourPause('Paused while another tab is open. Resume continues the demo.');
+  if(VIEWS) VIEWS.stop(); tourPause('Paused while another tab is open. Resume continues the demo.');
   const cue=$('#readCue'); if(cue) cue.hidden=true;
 }
 function route(){
@@ -2810,77 +2809,29 @@ function route(){
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); window.scrollTo({top:0}); }
   else window.scrollTo({top:0});
 }
-/* ---- Views tour: a visible cursor glides to real controls, pauses, clicks; the page responds. Synthetic demo is untouched. ---- */
-const VT_GLIDE=700, VT_HOVER=400, VT_HOLD=900;
-let vtRun=0, vtBusy=false;
-const vtWait=ms=>new Promise(r=>setTimeout(r,ms));
-const vtVisible=el=>!!el&&el.getClientRects().length>0;
-const vtFirst=sel=>[...document.querySelectorAll(sel)].find(vtVisible)||null;
-const VT_STEPS=[
- {find:()=>vtFirst('.vt button[data-v="globe"]'), label:'This is the globe: each dot is a country in the chain, coloured by its tier.'},
- {find:()=>vtFirst('#clist [data-c]'), label:'Clicking a country opens its readout: policies, restrictions, value-chain role and cases.'},
- {find:()=>vtFirst('#lgleg [data-lay]'), label:'Layers isolate one stage of the chain.'},
- {find:()=>vtFirst('.vt button[data-v="map"]'), label:'The same countries on a flat map.'},
- {find:()=>vtFirst('.vt button[data-v="hardware"]'), label:'Hardware, piece by piece: each product\'s parts.'},
- {find:()=>vtFirst('#hwstage [data-hwp]'), label:'Selecting a product shows its parts and what it is used for.'}
-];
-function vtPlace(x,y){
-  const cur=document.getElementById('demoCursor'), cap=document.getElementById('demoCaption');
-  cur.style.transform=`translate(${x}px,${y}px)`;
-  const flip=x+22+300>innerWidth;
-  cap.style.left=(flip?Math.max(8,x-308):x+22)+'px';
-  cap.style.top=Math.min(y+22,innerHeight-60)+'px';
-}
-function vtCaption(t){ const cap=document.getElementById('demoCaption'); cap.classList.remove('end'); cap.textContent=t; cap.hidden=!t; }
-function vtHide(){ document.getElementById('demoCursor').hidden=true; document.getElementById('demoCaption').hidden=true; }
-function vtAbort(){ if(!vtBusy) return; vtRun++; vtBusy=false; document.removeEventListener('pointerdown',vtAbort,true); vtHide(); }
-async function moveAndClick(target,label,run){
-  if(!vtVisible(target)) return false;
-  target.scrollIntoView({block:'center'});
-  await vtWait(250); if(run!==vtRun) return false;
-  const r=target.getBoundingClientRect(), cur=document.getElementById('demoCursor');
-  cur.hidden=false; cur.classList.remove('click');
-  vtPlace(r.left+r.width/2, r.top+r.height/2);
-  vtCaption(label);
-  await vtWait(VT_GLIDE); if(run!==vtRun) return false;
-  await vtWait(VT_HOVER); if(run!==vtRun) return false;
-  cur.classList.add('click');
-  try{ target.click(); }catch(err){ console.warn('views tour: click failed', err); }
-  await vtWait(VT_HOLD);
-  return run===vtRun;
-}
-async function vtRunTour(){
-  if(vtBusy) return;
-  const run=++vtRun; vtBusy=true;
-  document.addEventListener('pointerdown',vtAbort,true);
-  const view=document.getElementById('v-globe'); if(view) view.scrollIntoView({block:'start'});
-  vtCaption(''); await vtWait(600);
-  for(const s of VT_STEPS){
-    if(run!==vtRun) return;
-    const el=s.find(); if(!el) continue; // control missing: skip this step
-    await moveAndClick(el,s.label,run);
-  }
-  if(run!==vtRun) return;
-  vtBusy=false; document.removeEventListener('pointerdown',vtAbort,true);
-  vtHide();
-  const cap=document.getElementById('demoCaption');
-  cap.textContent='Demo finished. Click any control to explore.'; cap.classList.add('end'); cap.hidden=false;
-  setTimeout(()=>{ if(!vtBusy && cap.classList.contains('end')) cap.hidden=true; },6000);
-}
+/* ---- Views tour: the chokepoints and highest risks as a story (views-tour.js). What it may do to the page: ---- */
+let VIEWS=null;
+const viewsEnv={D,esc,cName,GRADE,reduce,concPct:HwRisk.concPct,shares:HW_SHARES,
+  toStage(which){ const el=which==='network'?$('#synstage'):document.querySelector('#v-globe .mid'); if(el&&el.scrollIntoView) el.scrollIntoView({block:which==='network'?'center':'start'}); const cue=$('#readCue'); if(cue) cue.hidden=true; },
+  country(iso){ tourQuietly(()=>select(iso)); viewsEnv.toStage('main'); },
+  /* open a part of the product on screen, with the derived flags red */
+  part(re){ if(!hwModel||!re) return; const k=hwKeys.findIndex(x=>re.test(x)); hwUI.risk=true; if(k>=0){ hwUI.iso=false; hwPick(k,'tour'); } else hwSync(); },
+  network(id){ tourPause('Paused: the views story is using the network.'); walkStop(); if(!SYN) return; const n=currentNet().nodes.find(q=>q.id===id)||SYN.focal(); tourQuietly(()=>SYN.show(n)); },
+  /* put back what a stop changed */
+  leave(){ if(hwUI.risk){ hwUI.risk=false; if(vmode==='hardware'&&hwCur) hwClear(); } if(SYN&&SYN.stats().zoomId) SYN.end(); }
+};
 function initViewsTour(){
-  document.body.insertAdjacentHTML('beforeend',
-   '<div id="demoCursor" hidden aria-hidden="true"><svg width="16" height="22" viewBox="0 0 16 22"><path d="M1 1L1 17L5.2 13L8 19.4L10.6 18.3L7.9 12L13.6 12Z" fill="#ffffff" stroke="#060a13" stroke-width="1.4" stroke-linejoin="round"/></svg></div>'+
-   '<div id="demoCaption" hidden role="status" aria-live="polite"></div>');
+  VIEWS=ViewsTour(viewsEnv);
   const hud=document.querySelector('.hud.t');
   if(hud) hud.insertAdjacentHTML('beforeend','<button class="pbtn" id="viewsHud" type="button">Show me the views</button>');
   const nav=document.getElementById('nav');
   if(nav) nav.insertAdjacentHTML('beforeend','<a href="#globe" id="viewsTour" data-r="views" style="border:1px solid var(--accent,#6fd3ff);border-radius:6px">▶ Show me the views</a>');
-  const go=e=>{ if(e) e.preventDefault(); vtRunTour(); };
+  const go=e=>{ if(e) e.preventDefault(); VIEWS.start(); };
   document.getElementById('viewsHud').addEventListener('click',go);
   document.getElementById('viewsTour').addEventListener('click',go);
   if(nav&&FILM){
     nav.insertAdjacentHTML('beforeend','<a href="#film" id="filmTop" data-r="film" style="border:1px solid var(--accent,#6fd3ff);border-radius:6px">▶ Watch the film</a>');
-    document.getElementById('filmTop').addEventListener('click',e=>{ e.preventDefault(); vtAbort(); FILM.open(); });
+    document.getElementById('filmTop').addEventListener('click',e=>{ e.preventDefault(); VIEWS.stop(); FILM.open(); });
   }
 }
 /* what the add-on tools may see and do */
