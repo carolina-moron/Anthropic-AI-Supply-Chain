@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Investigation Design: Anthropic</title>
+<style>
+:root{--bg:#faf8f4;--panel:#fff;--fg:#1d1b18;--mute:#5f5a52;--line:#ddd7cc;--accent:#a84e28;--bar:#2f6f73}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e121d;--panel:#161c2c;--fg:#e3e9f4;--mute:#98a6bd;--line:#2a344a;--accent:#ff9b6b;--bar:#6fd3ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:24px 18px 60px}
+a{color:var(--accent)}
+h1{font-size:28px;line-height:1.2;margin:14px 0 8px}
+h2{font-size:21px;margin:38px 0 10px}
+nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:10px}
+.mute{color:var(--mute);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.stack{list-style:none;margin:0;padding:0}
+.stack li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 14px;text-align:center}
+.stack li span{display:block;color:var(--mute);font-size:13px}
+.stack li+li{margin-top:22px;position:relative}
+.stack li+li::before{content:"↓";position:absolute;top:-22px;left:50%;transform:translateX(-50%);color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips span{border:1px solid var(--accent);color:var(--accent);border-radius:20px;padding:3px 11px;font-size:13px}
+.tree,.tree ul{list-style:none;margin:0;padding-left:18px;border-left:1px solid var(--line)}
+.tree{border:0;padding:0}
+.tree li{margin:6px 0}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel)}
+.sim{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.sim label{display:block;margin:0 0 12px;font-weight:600}
+.sim input[type=range]{width:100%}
+.sim select{font:inherit;width:100%;padding:6px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px}
+.score{margin:0 0 14px}
+.score b{font-size:28px;font-variant-numeric:tabular-nums}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--bar)}
+.bands{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.bands span{border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:12px;color:var(--mute)}
+button{font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+textarea{width:100%;font:13px ui-monospace,monospace;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:8px}
+blockquote{margin:16px 0;border-left:4px solid var(--accent);padding:6px 16px;font-size:18px}
+</style>
+</head>
+<body>
+<main>
+  <p><a href="index.html">← Supply chain site</a> · <a href="assessment/report.html">Risk assessment report</a></p>
+  <h1>How I would structure the investigation, using Anthropic as a case study</h1>
+  <p>The most important methodological decision is to avoid treating the supply chain as a simple linear relationship between Anthropic and its suppliers. It is a network of interconnected networks, where one company can be an investor, infrastructure provider, technology supplier, distribution partner and source of strategic dependence at the same time.</p>
+  <nav aria-label="Sections"><a href="#stack">1. Technology stack</a><a href="#tiers">2. Beyond Tier 1</a><a href="#frameworks">3. Frameworks</a><a href="#sim">4. Risk beyond probability and impact</a><a href="#questions">5. Research questions</a></nav>
+
+  <h2 id="stack">1. Reverse-engineering the AI technology stack</h2>
+  <ol class="stack">
+    <li><b>End-user products</b><span>Claude, APIs, enterprise applications</span></li>
+    <li><b>AI models</b><span>Training, inference, model weights, evaluation</span></li>
+    <li><b>Software ecosystem</b><span>Frameworks, compilers, drivers, libraries, orchestration</span></li>
+    <li><b>Cloud infrastructure</b><span>Compute services, storage, networking, identity</span></li>
+    <li><b>Data centres</b><span>Servers, cooling, power, physical security</span></li>
+    <li><b>Computing hardware</b><span>GPUs (graphics processors), CPUs (general processors), TPUs (Google's AI chips), memory, networking</span></li>
+    <li><b>Chip design and manufacturing</b><span>EDA (chip design software), IP (licensed designs), fabrication, packaging, testing</span></li>
+    <li><b>Industrial equipment</b><span>Lithography, optics, lasers, metrology (measurement)</span></li>
+    <li><b>Processed materials</b><span>Wafers, photoresists, gases, substrates</span></li>
+    <li><b>Natural resources</b><span>Minerals, metals, water, energy feedstocks</span></li>
+  </ol>
+  <p class="mute">Cross-cutting dependencies at every level:</p>
+  <div class="chips"><span>Energy</span><span>Human capital</span><span>Finance</span><span>Cybersecurity</span><span>Governance</span><span>Logistics</span><span>Intellectual property</span></div>
+
+  <h2 id="tiers">2. Going beyond Tier 1 suppliers</h2>
+  <p>Examining a GPU supplier alone is not enough. The industrial ecosystem behind the GPU has to be understood.</p>
+  <p class="mute"><b>Illustrative dependency architecture, not a verified map of Anthropic's specific suppliers.</b></p>
+  <div class="panel">
+    <ul class="tree">
+      <li><b>GPU accelerator</b>
+        <ul>
+          <li>Chip design<ul><li>Design software (EDA)</li><li>Licensed processor and interface designs</li></ul></li>
+          <li>Logic die<ul><li>Foundry<ul><li>Lithography and other fab equipment<ul><li>Optics, lasers, precision parts</li></ul></li><li>Silicon wafers<ul><li>Polysilicon, quartz</li></ul></li><li>Photoresists, process gases, chemicals</li></ul></li></ul></li>
+          <li>High-bandwidth memory<ul><li>DRAM fabrication</li><li>Stacking and bonding</li></ul></li>
+          <li>Advanced packaging<ul><li>Interposer</li><li>Substrate<ul><li>Build-up film, glass cloth, copper</li></ul></li><li>Testing</li></ul></li>
+          <li>Board and server assembly<ul><li>Power delivery, cooling, networking, firmware</li></ul></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+  <p>Even this is simplified. Each box should become its own research object, with suppliers, component specifications, material dependencies, manufacturing countries, ownership structures and risk assessments.</p>
+
+  <h2 id="frameworks">3. The most important frameworks to combine</h2>
+  <div class="tw"><table>
+    <tr><th>Framework</th><th>Purpose in the research</th></tr>
+    <tr><td>Cambridge AI Supply Chain</td><td>Map the complete industrial and technological ecosystem</td></tr>
+    <tr><td>Global value chain governance</td><td>Understand supplier relationships and power asymmetry</td></tr>
+    <tr><td>Weaponized interdependence</td><td>Identify geopolitical leverage and network chokepoints</td></tr>
+    <tr><td>NIST SP 800-161</td><td>Cybersecurity supply chain and third-party risk</td></tr>
+    <tr><td>NIST CSF 2.0</td><td>Enterprise cybersecurity governance and controls</td></tr>
+    <tr><td>NIST SP 800-30</td><td>Threat, vulnerability, likelihood and impact assessment</td></tr>
+    <tr><td>NIST AI RMF</td><td>AI-specific risk governance</td></tr>
+    <tr><td>MITRE ATT&amp;CK</td><td>Enterprise cyber threat classification</td></tr>
+    <tr><td>MITRE ATLAS</td><td>AI-specific adversarial threat classification</td></tr>
+    <tr><td>IEC 62443</td><td>Industrial infrastructure and operational technology security</td></tr>
+    <tr><td>ISO/IEC 27036</td><td>Information security in supplier relationships</td></tr>
+    <tr><td>Open FAIR</td><td>Quantitative financial risk assessment</td></tr>
+    <tr><td>ISO 22301</td><td>Operational resilience and business continuity</td></tr>
+    <tr><td>Network science</td><td>Systemic dependencies and cascading failures</td></tr>
+  </table></div>
+  <p class="mute">Framework versions and applicability still need to be checked against the publishers before citation.</p>
+
+  <h2 id="sim">4. Risk assessment should extend beyond probability and impact</h2>
+  <p>This is a proposed analytical tool for classifying one dependency or risk scenario at a time. It is not an official NIST scoring method.</p>
+  <div class="panel">
+    <h3 style="margin-top:0">Supply chain risk assessment simulator</h3>
+    <div class="sim">
+      <div>
+        <label>Likelihood <output id="o-l"></output><input id="l" type="range" min="1" max="5" value="3"></label>
+        <label>Impact <output id="o-i"></output><input id="i" type="range" min="1" max="5" value="4"></label>
+        <label>Concentration <output id="o-c"></output><input id="c" type="range" min="1" max="5" value="4"></label>
+        <label>Substitution difficulty <output id="o-s"></output><input id="s" type="range" min="1" max="5" value="4"></label>
+        <label>Evidence confidence<select id="e"><option>Low</option><option selected>Moderate</option><option>High</option></select></label>
+      </div>
+      <div aria-live="polite">
+        <div class="score">Inherent risk score<br><b id="inh"></b> <span id="inhb"></span><div class="mute">Likelihood × impact</div><div class="meter"><i id="inhm"></i></div></div>
+        <div class="score">Structural dependency index<br><b id="dep"></b> <span id="depb"></span><div class="mute">Concentration × substitution difficulty</div><div class="meter"><i id="depm"></i></div></div>
+        <div class="bands"><span>1–4 Low</span><span>5–9 Moderate</span><span>10–14 High</span><span>15–19 Very high</span><span>20–25 Critical</span></div>
+        <p id="conf"></p>
+        <button type="button" id="copy">Copy assessment</button> <span id="copied" class="mute" role="status"></span>
+        <textarea id="out" rows="7" readonly hidden aria-label="Assessment text"></textarea>
+      </div>
+    </div>
+  </div>
+  <p>The separation between inherent risk and structural dependency matters. A supplier could have excellent cybersecurity controls and still be a very serious systemic risk because no alternative supplier exists.</p>
+  <p class="mute">These bands follow the five-level scale in the research brief. The audit-committee report currently uses four bands (Critical from 16), so the two need to be reconciled before scores are compared.</p>
+
+  <h2 id="questions">5. Research questions that could make this academically distinctive</h2>
+  <p>Given my master's focus on Global Security, Conflict and Cybercrime, I would also investigate:</p>
+  <div class="tw"><table>
+    <tr><th>Research dimension</th><th>Central question</th></tr>
+    <tr><td>Cyberpower</td><td>Does Anthropic possess technological autonomy, or does its cyberpower derive from infrastructure controlled by other actors?</td></tr>
+    <tr><td>Geopolitical leverage</td><td>Which countries exercise direct or indirect influence over Anthropic's ability to operate?</td></tr>
+    <tr><td>Corporate power</td><td>How do cloud providers' investments and infrastructure ownership affect the balance of power?</td></tr>
+    <tr><td>Strategic autonomy</td><td>Could Anthropic migrate its operations away from a major infrastructure partner?</td></tr>
+    <tr><td>Weaponized interdependence</td><td>How could economic and regulatory coercion reshape access to AI infrastructure?</td></tr>
+    <tr><td>Critical infrastructure</td><td>To what extent should AI infrastructure be understood as critical infrastructure?</td></tr>
+    <tr><td>Systemic risk</td><td>Can apparent supplier diversification conceal common upstream dependencies?</td></tr>
+    <tr><td>Cyber resilience</td><td>How can an AI company manage risks in supply chain tiers over which it has limited visibility or control?</td></tr>
+    <tr><td>Governance</td><td>Who is responsible for security when critical AI services depend on interconnected organisations?</td></tr>
+    <tr><td>Policy blind spots</td><td>Which essential AI dependencies are overlooked by existing cybersecurity and national security policies?</td></tr>
+  </table></div>
+  <h3>Overarching research question</h3>
+  <blockquote>How do technological concentration, cross-border supply chain dependencies and multi-tier cybersecurity risks constrain the strategic autonomy, cyber resilience and geopolitical power of frontier artificial intelligence companies? A case study of Anthropic.</blockquote>
+</main>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var band=function(v){return v<=4?'Low':v<=9?'Moderate':v<=14?'High':v<=19?'Very high':'Critical';};
+  var note={Low:'Evidence confidence: Low. Treat the scores as a hypothesis and do not act on them without more evidence.',
+    Moderate:'Evidence confidence: Moderate. Seek independent verification before making consequential decisions.',
+    High:'Evidence confidence: High. The inputs are well supported; recheck them when the sources change.'};
+  function calc(){
+    ['l','i','c','s'].forEach(function(k){$('o-'+k).textContent=$(k).value+'/5';});
+    var inh=$('l').value*$('i').value, dep=$('c').value*$('s').value;
+    $('inh').textContent=inh+'/25'; $('inhb').textContent=band(inh); $('inhm').style.width=inh*4+'%';
+    $('dep').textContent=dep+'/25'; $('depb').textContent=band(dep); $('depm').style.width=dep*4+'%';
+    $('conf').textContent=note[$('e').value];
+    $('copied').textContent=''; $('out').hidden=true;
+  }
+  function text(){
+    return 'Supply chain risk assessment (proposed tool, not an official NIST method)\n'+
+      'Likelihood: '+$('l').value+'/5\nImpact: '+$('i').value+'/5\nConcentration: '+$('c').value+'/5\nSubstitution difficulty: '+$('s').value+'/5\n'+
+      'Inherent risk: '+$('inh').textContent+' ('+$('inhb').textContent+')\nStructural dependency: '+$('dep').textContent+' ('+$('depb').textContent+')\n'+$('conf').textContent;
+  }
+  $('copy').addEventListener('click',function(){
+    var t=text();
+    var fallback=function(){var o=$('out'); o.hidden=false; o.value=t; o.select(); $('copied').textContent='Select and copy the text below.';};
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){$('copied').textContent='Copied.';},fallback);
+    else fallback();
+  });
+  ['l','i','c','s','e'].forEach(function(k){$(k).addEventListener('input',calc);});
+  calc();
+})();
+</script>
+</body>
+</html>
