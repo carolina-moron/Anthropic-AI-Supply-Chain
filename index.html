@@ -195,6 +195,12 @@ table.mx tbody th{white-space:nowrap;vertical-align:middle}
 .synkey{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0;font-size:12px}
 .synkey .sk{display:inline-flex;align-items:center;gap:4px}
 .synkey .sk i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.synwrap{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.synwrap>#syn3d{flex:1 1 340px;min-width:0}
+.synbell{flex:1 1 220px;max-width:300px;font-size:12px}
+.synbell code{font-size:11px}
+.synsize{display:flex;align-items:center;gap:10px;margin:4px 0}
+.synsize i{display:inline-block;border-radius:50%;background:var(--fg)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tvsum{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0}
 .gstack{display:flex;height:10px;min-width:180px;flex:1;border-radius:3px;overflow:hidden;background:var(--line)}
@@ -294,9 +300,9 @@ svg text.big{font-size:18px !important}
         <div class="hud b"><div class="legend" id="legend"></div><span id="hudcount"></span></div>
       </div>
       <div class="panel netpanel">
-        <p class="netlbl"><span class="pill">SYNTHETIC</span> Every firm in this network is invented for illustration. Each has three providers and three buyers, except at the two ends of the chain. The real companies are in the readout on the right, each with the links its sources record.</p>
+        <p class="netlbl"><span class="pill">SYNTHETIC</span> Every firm in this network is invented for illustration. Each has at least three providers and three buyers, except at the two ends of the chain. The real companies are in the readout on the right, each with the links its sources record.</p>
         <div class="synkey" id="synkey"></div>
-        <div id="syn3d" style="height:440px;position:relative"></div>
+        <div class="synwrap"><div id="syn3d" style="height:520px;position:relative"></div><aside id="synbell" class="synbell"></aside></div>
         <button class="pbtn" id="syn3dreset" type="button" style="margin:8px 0">Reset view</button>
         <div id="syn3dinfo" class="netinfo"></div>
         <div id="tour" class="netinfo" aria-label="Guided demo of the chain">
@@ -962,12 +968,73 @@ const SYN_POOL={ZAF:['Kimberley Ridge Minerals (Pty) Ltd','Limpopo Verity Mining
  GBR:['Manchester Halden Compute Ltd','Leeds Kestrel Cloud Ltd','Bristol Orion Systems Ltd'],
  'BUY':['Lakeshore Health Analytics Inc.','Rhine Mobility AG','Pacific Bank Holdings Ltd']};
 const SYN_LAYER_ISO={1:['ZAF','CAN','CHN'],2:['JPN','DEU','KOR'],3:['JPN','TWN','DEU'],4:['NLD','JPN','USA'],5:['USA','GBR','IND'],6:['USA','TWN','IND'],7:['TWN','KOR','JPN'],8:['KOR','KOR','USA'],9:['TWN','MYS','VNM'],10:['TWN','MYS','VNM'],11:['USA','IRL','ARE'],12:['USA','GBR','IRL'],13:['USA','DEU','SGP'],14:['BUY','BUY','BUY']};
+/* Layout idea, spine control points and bell-curve sizing adapted from Felementum
+   (github.com/Ethical-Tech-CoLab/felementum), MIT License, Copyright (c) its authors. Permission is granted, free of charge,
+   to use, copy, modify and distribute, provided this notice is kept. The software is provided "as is", without warranty. */
+const SYN_BELL={peak:18,centre:6,width:3.5,min:3};
+const synCurve=n=>SYN_BELL.peak*Math.exp(-((n-SYN_BELL.centre)**2)/(2*SYN_BELL.width**2));
+const synSize=n=>Math.max(SYN_BELL.min,Math.round(synCurve(n)));
+/* [position along chain 0..1, x, y, z, scatter] */
+const SYN_SPINE=[[0,-71,-166,15],[.071,-116,-202,25],[.143,-150,-182,40],[.214,-148,-120,55],[.286,-155,-52,70],[.357,-155,15,75],[.429,-110,68,80],[.5,-38,87,75],[.571,32,92,65],[.643,106,78,55],[.714,163,38,45],[.786,197,-25,40],[.857,233,-83,40],[.929,265,-152,35],[1,284,-184,20]];
+function synSpine(t){
+  const P=SYN_SPINE, N=P.length; let i=0; while(i<N-2&&t>P[i+1][0]) i++;
+  const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(N-1,i+2)], u=(t-p1[0])/(p2[0]-p1[0]);
+  const cr=c=>0.5*(2*p1[c]+(p2[c]-p0[c])*u+(2*p0[c]-5*p1[c]+4*p2[c]-p3[c])*u*u+(3*p1[c]-p0[c]-3*p2[c]+p3[c])*u*u*u);
+  return {x:(cr(1)-57)/22, y:(cr(2)+55)/22, scatter:cr(3)/22};
+}
+const SYN_PFX=['Arvon','Keel','Lumen','Meridian','Verge','Halo','Polaris','Cascade','Summit','Lotus','Atlas','Sirius','Vantage','Orion','Kestrel','Halden','Solace','Tessera','Harbor','Crescent'];
+const SYN_SFX=['Works','Materials','Systems','Technik','Components','Industries','Group','Labs','Logistics','Devices'];
 function synData(){
-  const nodes=[],links=[], used=new Set();
-  const pick=iso=>{ const pool=SYN_POOL[iso]; const free=pool.find(n=>!used.has(n)); if(free){used.add(free);return free;} const extra=pool[0]+' Unit '+(used.size+1); used.add(extra); return extra; };
-  for(let n=1;n<=14;n++) SYN_LAYER_ISO[n].forEach((iso,k)=>nodes.push({id:`n${n}_${k}`,layer:n,k,iso,name:pick(iso),stage:D.chain14.layers[n-1].name}));
-  for(let n=1;n<14;n++) nodes.filter(a=>a.layer===n).forEach(a=>nodes.filter(b=>b.layer===n+1).forEach(b=>links.push([a.id,b.id])));
+  let seed=42; const rand=()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; };
+  const nodes=[],links=[],used=new Set(),have=new Set(),byL={};
+  const pick=iso=>{ const free=SYN_POOL[iso].find(x=>!used.has(x)); if(free){used.add(free);return free;}
+    let nm; do{ nm=SYN_PFX[Math.floor(rand()*SYN_PFX.length)]+' '+SYN_SFX[Math.floor(rand()*SYN_SFX.length)]+' '+iso; }while(used.has(nm)); used.add(nm); return nm; };
+  const link=(a,b)=>{ const key=a+'>'+b; if(have.has(key)) return false; have.add(key); links.push([a,b]); return true; };
+  for(let n=1;n<=14;n++){ byL[n]=[];
+    for(let k=0;k<synSize(n);k++){
+      const iso=SYN_LAYER_ISO[n][k%SYN_LAYER_ISO[n].length], focal=n===13&&k===0;
+      const q={id:`n${n}_${k}`,layer:n,k,iso:focal?'USA':iso,focal,name:focal?'Anthropic':pick(iso),stage:D.chain14.layers[n-1].name};
+      nodes.push(q); byL[n].push(q);
+    } }
+  /* each point draws its number of providers from a bell curve centred on 4 (range 3 to 7) */
+  const w=[3,4,5,6,7].map(v=>Math.exp(-((v-4)**2)/2)), W=w.reduce((a,b)=>a+b,0);
+  const count=()=>{ let r=rand()*W; for(let i=0;i<5;i++){ r-=w[i]; if(r<=0) return 3+i; } return 4; };
+  for(let n=2;n<=14;n++) byL[n].forEach(b=>{ const prev=byL[n-1], want=Math.min(prev.length,b.focal?prev.length:count()); let got=0;
+    while(got<want){ if(link(prev[Math.floor(rand()*rand()*prev.length)].id,b.id)) got++; } });
+  for(let n=1;n<14;n++) byL[n].forEach(a=>{ const next=byL[n+1]; let got=links.filter(l=>l[0]===a.id).length;
+    for(let i=0;i<next.length&&got<3;i++) if(link(a.id,next[(a.k+i)%next.length].id)) got++; });
+  /* cross-layer suppliers: serve several layers at once, like Felementum's systemic suppliers */
+  [['Cross-layer power utility',[2,7,11]],['Cross-layer freight forwarder',[3,9,10]],['Cross-layer industrial software vendor',[5,6,7]],['Cross-layer identity provider',[12,13,14]]].forEach(([role,ls],h)=>{
+    const q={id:'s'+h,layer:null,k:h,iso:'multi',hub:true,at:ls,name:SYN_PFX[(h*3+2)%SYN_PFX.length]+' '+['Utilities','Freight','Software','Identity'][h],stage:role};
+    nodes.push(q);
+    byL[Math.max(1,ls[0]-1)].slice(0,3).forEach(a=>link(a.id,q.id));
+    ls.forEach(n=>byL[n].forEach(b=>{ if(rand()<0.45) link(q.id,b.id); }));
+    ls.forEach(n=>byL[n].forEach(b=>{ if(links.filter(l=>l[0]===q.id).length<3) link(q.id,b.id); }));
+  });
+  const deg={}; links.forEach(([a,b])=>{ deg[a]=(deg[a]||0)+1; deg[b]=(deg[b]||0)+1; });
+  nodes.forEach(q=>{
+    q.deg=deg[q.id]||0;
+    q.r=q.focal?0.85:Math.min(0.75,0.06+0.027*q.deg);
+    const t=((q.hub?q.at.reduce((a,b)=>a+b,0)/q.at.length:q.layer)-1)/13, sp=synSpine(t), a=rand()*Math.PI*2, d=rand()*sp.scatter*(0.5+rand()*0.5);
+    q.pos=q.focal?[sp.x,sp.y,0]:[sp.x+Math.cos(a)*d, sp.y+(rand()-0.5)*sp.scatter*0.6+(q.hub?2.6:0), Math.sin(a)*d];
+  });
   return {nodes,links};
+}
+/* side panel: the bell curve behind the number of points per layer */
+function synBell(nodes){
+  const el=$('#synbell'); if(!el) return;
+  const L=D.chain14.layers, rows=L.map(l=>nodes.filter(q=>q.layer===l.n).length), max=Math.max(...rows), X=v=>34+v/max*180, Y=n=>8+(n-1)*17;
+  let curve=''; for(let n=1;n<=14.001;n+=0.25) curve+=`${X(synCurve(n)).toFixed(1)},${(Y(n)+6).toFixed(1)} `;
+  el.innerHTML=`<h3 class="coh">The bell curve</h3>
+    <svg viewBox="0 0 240 250" width="100%" role="img" aria-label="Points per layer, with the bell curve drawn over the bars">${L.map((l,i)=>`<g><title>Layer ${l.n}, ${esc(l.name)}: ${rows[i]} points</title><text x="26" y="${Y(l.n)+10}" font-size="10" text-anchor="end" fill="currentColor">${l.n}</text><rect x="34" y="${Y(l.n)}" width="${(X(rows[i])-34).toFixed(1)}" height="12" fill="hsl(${(l.n/15*360).toFixed(0)} 70% 62%)" opacity=".75"/><text x="${(X(rows[i])+4).toFixed(1)}" y="${Y(l.n)+10}" font-size="9" fill="currentColor">${rows[i]}</text></g>`).join('')}<polyline points="${curve}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3"/></svg>
+    <p class="note"><b>Bars:</b> points drawn in each layer. <b>Dashed line:</b> the curve<br><code>points = ${SYN_BELL.peak} × e<sup>−(layer − ${SYN_BELL.centre})² ÷ (2 × ${SYN_BELL.width}²)</sup></code></p>
+    <p class="note">The idea: a bell curve (normal distribution) is high in the middle and thin at both ends. Here ${SYN_BELL.peak} is the height of the peak, layer ${SYN_BELL.centre} is the centre, and ${SYN_BELL.width} sets how wide the bell is. No layer drops below ${SYN_BELL.min} points, so every point can have three links on each side. The number of providers per point also follows a bell curve centred on 4.</p>
+    <p class="note"><b>What it does not show:</b> this is an assumption used to generate invented data, not a measurement. The real chain is very narrow at some middle layers (for example, one company makes EUV machines), which a bell curve hides.</p>
+    <h3 class="coh">Dot size</h3>
+    <p class="synsize"><i style="width:7px;height:7px"></i><i style="width:13px;height:13px"></i><i style="width:20px;height:20px"></i></p>
+    <p class="note">Bigger dot = more links. The largest are the cross-layer suppliers. Anthropic is drawn largest as the company this chain is about; its links here are invented too.</p>
+    <p class="note">When a point is selected: <b style="color:#5fe0b5">green</b> lines are what it buys (demand), <b style="color:#f2c35b">gold</b> lines are what it sells (supply).</p>
+    <p class="note">Shape adapted from <a href="https://github.com/Ethical-Tech-CoLab/felementum" target="_blank" rel="noopener">Felementum</a> (MIT licence).</p>`;
 }
 let SYN=null;
 function drawSynth(){
@@ -978,32 +1045,33 @@ function drawSynth(){
   const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(42,W/H,0.1,200); cam.position.set(0,0,30);
   const G=new THREE.Group(); scene.add(G);
   const {nodes,links}=synData(), P={}, meshes=[];
+  synBell(nodes);
+  const homeZ=30*Math.max(1,1.35/(W/H)); cam.position.set(0,0,homeZ);
   nodes.forEach(n=>{
-    const x=(n.layer-7.5)*1.6, a=n.k/3*Math.PI*2+n.layer*0.7, y=Math.sin(a)*2.6, z=Math.cos(a)*2.6;
-    P[n.id]=new THREE.Vector3(x,y,z);
-    const m=new THREE.Mesh(new THREE.SphereGeometry(0.3,24,16),new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(n.layer/15,0.7,0.62),transparent:true}));
+    P[n.id]=new THREE.Vector3(...n.pos);
+    const m=new THREE.Mesh(new THREE.SphereGeometry(n.r,20,14),new THREE.MeshBasicMaterial({color:n.focal?new THREE.Color(0xffffff):n.hub?new THREE.Color(0xe08bd0):new THREE.Color().setHSL(n.layer/15,0.7,0.62),transparent:true}));
     m.position.copy(P[n.id]); m.userData.n=n; G.add(m); meshes.push(m);
   });
   const pts=[]; links.forEach(([a,b])=>{pts.push(P[a].x,P[a].y,P[a].z,P[b].x,P[b].y,P[b].z);});
   const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
   const BASEC=[0x6b/255,0x7a/255,0x8f/255], DIMC=[0.07,0.08,0.1], cols=new Float32Array(pts.length);
-  G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.5})));
+  G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.28})));
   let isoId=null;
-  const paint=id=>{ links.forEach(([a,b],i)=>{ const on=!id||a===id||b===id, c=on?BASEC:DIMC; for(let v=0;v<2;v++) for(let k=0;k<3;k++) cols[i*6+v*3+k]=c[k]; }); lg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3)); };
+  const paint=id=>{ links.forEach(([a,b],i)=>{ const c=!id?BASEC:b===id?[0.37,0.88,0.71]:a===id?[0.95,0.76,0.36]:DIMC; for(let v=0;v<2;v++) for(let k=0;k<3;k++) cols[i*6+v*3+k]=c[k]; }); lg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3)); };
   const iso=id=>{ isoId=id; const nb=new Set(id?[id]:[]); if(id) links.forEach(([a,b])=>{ if(a===id) nb.add(b); if(b===id) nb.add(a); }); meshes.forEach(m=>{ m.material.opacity=(!id||nb.has(m.userData.n.id))?1:0.12; }); paint(id); };
   paint(null);
   const info=$('#syn3dinfo');
-  let zoomId=null, sweepX=null;
-  $('#synkey').innerHTML=D.chain14.layers.map(l=>`<span class="sk"><i style="background:hsl(${(l.n/15*360).toFixed(0)} 70% 62%)"></i>${l.n}. ${esc(l.name)}</span>`).join('')+'<p class="note">Each colour is one layer of the chain. Grey lines link each point to the points in the next layer. Click a point to zoom in; its providers and buyers appear below. Points outside a selected layer are dimmed.</p>';
-  $('#syn3dreset').onclick=()=>{ tourUser(); zoomId=null; sweepX=null; hl(lsel); info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>'; };
-  const show=n=>{ zoomId=n.id; sweepX=null; iso(n.id); const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
+  let zoomId=null, sweepAt=null;
+  $('#synkey').innerHTML=D.chain14.layers.map(l=>`<span class="sk"><i style="background:hsl(${(l.n/15*360).toFixed(0)} 70% 62%)"></i>${l.n}. ${esc(l.name)}</span>`).join('')+'<p class="note">Each colour is one layer of the chain; pink points are cross-layer suppliers. Grey lines are supply links. Click a point to zoom in; its providers and buyers appear below. Points outside a selected layer are dimmed.</p>';
+  $('#syn3dreset').onclick=()=>{ tourUser(); zoomId=null; sweepAt=null; hl(lsel); info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>'; };
+  const show=n=>{ zoomId=n.id; sweepAt=null; iso(n.id); const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
     const list=(arr,none)=>arr.length?arr.map(x=>esc(x.name)).join('<br>'):`<small>${none}</small>`;
-    info.innerHTML=`<b>${esc(n.name)}</b> <span class="pill">SYNTHETIC</span><br><small>Layer ${n.layer} · ${esc(n.stage)} · ${esc(n.iso)}</small>`+
-      `<p><b>Providers (${sup.length})</b><br>${list(sup,'None in this model: the chain starts here, so this point has fewer than 3 providers.')}</p>`+
-      `<p><b>Buyers (${buy.length})</b><br>${list(buy,'None in this model: the chain ends here, so this point has fewer than 3 buyers.')}</p>`+
+    info.innerHTML=`<b>${esc(n.name)}</b> <span class="pill">SYNTHETIC</span><br><small>${n.hub?'Layers '+n.at.join(', '):'Layer '+n.layer} · ${esc(n.stage)} · ${esc(n.iso)} · ${n.deg} links</small>`+
+      `<p><b>Buys from (demand): ${sup.length} providers</b><br>${list(sup,'None in this model: the chain starts here, so this point has fewer than 3 providers.')}</p>`+
+      `<p><b>Sells to (supply): ${buy.length} buyers</b><br>${list(buy,'None in this model: the chain ends here, so this point has fewer than 3 buyers.')}</p>`+
       `<p class="note">Invented for illustration. Not a company and not a link to any real firm. The real companies for each layer are in the readout.</p>`; };
-  const hl=layer=>{ isoId=null; paint(null); meshes.forEach(m=>{ const on=!layer||m.userData.n.layer===layer; m.material.opacity=on?1:0.14; m.scale.setScalar(layer&&on?1.8:1); }); };
-  SYN={hl,show,iso,sweep:x=>{ zoomId=null; sweepX=x; },pt:(l,k)=>nodes.find(q=>q.layer===l&&q.k===k),providers:id=>links.filter(([,b])=>b===id).map(([a])=>nodes.find(q=>q.id===a))};
+  const hl=layer=>{ isoId=null; paint(null); meshes.forEach(m=>{ const on=!layer||m.userData.n.layer===layer; m.material.opacity=on?1:0.14; m.scale.setScalar(layer&&on?1.35:1); }); };
+  SYN={hl,show,iso,sweep:l=>{ zoomId=null; const sp=synSpine((l-1)/13); sweepAt=new THREE.Vector3(sp.x,sp.y,0); },pt:(l,k)=>nodes.find(q=>q.layer===l&&q.k===k),providers:id=>links.filter(([,b])=>b===id).map(([a])=>nodes.find(q=>q.id===a))};
   hl(lsel);
   info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>';
   const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let drag=null, moved=0;
@@ -1012,9 +1080,9 @@ function drawSynth(){
   c.addEventListener('pointermove',e=>{ if(!drag) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); G.rotation.y+=dx*0.006; G.rotation.x+=dy*0.006; drag={x:e.clientX,y:e.clientY}; });
   c.addEventListener('pointerup',e=>{ if(moved<5){ const r=c.getBoundingClientRect(); mouse.x=((e.clientX-r.left)/r.width)*2-1; mouse.y=-((e.clientY-r.top)/r.height)*2+1; ray.setFromCamera(mouse,cam); const h=ray.intersectObjects(meshes)[0]; if(h){ tourUser(); show(h.object.userData.n); } } drag=null; });
   (function loop(){ if(!el.isConnected) return;
-    if(zoomId){ G.updateMatrixWorld(true); const p=P[zoomId].clone(); G.localToWorld(p); cam.position.lerp(p.clone().add(new THREE.Vector3(0,0,6)),0.08); cam.lookAt(p); }
-    else if(sweepX!==null){ G.rotation.x*=0.9; G.rotation.y*=0.9; cam.position.lerp(new THREE.Vector3(sweepX,0,12),0.1); cam.lookAt(sweepX,0,0); }
-    else { cam.position.lerp(new THREE.Vector3(0,0,30),0.08); cam.lookAt(0,0,0); if(!drag) G.rotation.y+=0.002; }
+    if(zoomId){ G.updateMatrixWorld(true); const p=P[zoomId].clone(); G.localToWorld(p); cam.position.lerp(p.clone().add(new THREE.Vector3(0,0,10)),0.08); cam.lookAt(p); }
+    else if(sweepAt){ G.rotation.x*=0.9; G.rotation.y*=0.9; cam.position.lerp(sweepAt.clone().add(new THREE.Vector3(0,0,15)),0.1); cam.lookAt(sweepAt); }
+    else { cam.position.lerp(new THREE.Vector3(0,0,homeZ),0.08); cam.lookAt(0,0,0); if(!drag) G.rotation.y=Math.sin(Date.now()/9000)*0.35; }
     renderer.render(scene,cam); requestAnimationFrame(loop); })();
 }
 
@@ -1062,7 +1130,7 @@ const TOUR_STEPS=[
  }},
  {title:'Fourteen layers', run(next){
    const L=D.chain14.layers;
-   const tick=k=>{ const l=L[k-1]; SYN.hl(l.n); SYN.sweep((l.n-7.5)*1.6);
+   const tick=k=>{ const l=L[k-1]; SYN.hl(l.n); SYN.sweep(l.n);
      tourSay(`<h3 class="coh">2. Fourteen layers</h3>
        <p class="note">Terms: fab = chip factory; EDA = electronic design automation (chip design software); HBM = high-bandwidth memory; EUV = extreme ultraviolet light, used to print the finest chip features.</p>
        <p><b>Layer ${l.n} of 14: ${esc(l.name)}</b></p><p>${esc(l.desc)}</p>`);
@@ -1080,7 +1148,7 @@ const TOUR_STEPS=[
    const L=D.chain14.layers[TOUR_LAYER-1], n=SYN.pt(TOUR_LAYER,0);
    SYN.show(n);
    const sup=SYN.providers(n.id);
-   const list=sup.length?sup.map(x=>esc(x.name)).join('<br>'):`<small>None: this point sits at the start of the chain in this model.</small>`;
+   const list=sup.length?sup.map(x=>esc(x.name)+(x.hub?' <small>(cross-layer)</small>':'')).join('<br>'):`<small>None: this point sits at the start of the chain in this model.</small>`;
    const prods=(TOUR_PRODUCTS[TOUR_LAYER]||[]).map(k=>prodById[k]).filter(Boolean);
    const prodHtml=prods.length?prods.map(p=>`<p><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''}</p>`).join(''):`<p class="note">No product in the data matches layer ${L.n}, so none is shown.</p>`;
    tourSay(`<h3 class="coh">4. Tear down its inputs</h3>
