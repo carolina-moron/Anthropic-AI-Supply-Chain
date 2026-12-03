@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Methodology, sources and decisions</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* The main site's design (index.html): same variables, fonts, panels, labels and pills. Nothing below 16px. Print is light. */
+:root{
+  color-scheme:dark;
+  --bg:#060a13; --bg2:#0a1120; --panel:#0d1728; --panel2:#111f35; --line:#1d3352; --line2:#2a4a72;
+  --fg:#dbe7f5; --mute:#8aa0bb; --ice:#6fd3ff; --t2:#8f9bff; --t3:#5fe0b5; --t4:#f2c35b; --risk:#ff6b62; --high:#f2a06b;
+  --display:"Rajdhani","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;color:var(--fg);font-family:var(--body);font-size:18px;line-height:1.55;padding:0 16px 64px;overflow-wrap:break-word;background-color:var(--bg);
+  background-image:radial-gradient(1200px 700px at 50% 38%,#0e1c33 0%,transparent 62%),linear-gradient(#0a1120,#060a13);background-attachment:fixed}
+main,header,.bar{max-width:1360px;margin:0 auto}
+a{color:var(--ice);text-decoration:none} a:hover{text-decoration:underline}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+h1,h2,h3,h4{font-family:var(--display);line-height:1.2;text-transform:uppercase;letter-spacing:.05em;text-wrap:balance;margin:1.2em 0 .5em}
+h1{font-size:32px;font-weight:700}
+h2{font-size:26px;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:6px}
+h3{font-size:21px;font-weight:700}
+h4{font-size:18px;font-weight:600;color:var(--mute);letter-spacing:.14em}
+p,li{max-width:90ch}
+small,sup,sub,code,kbd,pre,summary{font-size:16px}
+code{font-family:var(--mono);background:var(--panel2);padding:0 4px;border-radius:2px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:12px 0;background:rgba(13,23,40,.72)}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--mute);background:var(--panel2)}
+.box{border:1px solid var(--line);border-left:3px solid var(--line2);border-radius:4px;background:linear-gradient(180deg,rgba(17,31,53,.72),rgba(13,23,40,.72));padding:10px 16px;margin:14px 0;max-width:100ch}
+header .box{border-color:var(--risk);background:rgba(255,107,98,.07)}
+.missing{color:var(--t4);font-weight:600}
+.note{font-size:16px;color:var(--mute)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg2);padding:10px 0;z-index:5;border-bottom:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar input{flex:1 1 240px;min-width:0;background:var(--bg);color:var(--fg);border:1px solid var(--ice);border-radius:3px;padding:8px 10px;font-family:var(--body);font-size:17px}
+button{font-family:var(--display);font-weight:600;font-size:16px;text-transform:uppercase;letter-spacing:.12em;padding:7px 12px;color:var(--mute);background:var(--panel);border:1px solid var(--line2);border-radius:3px;cursor:pointer}
+button:hover{color:var(--bg);background:var(--ice);border-color:var(--ice)}
+nav ol{columns:2 300px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding-block:14px;padding-inline:44px 16px}
+details.rec{background:linear-gradient(180deg,rgba(17,31,53,.72),rgba(13,23,40,.72));border:1px solid var(--line);border-radius:4px;margin:10px 0;padding:0 14px}
+details.rec[open]{border-color:var(--line2)}
+details.rec>summary{cursor:pointer;padding:10px 0;font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:.04em}
+.pill{display:inline-block;font-family:var(--mono);font-size:16px;font-weight:500;border-radius:2px;padding:0 8px;border:1px solid var(--c,var(--line2));color:var(--c,var(--mute));white-space:nowrap}
+.pill.b-critical{background:var(--risk);border-color:var(--risk);color:var(--bg)}
+.pill.b-veryhigh,.pill.lv-high{--c:var(--risk)}
+.pill.b-high,.pill.lv-elevated{--c:var(--high)}
+.pill.b-moderate,.pill.lv-moderate{--c:var(--t4)}
+.pill.b-low,.pill.lv-low{--c:var(--t3)}
+dl{margin:0 0 14px}
+dt{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.14em;font-size:16px;color:var(--mute);margin-top:14px;border-top:1px solid var(--line);padding-top:8px}
+dd{margin:4px 0 0}
+ul,ol{padding-inline-start:24px}
+.hide{display:none!important}
+@media (max-width:600px){h1{font-size:26px}h2{font-size:22px}th,td{padding:6px}}
+@media print{
+ :root{color-scheme:light;--bg:#fff;--bg2:#fff;--panel:#fff;--panel2:#eee;--line:#bbb;--line2:#888;--fg:#111;--mute:#444;--ice:#064f73;--t3:#0d5c48;--t4:#6b4a00;--risk:#8f1d14;--high:#8a4300}
+ html,body{background:#fff;background-image:none}body{padding:0;font-size:16px}
+ .bar,.back,button{display:none!important}
+ .box,details.rec,header .box,.tw{background:#fff}
+ .pill.b-critical{background:#fff;color:var(--risk);font-weight:700}
+ h2,h3,h4,summary{break-after:avoid}tr{break-inside:avoid}.tw{overflow:visible}nav ol{border:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <p class="back"><a href="index.html">Back to the site</a></p>
+  <h1>Methodology, sources and the logic behind every classification</h1>
+  <div class="box">
+    <p><b>Every score on this site is the assessor's judgement. None is a validated measurement.</b> No likelihood, impact or rating has been calibrated against loss data or checked by an independent assessor.</p>
+    <p><b>Anthropic's internal control status is unverified.</b> No internal system, policy, contract or interview was examined. The internal gaps taken from the course scenario, and the simulated audit findings, are illustrative only and are not claims about Anthropic.</p>
+  </div>
+  <p class="note" id="built">Loading the build record.</p>
+</header>
+<div class="bar" role="search">
+  <input id="q" type="search" placeholder="Search this page and the risk records" aria-label="Search this page and the risk records">
+  <button type="button" id="expand">Expand all</button>
+  <button type="button" id="collapse">Collapse all</button>
+  <button type="button" id="print">Print</button>
+  <span id="count" class="note" role="status"></span>
+</div>
+<main>
+<nav aria-label="Contents"><h2 id="contents">Contents</h2><ol>
+  <li><a href="#method">Assessment method</a></li>
+  <li><a href="#logic">Every other classification on the site</a></li>
+  <li><a href="#records">Decision records for the 22 risks</a></li>
+  <li><a href="#gaps">Rationale not recorded: the gap list</a></li>
+  <li><a href="#inconsistencies">Inconsistencies between sources</a></li>
+  <li><a href="#log">Decision log</a></li>
+  <li><a href="#sources">Source register</a></li>
+  <li><a href="#limits">Limitations</a></li>
+</ol></nav>
+
+<section id="method">
+<h2>1. Assessment method</h2>
+<p>Text in quotation boxes and the method tables are copied from <a href="assessment/report.html" target="_blank" rel="noopener">the assessment report</a> by the build script.</p>
+<h3>Scope</h3>
+<div class="box" data-q="outside"></div>
+<div class="box" data-q="scope"></div>
+<h3>Frameworks</h3>
+<ul>
+<li>ISO/IEC 27001:2022 for risk assessment (clause 6.1.2), treatment (clause 6.1.3) and Annex A control references. Every selected control is marked proposed.</li>
+<li>NIST Cybersecurity Framework 2.0 for function and category names. It is voluntary.</li>
+<li>FMA-C and the threat types TT1 to TT8 from the Gabaldon (2026) thesis.</li>
+<li>The scales and bands are the assessment's own: <span data-q="scaleNote"></span></li>
+<li>The official ISO/IEC 27001 to CSF 2.0 mapping was not retrieved. The crosswalk is built from control titles. No certification or conformity is claimed.</li>
+</ul>
+<div class="box"><b>Navigation aid, not proof of conformity.</b> <span data-q="navAid"></span> <span data-q="controlLabels"></span></div>
+<h3>Risk types (category)</h3>
+<div class="tw" data-t="types"></div>
+<p>Governance risks (GOV-01 to GOV-03) sit outside the four types; they cover government action, market confidence and risk ownership. The report calls the mapping of risks to types an assessment judgement. <span class="missing">A separate reason for each risk's category is not recorded</span> beyond the type definition and its examples.</p>
+<h3>Formula and the five-level scale</h3>
+<div class="box" data-q="formula"></div>
+<p>Score = likelihood x impact, 1 to 25. <b>1 to 4 Low, 5 to 9 Moderate, 10 to 14 High, 15 to 19 Very high, 20 to 25 Critical.</b></p>
+<h4>Rating bands and required response</h4><div class="tw" data-t="bands"></div>
+<h4>Likelihood levels</h4><div class="tw" data-t="likelihood"></div>
+<p class="note">Levels 1, 2, 3 and 5 are defined by time or frequency; level 4 also counts "the site records this event". The report does not say which test wins when they point to different levels, and does not state one time window for all levels.</p>
+<h4>Impact types and anchors</h4><div class="tw" data-t="impact"></div>
+<div class="box" data-q="impactHow"></div>
+<h4>Impact levels</h4>
+<div class="box" data-q="impactScale"></div>
+<div class="tw"><table><thead><tr><th>Level</th><th>Definition recorded</th></tr></thead><tbody>
+<tr><td>1 Negligible</td><td>Type anchor 1 (routine data, no customer effect, no press).</td></tr>
+<tr><td>2</td><td><span class="missing">Definition missing.</span> Only "between anchors 1 and 3".</td></tr>
+<tr><td>3 Material</td><td>Type anchor 3 (restricted data exposed, hours of outage, compliance finding, 1 to 5% of revenue).</td></tr>
+<tr><td>4</td><td><span class="missing">Definition missing.</span> Only "between anchors 3 and 5". Many risks are scored 4.</td></tr>
+<tr><td>5 Severe</td><td>Type anchor 5 (weights or large datasets, released model altered, days of outage, sanctions violation, over 10% of revenue).</td></tr>
+</tbody></table></div>
+<p><span class="missing">Per-type impact scores are not recorded for any risk.</span> The rule says the highest of seven types sets the score, but each record only names the types that apply, so which single type sets the number usually cannot be told.</p>
+<h3>Inherent and residual</h3>
+<ul>
+<li><b>Inherent</b>: the report's words are "before controls" (Tab 9) and "before treatment" (matrices).</li>
+<li><b>Residual</b>: residual likelihood x residual impact after the 2027 treatment in Tab 4. It assumes the treatment works. Residual positions are targets, not measurements.</li>
+</ul>
+<h3>How controls earn credit</h3>
+<div class="box" data-q="t9method"></div>
+<ul>
+<li>Controls are listed only where case evidence supports them; company-described controls are the company's own statements and their operation is not verified.</li>
+<li>Planned or proposed controls move the residual score only, on the assumption they will work.</li>
+<li>The site's separate Risk page gives no credit to controls Anthropic may have. The course deck states that untested controls earn no credit.</li>
+<li><span class="missing">Missing:</span> the report has no rule for how many levels a control may move likelihood or impact, or whether an existing company-described control lowers the inherent score.</li>
+</ul>
+<h3>Escalation, approval and review</h3>
+<h4>Escalation triggers</h4><div data-q="triggers"></div>
+<h4>Owners and approval</h4><div class="tw" data-t="approval"></div>
+<h3>Treatment decision rules</h3>
+<div class="tw" data-t="options"></div>
+<div class="box" data-q="selection"></div>
+<p>All 22 register risks are marked Mitigate. Acceptance is allowed only at residual Low, or at Moderate with a time limit, a named owner and a logged decision, and never for impact 5 or unresolved watchlist paths. No acceptance has been logged.</p>
+<h3>Evidence confidence</h3>
+<div class="box" data-q="confidence"></div>
+<p>High is never used. <span class="missing">No definition of High confidence is recorded.</span></p>
+<h3>Supply-chain layer and tier of a risk</h3>
+<div class="box" data-q="layerTier"></div>
+<p class="note">Each decision record below shows the layer, tier, path, named dependency and basis from <code>assessment/risk-layers.json</code>. <span id="layerstatus">The build copy is shown.</span></p>
+</section>
+
+<section id="logic">
+<h2>2. Every other classification on the site</h2>
+
+<h3>Company risk ratings</h3>
+<div id="companyrule" class="box"></div>
+<p id="companycounts"></p>
+<p>This rule is the project's own and has not been tested against another method (PEER-REVIEW item 3). Several High ratings rest on one name-matched trade record (item 4). A rating describes records, not wrongdoing. <span class="missing">Why the cut sits at one step for High and two for Elevated is not recorded.</span></p>
+
+<h3>Country ratings</h3>
+<p><b>Countries are not rated.</b> The country readout says "no rating rule in the sources". It shows the highest company rating for the country for reference only. Two tags apply: <b>Sanctions</b> (an OFAC SDN-listed company in the site records, or a regional OFAC programme) and <b>Diversion watch</b> (a documented or alleged route of AI chips to China). No tag is not a clearance.</p>
+
+<h3>Managed service provider ratings (Risk providers page)</h3>
+<p>Providers are rated High or Elevated and so on by judgement against five factors: reach, concentration, human access, track record and visibility. <span class="missing">No scoring formula, weights or thresholds are recorded.</span> Reach is inferred from each provider's stated purpose.</p>
+
+<h3>The site's earlier 13-risk register (R1 to R13) and risk map</h3>
+<p>The main site's Risk page uses NIST SP 800-30 five-word scales and reads the level from the matrix below. It is a different method from the 22-risk assessment, and its IDs do not correspond.</p>
+<div class="tw"><table><thead><tr><th>Likelihood \ Impact</th><th>Very Low</th><th>Low</th><th>Moderate</th><th>High</th><th>Very High</th></tr></thead><tbody>
+<tr><td>Very High</td><td>Very Low</td><td>Low</td><td>Moderate</td><td>High</td><td>Very High</td></tr>
+<tr><td>High</td><td>Very Low</td><td>Low</td><td>Moderate</td><td>High</td><td>Very High</td></tr>
+<tr><td>Moderate</td><td>Very Low</td><td>Low</td><td>Moderate</td><td>Moderate</td><td>High</td></tr>
+<tr><td>Low</td><td>Very Low</td><td>Low</td><td>Low</td><td>Low</td><td>Moderate</td></tr>
+<tr><td>Very Low</td><td>Very Low</td><td>Very Low</td><td>Very Low</td><td>Low</td><td>Low</td></tr>
+</tbody></table></div>
+<p>The risk map turns those words into numbers: Low 2, Moderate 3, High 4, Very High 5. <span class="missing">The reason for this mapping, and for each word chosen on R1 to R13, is not recorded</span> (an evidence note is recorded for each). Entries G, M, B, V and X were added separately; several state that likelihood or impact is analyst judgement. The FAIR dollar ranges on that page are worked examples with assumptions chosen by the author of that page, not forecasts.</p>
+
+<h3>Hardware risk flags</h3>
+<ul>
+<li>A part is flagged when a recorded <b>maker share is 50% or more</b> and a hand-written pattern matches the part name.</li>
+<li>A range counts at its low end. "Up to" ceilings, a customer's allocation and strings without a percentage are not counted.</li>
+<li>A part is also flagged when its name matches a <b>concentration record</b> of 50% or more (low end of the label, else the numeric share).</li>
+<li>A part is also flagged when its name matches a <b>14-layer chokepoint</b>, with no share figure.</li>
+<li>Every flag is labelled derived: this site made the match. A reader's own risk feed is shown as "from your feed, not verified".</li>
+</ul>
+<p><span class="missing">Not recorded:</span> why the threshold is 50%, and the rule by which a layer is marked as a chokepoint. The site glossary defines a chokepoint as one company or country supplying "nearly all", which is stricter than 50%.</p>
+<h4>Maker shares at or above the threshold</h4><div class="tw" id="hwshares"></div>
+<h4>Concentration records</h4><div class="tw" id="hwconc"></div>
+<h4>Layers marked as chokepoints</h4><p id="chokes"></p>
+
+<h3>Network edges: type, confidence, relationship, tier</h3>
+<p id="netsummary"></p>
+<div class="tw"><table><thead><tr><th>Edge type</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>supplies</td><td>The only supplier relationship, and the only type that creates a tier.</td></tr>
+<tr><td>invests, owns, distributes</td><td>Capital, ownership and resale links. Not supply.</td></tr>
+<tr><td>trade_record</td><td>A name-matched customs record. Never treated as supply. Off by default.</td></tr>
+<tr><td>watchlist_path</td><td>A Sayari screening path to a listed party. Not a finding. Off by default.</td></tr>
+</tbody></table></div>
+<p><b>Confidence</b> values are confirmed, high, moderate, low and unknown. The default view shows confirmed, high and links with no value; moderate and low need to be switched on, and low is marked with a diamond. <span class="missing">No written definition of these confidence levels, or of direct, indirect, potential and unknown relationship, was found</span> in the data, the code or the research folder. The research validator only checks that a value is one of the allowed words.</p>
+<p><b>Tier rule</b>: <span id="tierrule"></span></p>
+<p><b>Layers</b>: <span id="netlayers"></span></p>
+<p>The main page's tier labels are functional (tier 1 compute and data centres, tier 2 chip design and systems, tier 3 fabrication, memory and packaging, tier 4 tools and materials). They are not the supply-step count.</p>
+
+<h3>Source grades</h3>
+<div class="tw" data-t="grades"></div>
+<p>A grade attaches to a figure or link, not to a publisher. S: the record exists but entity matching can be wrong. D: firm for what was said; announced deals can change. R: likely, unconfirmed. E: order of magnitude; definitions differ. A: unproven unless the status says pleaded guilty.</p>
+
+<h3>Evidence statuses in the hardware research</h3>
+<div class="tw"><table><thead><tr><th>Status</th><th>Meaning</th><th>Claims</th></tr></thead><tbody id="claimrows">
+</tbody></table></div>
+<p class="note">Here S means "sourced"; in the source grades S means "Sayari record". Company names in the research documents are not evidence of a relationship with Anthropic and are not added to the network.</p>
+
+<h3>Allegation status words</h3>
+<p>Country readouts derive a status word from the record text: "convicted" (convicted, pleaded guilty, sentenced), then "not charged", "charged" (charged, indict), "alleged" (alleged, allegation, suspect), otherwise "status not stated in record".</p>
+
+<h3>Real and illustrative</h3>
+<ul>
+<li>Real records carry sources and, where screened, Sayari labels exactly as returned. No label is not a clearance.</li>
+<li>Invented records are named "(illustrative)" or listed as synthetic, drawn as wireframe with dashed links, and never carry sources, flags or materials. A link touching one is illustrative; a missing value counts as illustrative.</li>
+<li>Invented suppliers are added only to layers with no real supplier or funder, and never link to a company with a screening label or on a watchlist path.</li>
+<li>Illustrative also covers: course-scenario control gaps (deck, riskmap V1), simulated audit findings F-01 to F-03, and the FMA-C analysis.</li>
+</ul>
+
+<h3>Investigation design simulator</h3>
+<p>The simulator on the investigation page is a <b>proposed analytical tool, not an official NIST scoring method</b>. Inherent score = likelihood x impact. Structural dependency index = concentration x substitution difficulty. Both use the five bands. Confidence there is Low, Moderate or High, chosen by the user, and does not change either score. <span class="missing">No definitions of its concentration or substitution levels are recorded.</span> It does not feed the register.</p>
+
+<h3>Risk dashboard</h3>
+<p>The dashboard reads the register from the assessment report, recomputes score = L x I and the band, and warns if they disagree. Its what-if positions are hypothetical and not saved.</p>
+
+<h3>Incident coding and clusters</h3>
+<div id="incidents"><p>The incident data file was not found when this page loaded, so its coding rules are not shown.</p></div>
+</section>
+
+<section id="records">
+<h2>3. Decision records for the 22 risks</h2>
+<p>In priority order. Rationale text is the report's. Where the report records none, the record says <span class="missing">rationale not recorded</span>. "Page note" marks an observation by this page, not a rationale. "Derived" escalation triggers are computed from the report's rules.</p>
+<div id="recs"><p>The records need <code>methodology-data.js</code>.</p></div>
+</section>
+
+<section id="gaps">
+<h2>4. Rationale not recorded: the gap list</h2>
+<h3>In the risk records</h3>
+<p id="gapcount"></p>
+<div class="tw" id="gaptable"></div>
+<h3>In the method and the other classifications</h3>
+<ol>
+<li>Impact levels 2 and 4 have no definition.</li>
+<li>Per-type impact scores are not recorded.</li>
+<li>No per-risk reason for category beyond the type definition.</li>
+<li>No rule for how much credit a control earns, or whether existing controls lower inherent scores.</li>
+<li>High confidence is not defined.</li>
+<li>Company rating cut-offs: no reason recorded.</li>
+<li>Provider (MSP) ratings: no formula, weights or thresholds.</li>
+<li>Site 13-risk register: no reason for the word-to-number mapping or for each word.</li>
+<li>Hardware flags: no reason for 50%; no rule for marking a chokepoint layer.</li>
+<li>Network confidence and relationship values: no definitions.</li>
+<li>Investigation simulator: no level definitions.</li>
+<li>Access dates and opened status are not recorded per source in <code>data.json</code>.</li>
+</ol>
+</section>
+
+<section id="inconsistencies">
+<h2>5. Inconsistencies between sources</h2>
+<p>Found while building this page. None has been corrected here.</p>
+<div class="tw"><table><thead><tr><th>#</th><th>What disagrees</th></tr></thead><tbody>
+<tr><td>1</td><td>The report withdraws "0 sanctioned or watchlisted parties within two steps", but <code>data.json</code> still holds the zero (key figures and the Anthropic tier facts), and the site's methodology table still says no flagged link was read inside two steps.</td></tr>
+<tr><td>2</td><td>Grade R means "press reporting" in report Tab 3 and on the site, but "regulation" in report Tab 9. Grade S means "Sayari record" in grades and "sourced" in the hardware research.</td></tr>
+<tr><td>3</td><td>Tab 2 bands say Moderate needs department-head approval; the Tab 2 approval table says function head and CISO.</td></tr>
+<tr><td>4</td><td>The course deck uses four bands (Critical 16 to 25, High 10 to 15), 13 risks, five of them critical. The report uses five bands and 22 risks. IDs differ in meaning (deck CYB-02 is administrator MFA; report CYB-02 is evaluation escape), and there is no TPS-02 in the report.</td></tr>
+<tr><td>5</td><td>Residual wording and residual numbers disagree for GOV-01 and INS-02; some residual moves have no stated reason (see the records).</td></tr>
+<tr><td>6</td><td>AI-01 lists "Competitive" and AI-05 "Privacy" as impact drivers; neither is one of the seven impact types.</td></tr>
+<tr><td>7</td><td>GOV-03 has no role labelled risk owner, although "no named owner" is an escalation trigger.</td></tr>
+<tr><td>8</td><td>TPS-01 is Very high and has no corrective action (the report says so in Tab 7).</td></tr>
+<tr><td>9</td><td>BACKLOG records the Sayari watchlist pass as "not yet on the public site, pending review"; the published report relies on it for TPS-04.</td></tr>
+<tr><td>10</td><td>The site glossary's chokepoint means "nearly all"; the hardware flags use 50%.</td></tr>
+<tr><td>11</td><td>China's gallium share appears as "up to 98%" of production and as "about 80%" in the concentration records.</td></tr>
+<tr><td>12</td><td>The SEC prospectus (424B4) is recorded as not reachable (HTTP 403) in the report and on the site, and as fetched and read in the research evidence register.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="log">
+<h2>6. Decision log</h2>
+<p>Dates are git commit dates, which show when a decision took effect in the repository, not necessarily when it was taken. "Project author" is the user. Where the repository does not say who decided, it says "not recorded".</p>
+<div class="tw"><table><thead><tr><th>Date (commit)</th><th>Decision</th><th>Reason</th><th>Who decided</th><th>Effect</th></tr></thead><tbody>
+<tr><td>2026-12-03 (561f298)</td><td>Bands changed from four to five levels.</td><td>The project author's instruction. A further reason is not recorded.</td><td>Project author</td><td>No scores changed. 1-4 Low, 5-9 Moderate, 10-14 High, 15-19 Very high, 20-25 Critical. Risks scored 16 stopped being Critical. The older slide deck still uses four levels, 13 risks, Critical from 16.</td></tr>
+<tr><td>2026-12-03 (561f298)</td><td>The "any Critical" escalation trigger and CEO and board approval widened to Very high or Critical (15 or more).</td><td>So that nothing was de-escalated by the band change.</td><td>Not separately recorded; made in the same commit as the band change</td><td>Previously the trigger was 16 or more; it now includes score 15.</td></tr>
+<tr><td>2026-12-03 (5241c3f)</td><td>Removed the claim that Anthropic has zero sanctions exposure.</td><td>The project author's instruction. The report adds that a direct supplier of a tier 1 company is a name-matched OFAC SDN trade record within two steps.</td><td>Project author</td><td>Exposure is stated as "connected through N steps"; flags are record matches. The old value remains in data.json (inconsistency 1).</td></tr>
+<tr><td>2026-12-03 (94d8fc6, e73cfa5)</td><td>Invented companies are allowed only if labelled illustrative and never linked to flagged parties.</td><td>The condition set for allowing them: an invented firm must not be mistaken for a real one or imply a link to a flagged party.</td><td>Project author</td><td>Wireframe and dashed drawing; no sources or flags; only in empty layers.</td></tr>
+<tr><td>2026-12-03 (e710550)</td><td>Hardware risk rule extended to recorded maker shares at 50% or more.</td><td>Flag parts by recorded maker shares as well as chokepoints and concentration records. Why 50%: not recorded.</td><td>Not recorded</td><td>More parts flagged; each flag shows figure, holder, grade and "derived".</td></tr>
+<tr><td>2026-12-03 (abb5feb)</td><td>Six AI-specific risks (AI-01 to AI-06) added; scores are assessment judgement.</td><td>To cover distillation, poisoning, prompt injection, agent permissions, extraction and inversion, and artifact and evaluation integrity.</td><td>Not recorded (commit co-authored by the AI assistant)</td><td>Register grew from 16 to 22 risks; one Critical.</td></tr>
+<tr><td>2026-12-03 (010eb43)</td><td>The investigation simulator is presented as a proposed tool, not a NIST method.</td><td>Its structural dependency index is the project's own construction.</td><td>Not recorded</td><td>Labelled on the page and in copied text. It does not feed the register.</td></tr>
+<tr><td>2026-12-03 (a8b41c6)</td><td>INS-02 likelihood lowered from the site's 5 to 3.</td><td>No internal evidence of concentration; flagged in the report as an assumption.</td><td>Not recorded</td><td>INS-02 scores 12, not 20.</td></tr>
+<tr><td>2026-12-03 (a8b41c6)</td><td>TPS-04 impact raised from the site's 3 to 4.</td><td>The matches are to sanctioned parties (legal and contractual).</td><td>Not recorded</td><td>TPS-04 scores 12.</td></tr>
+<tr><td>2026-12-03 (846b5fd, abb5feb)</td><td>Every register risk is marked Mitigate.</td><td>The Tab 2 acceptance criteria are not met.</td><td>Not recorded</td><td>No risk is accepted, transferred outright or avoided. TPS-06 and TPS-01 have a transfer element; TPS-04 avoids any path not cleared.</td></tr>
+<tr><td>2026-12-03 (abb5feb)</td><td>Top-five treatment plans chosen by score, impact, residual score, then ID; TPS-04 run as an escalated item.</td><td>Tie-break among six risks scored 16; TPS-04 has a sanctions-adjacent trigger.</td><td>Not recorded</td><td>TPS-06, CYB-02 and CYB-01 plans retained outside the five.</td></tr>
+<tr><td>2026-12-03 (abb5feb)</td><td>CYB-01 and CYB-02 not re-assessed against newer publications.</td><td>Reason not recorded.</td><td>Not recorded</td><td>Stated on the records as open.</td></tr>
+<tr><td>2026-12-03 (3f834fe)</td><td>GOV-02 ISO reference corrected: 7.4 is a body clause, not an Annex A control.</td><td>Accuracy.</td><td>Not recorded</td><td>Mapping only; no score change.</td></tr>
+<tr><td>2026-12-03 (0327922)</td><td>Each risk given a supply-chain layer and tier.</td><td>To show where in the chain it sits.</td><td>Not recorded</td><td>Assessment judgements unless a card says the record states them.</td></tr>
+<tr><td>2026-12-03 (11fbcb8, e73cfa5)</td><td>Only "supplies" edges create a tier; trade records and screening paths are separate and off by default.</td><td>A name-matched record is not a supplier relationship.</td><td>Not recorded</td><td>The default network shows confirmed and high-confidence links.</td></tr>
+<tr><td>2026-12-03 (bd3d005)</td><td>No risk rating for countries.</td><td>No rating rule in the sources.</td><td>Not recorded</td><td>Factors shown; no country score.</td></tr>
+<tr><td>2026-12-03 (f7670fa)</td><td>Repository and site kept public.</td><td>Owner's choice (BACKLOG).</td><td>Project author</td><td>Site stays live.</td></tr>
+<tr><td>2026-12-03 (2e81158)</td><td>FMA-C shows Anthropic only; the plant-shop case was removed.</td><td>Reason not recorded.</td><td>Not recorded</td><td>One FMA-C analysis, labelled illustrative.</td></tr>
+<tr><td>Date unknown</td><td>One company (Janford Realtor LLC) left off the Companies directory.</td><td>Research found no link to the chain (PEER-REVIEW item 8: "not a documented rule").</td><td>PEER-REVIEW says "the author"; whether the user or the assistant is not recorded</td><td>Not among the 80 company ratings.</td></tr>
+<tr><td>Date unknown</td><td>Individuals are not named, with listed exceptions.</td><td>Privacy.</td><td>Not recorded</td><td>Charged individuals removed from profiles; officer names on the Network graph remain an open decision.</td></tr>
+<tr><td>Date unknown</td><td>The company rating rule (High, Elevated, Moderate, Low, Not rated) adopted.</td><td>Reason not recorded.</td><td>Not recorded</td><td>Applied to 80 companies.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="sources">
+<h2>7. Source register</h2>
+<p id="srccount"></p>
+<p class="note">"Access" states what the repository or the research register records. Where it records nothing, the source is marked as not recorded: do not read that as opened. Grades are those of the figures that cite the source in <code>data.json</code>.</p>
+<div class="tw" id="srctable"></div>
+</section>
+
+<section id="limits">
+<h2>8. Limitations</h2>
+<h3>From the report</h3>
+<div data-q="limits"></div>
+<h3>Also</h3>
+<ul>
+<li>This page and the peer review were prepared with the AI assistant. PEER-REVIEW is a self-review, not an independent one.</li>
+<li>All records date from 2 and 3 December 2026 and will go stale.</li>
+<li>The SEC prospectus is recorded as unreachable in the report (HTTP 403) and as fetched and read in the research evidence register. Check it by hand before quoting a figure from it.</li>
+<li>No source here was re-opened to build this page.</li>
+<li>The gap list shows where no reason was found. A recorded reason may still be weak.</li>
+</ul>
+<h3>Statement</h3>
+<div class="box"><p><b>The scores are the assessor's judgement, not validated measurements. Anthropic's internal control status is unverified. Gaps drawn from the course scenario are illustrative and are not findings about Anthropic.</b></p></div>
+</section>
+</main>
+
+<script src="methodology-data.js"></script>
+<script src="data/incidents-data.js" onerror="void 0"></script>
+<script>
+(function(){
+'use strict';
+if(window.self!==window.top) document.querySelector('.back').hidden=true;
+var D=window.METHOD_DATA;
+var $=function(s){return document.querySelector(s);};
+var all=function(s){return Array.prototype.slice.call(document.querySelectorAll(s));};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+var NR='<span class="missing">rationale not recorded</span>';
+var link=function(url,t){return /^https:\/\//.test(url||'')?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(t||url)+'</a>':esc(t||url);};
+var table=function(head,rows){return '<table><thead><tr>'+head.map(function(h){return '<th>'+h+'</th>';}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';};
+if(!D){ $('#built').textContent='methodology-data.js did not load.'; return; }
+
+$('#built').innerHTML='Records generated by <code>tools/build_methodology.py</code> from repository commit <code>'+esc(D.commit)+'</code> (report last changed in <code>'+esc(D.reportCommit)+'</code>, report SHA-256 '+esc(D.reportSha)+'…)'+(D.reportDirty?'. The inputs had uncommitted changes.':'.')+' Data as of '+esc(D.asOf)+'. Report Tab links open <a href="assessment/report.html" target="_blank" rel="noopener">the report</a>.';
+all('[data-q]').forEach(function(e){ e.innerHTML=D.quotes[e.getAttribute('data-q')]||'<span class="missing">Not found in the report.</span>'; });
+all('[data-t]').forEach(function(e){ var t=D.tables[e.getAttribute('data-t')]; e.innerHTML=table(t[0],t.slice(1)); });
+
+var LV={high:'High',elevated:'Elevated',moderate:'Moderate',low:'Low',unknown:'Not rated'};
+$('#companyrule').innerHTML=D.companyRule;
+$('#companycounts').textContent='Current counts: '+Object.keys(LV).map(function(k){return (D.companies[k]||0)+' '+LV[k];}).join(', ')+'.';
+var H=D.hardware;
+$('#hwshares').innerHTML=table(['Product','Maker','Recorded share','Counted as','Grade','Matched to part names'],H.flagging.map(function(x){return [esc(x[0]),esc(x[1]),esc(x[2]),x[3]+'%',esc(x[4]),x[5]?'yes':'no rule, so no part is flagged'];}))+'<p class="note">'+H.shares+' share strings recorded; '+H.notCounted.length+' give no countable figure.</p>';
+$('#hwconc').innerHTML=table(['Record','Label','Counted as','Grade'],H.conc.map(function(x){return [esc(x[0]),esc(x[1]),x[2]+'%',esc(x[3])];}));
+$('#chokes').textContent=D.chain14.filter(function(l){return l[2];}).map(function(l){return l[0]+' '+l[1];}).join('; ')+'.';
+var N=D.network, kv=function(o){return Object.keys(o).map(function(k){return k+' '+o[k];}).join(', ');};
+$('#netsummary').textContent=N.nodes+' nodes and '+N.links+' links, verified '+N.verified+'. By type: '+kv(N.rel)+'. By confidence: '+kv(N.confidence)+'. By relationship: '+kv(N.relationship)+'.';
+$('#tierrule').textContent=N.tierRule;
+$('#netlayers').textContent='Network layers are from '+N.layerSource+': '+N.layers.map(function(l){return l.key+' '+l.name;}).join(', ')+'; unassigned where the evidence does not say. Risk records use the 14-layer grid instead: '+D.chain14.map(function(l){return l[0]+' '+l[1];}).join(', ')+'.';
+var st={S:'sourced: a page was opened and supports it (2026-12-03)',D:'document claim, not verified',G:'general engineering knowledge, not verified (this site’s own wording)',X:'disputed or looks wrong; the reason is given'};
+$('#claimrows').innerHTML=Object.keys(st).map(function(k){return '<tr><td>'+k+'</td><td>'+st[k]+'</td><td>'+(D.claimStatus[k]!=null?D.claimStatus[k]:'not counted')+'</td></tr>';}).join('');
+
+var I=window.INCIDENTS;
+if(I){
+  var res=I.results.real;
+  $('#incidents').innerHTML='<p>Built by <code>tools/cluster_incidents.py</code>. Each real incident is hand-coded 0 or 1 on ten features with a one-line coding reason; roles and status are assigned by hand. Clusters are k-means with k='+res.k+' on '+res.n+' real records (seed '+esc(I.seed)+'); '+I.synthetic.length+' synthetic records are generated for a separate view and never enter the real-only figures. Cluster names and actions are written by hand and the actions are proposals. <span class="missing">Why k='+res.k+' was chosen is not stated in the script header.</span></p>'+
+   '<h4>Features</h4>'+table(['Code','Feature','Definition'],I.features.map(function(f){return [esc(f.key),esc(f.label),esc(f.definition)];}))+
+   '<h4>Roles and status</h4>'+table(['Value','Meaning'],Object.keys(I.roles).concat([]).map(function(k){return [esc(k),esc(I.roles[k])];}).concat(Object.keys(I.status).map(function(k){return [esc(k),esc(I.status[k])];})))+
+   '<h4>Coding reason for each real incident</h4>'+table(['ID','Date','Organisation and title','Status','Coded','Reason','Sources'],I.real.map(function(r){return [esc(r.id),esc(r.date),esc(r.org+': '+r.title),esc(r.status),esc(I.features.filter(function(f,i){return r.x[i];}).map(function(f){return f.key;}).join(' ')),esc(r.rationale),r.urls.map(function(u,i){return link(u,'source '+(i+1));}).join(', ')];}));
+}
+
+/* ---- risk records ---- */
+var cls=function(b){return 'b-'+b.toLowerCase().replace(/\s/g,'');};
+var pill=function(v){return '<span class="pill '+cls(v.band)+'">'+v.band+' '+v.score+'</span>';};
+var dd=function(t,v){return '<dt>'+t+'</dt><dd>'+v+'</dd>';};
+var gapOf=function(r,kind){return r.gaps.filter(function(g){return g.kind===kind;})[0];};
+function layerHtml(l){
+  if(!l) return '<span class="missing">No layer record loaded (assessment/risk-layers.json).</span>';
+  var names={}; D.chain14.forEach(function(x){names[x[0]]=x[1];});
+  var tier=typeof l.tier==='number'?'Tier '+l.tier:l.tier+'; hits Tier '+l.hitTier;
+  return '<b>Primary layer:</b> '+esc(l.primaryLayer==='cross-cutting'?'cross-cutting':l.primaryLayer+' '+(l.primaryLayerName||names[l.primaryLayer]||''))+
+    '<br><b>Layers touched:</b> '+esc((l.layers||[]).map(function(n){return n+' '+(names[n]||'');}).join(', '))+
+    '<br><b>Tier:</b> '+esc(tier)+'<br><b>Path:</b> '+esc(l.path)+'<br><b>Named dependency:</b> '+esc(l.dependency)+'<br><b>Assignment basis:</b> '+(l.basis?esc(l.basis):NR);
+}
+function record(r){
+  var lg=gapOf(r,'Likelihood level'), ig=gapOf(r,'Impact level'), rg=gapOf(r,'Residual change');
+  var moved=function(k){return r.inherent[k]===r.residual[k]?'unchanged at '+r.inherent[k]:r.inherent[k]+' to '+r.residual[k];};
+  var src=r.sources.map(function(s){return '<li>'+link(s.url,s.title)+' <span class="note">('+esc(s.how)+(s.grade?', grade '+esc(s.grade):'')+')</span></li>';}).join('')+r.plainSources.map(function(s){return '<li>'+esc(s)+'</li>';}).join('');
+  var acts=r.actions.map(function(a){return '<li><b>'+esc(a.no)+'</b> '+esc(a.action)+' Owner: '+esc(a.owner)+'. Due: '+esc(a.due)+'. Validation: '+esc(a.evidence)+(a.finding&&a.finding!=='—'?' Finding: '+esc(a.finding)+' (simulated).':'')+'</li>';}).join('');
+  var open=[r.evidenceNeeded&&'<li><b>Evidence needed:</b> '+esc(r.evidenceNeeded)+'</li>','<li><b>Evidence needed (matrix):</b> '+esc(r.needed)+'</li>']
+    .concat(r.notes.map(function(n){return '<li><b>Page note:</b> '+esc(n)+'</li>';}))
+    .concat(r.gaps.map(function(g){return '<li><span class="missing">Rationale not recorded:</span> '+esc(g.what)+'</li>';})).filter(Boolean).join('');
+  return '<details class="rec" id="'+r.anchor+'"><summary>'+r.rank+'. '+r.id+' '+esc(r.title)+' '+pill(r.inherent)+'</summary><dl>'+
+    dd('Risk statement',esc(r.statement))+dd('Cause, event, consequence',esc(r.cause))+dd('Assets and processes',esc(r.assets))+
+    dd('Category and why',esc(r.category)+'. Reason: the type definition in section 1; the mapping is an assessment judgement. <span class="note">No separate reason for this risk is recorded.</span>')+
+    dd('Supply-chain layer and tier','<div data-layer="'+r.id+'">'+layerHtml(r.layer)+'</div>')+
+    dd('Likelihood: '+r.inherent.L,(lg?NR+' for the level itself. What the report records: ':'')+esc(r.lWhy)+(r.siteEvidence.length?'<ul>'+r.siteEvidence.map(function(e){return '<li class="note">'+esc(e)+'</li>';}).join('')+'</ul>':''))+
+    dd('Impact: '+r.inherent.I,(ig?NR+' for the level itself. Types the report names: ':'')+esc(r.iWhy)+'<br><b>Type that sets the score:</b> '+(r.driver?esc(r.driver)+' <span class="note">(types as named; per-type scores are not recorded)</span>':'<span class="missing">not recorded</span>'))+
+    dd('Inherent score and band',r.inherent.L+' x '+r.inherent.I+' = '+pill(r.inherent))+
+    dd('Report text on the inherent rating',r.inherent.text||'None beyond the figures.')+
+    dd('Controls credited and evidence',r.controls+'<p><b>Control gaps (unverified):</b></p>'+r.controlGaps)+
+    dd('Residual score and band',r.residual.L+' x '+r.residual.I+' = '+pill(r.residual))+
+    dd('Why the residual moved or held','Likelihood '+moved('L')+'; impact '+moved('I')+'. '+(rg?NR+': '+esc(rg.what)+'. The report says: ':'')+esc(r.rWhy)+'<br><span class="note">Card text: </span>'+r.residual.text)+
+    dd('Treatment decision and why','<b>'+esc(r.decision)+'.</b> '+(r.decisionWhy?esc(r.decisionWhy):NR))+
+    dd('Treatment',r.treatment)+
+    dd('Owner',esc(r.owner)+'<br><span class="note">Register: '+esc(r.ownerRegister)+'. Treatment table: '+esc(r.accountable)+'. Role rule: section 1. Named people are not assigned.</span>')+
+    dd('Dates','Entered the register '+esc(r.added.date)+' (commit '+esc(r.added.commit)+'). Target: '+esc(r.target)+'.')+
+    dd('Escalation triggers met (derived)',r.triggers.length?esc(r.triggers.join('; ')):'None on score, impact or watchlist.')+
+    dd('Corrective actions',acts?'<ul>'+acts+'</ul>':'<span class="missing">None in the consolidated list.</span>')+
+    dd('Framework mapping (every control is proposed, none tested)',(r.mapping?r.mapping:NR)+'<p><b>Selected in Tab 4:</b> '+esc(r.isoProposed)+'<br><b>CSF 2.0:</b> '+esc(r.csf)+'</p><p class="note">'+(/proposed/i.test(r.mappingLabel)?'The card heading is marked proposed.':'The card heading is not marked proposed; Tab 4 marks the selected controls proposed.')+' Threat types: '+esc(r.threats)+'</p>')+
+    dd('Sources',src?'<ul>'+src+'</ul>':'<span class="missing">No linked source recorded for this risk.</span>')+
+    dd('Evidence confidence',esc(r.confidence))+
+    dd('Open questions','<ul>'+open+'</ul>')+
+    dd('In the report','<a href="assessment/report.html#'+r.anchor+'" target="_blank" rel="noopener">Risk card '+r.id+'</a>')+
+    '</dl></details>';
+}
+$('#recs').innerHTML=D.records.map(record).join('');
+fetch('assessment/risk-layers.json').then(function(x){if(!x.ok) throw 0; return x.json();}).then(function(j){
+  D.records.forEach(function(r){ var e=$('[data-layer="'+r.id+'"]'); if(e&&j[r.id]) e.innerHTML=layerHtml(j[r.id]); });
+  $('#layerstatus').textContent='The current file loaded.'; run();
+}).catch(function(){ $('#layerstatus').textContent='The current file could not be read here, so the copy taken at build time is shown.'; });
+
+var gaps=[]; D.records.forEach(function(r){r.gaps.forEach(function(g){gaps.push([r,g]);});});
+var kinds={}; gaps.forEach(function(x){kinds[x[1].kind]=(kinds[x[1].kind]||0)+1;});
+$('#gapcount').textContent=gaps.length+' gaps in '+D.records.filter(function(r){return r.gaps.length;}).length+' risks: '+Object.keys(kinds).map(function(k){return kinds[k]+' '+k.toLowerCase();}).join(', ')+'. Whether a recorded sentence explains a level was judged by this page; the list is set in the build script.';
+$('#gaptable').innerHTML=table(['Risk','Kind','Not recorded','What the report records instead'],gaps.map(function(x){return ['<a href="#'+x[0].anchor+'">'+x[0].id+'</a>',esc(x[1].kind),esc(x[1].what),esc(x[1].recorded)];}));
+
+var none='<span class="missing">not recorded</span>';
+$('#srccount').textContent=D.sources.length+' entries from data.json, the assessment report, the research evidence register, the network records and the hardware research.';
+$('#srctable').innerHTML=table(['Source','Publisher and date','Access','Supports','Grade and limitations'],D.sources.map(function(s){
+  var sup=s.supports.slice(0,4).map(esc).join('; ')+(s.supports.length>4?' <details><summary>'+(s.supports.length-4)+' more</summary>'+s.supports.slice(4).map(esc).join('; ')+'</details>':'');
+  var LIM={S:'record match, may be the wrong entity',D:'stated by the discloser, not independently checked',R:'press or document report, unconfirmed',E:'estimate, order of magnitude',A:'allegation, unproven'};
+  var g=s.grades.length?s.grades.map(function(x){return esc(x)+(LIM[x]?': '+LIM[x]:'');}).join('; '):'no grade recorded';
+  return [s.url?link(s.url,s.title)+'<br><span class="note">'+esc(s.url)+'</span>':esc(s.title)+'<br><span class="note">no URL</span>',(s.publisher?esc(s.publisher):none)+'<br>'+(s.date?esc(s.date):'date '+none),s.access.length?esc(s.access.join('; ')):'access date and opened status '+none,sup||none,g];
+}));
+
+/* ---- expand, print, search ---- */
+var recs=all('details.rec');
+$('#expand').onclick=function(){recs.forEach(function(d){d.open=true;});};
+$('#collapse').onclick=function(){recs.forEach(function(d){d.open=false;});};
+$('#print').onclick=function(){window.print();};
+var was=null;
+window.addEventListener('beforeprint',function(){ var d=all('details'); was=d.map(function(x){return x.open;}); d.forEach(function(x){x.open=true;}); });
+window.addEventListener('afterprint',function(){ if(was) all('details').forEach(function(x,i){x.open=was[i];}); });
+function openHash(){ var e=location.hash&&document.getElementById(location.hash.slice(1)); if(e&&e.tagName==='DETAILS'){e.open=true; e.scrollIntoView();} }
+window.addEventListener('hashchange',openHash);
+function units(sec){
+  return Array.prototype.filter.call(sec.querySelectorAll('details.rec,tbody tr,p,li,div.box'),function(e){
+    if(e.matches('details.rec')) return true;
+    if(e.closest('details.rec')) return false;
+    var outer=e.parentElement.closest('tbody tr,p,li,div.box'); return !outer;
+  });
+}
+function run(){
+  var q=$('#q').value.trim().toLowerCase(), n=0;
+  all('main>section,main>nav').forEach(function(sec){
+    var hits=0;
+    units(sec).forEach(function(e){
+      var m=!q||e.textContent.toLowerCase().indexOf(q)>=0;
+      e.classList.toggle('hide',!m); if(m&&q){hits++;n++;}
+      if(e.matches('details.rec')){ if(q&&m&&!e.open){e.open=true;e.dataset.s='1';} if(!q&&e.dataset.s){e.open=false;delete e.dataset.s;} }
+    });
+    var head=sec.querySelector('h2'), inHead=q&&head&&head.textContent.toLowerCase().indexOf(q)>=0;
+    sec.classList.toggle('hide',!!q&&!hits&&!inHead);
+    Array.prototype.forEach.call(sec.querySelectorAll('h3,h4,.tw'),function(h){
+      if(h.closest('details.rec')) return;
+      if(h.classList.contains('tw')) h.classList.toggle('hide',!!q&&!h.querySelector('tbody tr:not(.hide)'));
+      else h.classList.toggle('hide',!!q);
+    });
+  });
+  $('#count').textContent=q?n+' matching blocks':'';
+}
+$('#q').addEventListener('input',run);
+openHash();
+})();
+</script>
+</body>
+</html>
