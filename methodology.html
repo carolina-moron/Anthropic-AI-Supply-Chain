@@ -90,7 +90,7 @@ ul,ol{padding-inline-start:24px}
 <nav aria-label="Contents"><h2 id="contents">Contents</h2><ol>
   <li><a href="#method">Assessment method</a></li>
   <li><a href="#logic">Every other classification on the site</a></li>
-  <li><a href="#records">Decision records for the 22 risks</a></li>
+  <li><a href="#records">Decision records for the 23 risks</a></li>
   <li><a href="#gaps">Rationale not recorded: the gap list</a></li>
   <li><a href="#inconsistencies">Inconsistencies between sources</a></li>
   <li><a href="#log">Decision log</a></li>
@@ -153,7 +153,7 @@ ul,ol{padding-inline-start:24px}
 <h3>Treatment decision rules</h3>
 <div class="tw" data-t="options"></div>
 <div class="box" data-q="selection"></div>
-<p>All 22 register risks are marked Mitigate. Acceptance is allowed only at residual Low, or at Moderate with a time limit, a named owner and a logged decision, and never for impact 5 or unresolved watchlist paths. No acceptance has been logged.</p>
+<p>All 23 register risks are marked Mitigate. Acceptance is allowed only at residual Low, or at Moderate with a time limit, a named owner and a logged decision, and never for impact 5 or unresolved watchlist paths. No acceptance has been logged.</p>
 <h3>Evidence confidence</h3>
 <div class="box" data-q="confidence"></div>
 <p>High is never used. <span class="missing">No definition of High confidence is recorded.</span></p>
@@ -177,7 +177,7 @@ ul,ol{padding-inline-start:24px}
 <p>Providers are rated High or Elevated and so on by judgement against five factors: reach, concentration, human access, track record and visibility. <span class="missing">No scoring formula, weights or thresholds are recorded.</span> Reach is inferred from each provider's stated purpose.</p>
 
 <h3>The site's earlier 13-risk register (R1 to R13) and risk map</h3>
-<p>The main site's Risk page uses NIST SP 800-30 five-word scales and reads the level from the matrix below. It is a different method from the 22-risk assessment, and its IDs do not correspond.</p>
+<p>The main site's Risk page uses NIST SP 800-30 five-word scales and reads the level from the matrix below. It is a different method from the 23-risk assessment, and its IDs do not correspond.</p>
 <div class="tw"><table><thead><tr><th>Likelihood \ Impact</th><th>Very Low</th><th>Low</th><th>Moderate</th><th>High</th><th>Very High</th></tr></thead><tbody>
 <tr><td>Very High</td><td>Very Low</td><td>Low</td><td>Moderate</td><td>High</td><td>Very High</td></tr>
 <tr><td>High</td><td>Very Low</td><td>Low</td><td>Moderate</td><td>High</td><td>Very High</td></tr>
@@ -244,7 +244,7 @@ ul,ol{padding-inline-start:24px}
 </section>
 
 <section id="records">
-<h2>3. Decision records for the 22 risks</h2>
+<h2>3. Decision records for the 23 risks</h2>
 <p>In priority order. Rationale text is the report's. Where the report records none, the record says <span class="missing">rationale not recorded</span>. "Page note" marks an observation by this page, not a rationale. "Derived" escalation triggers are computed from the report's rules.</p>
 <div id="recs"><p>The records need <code>methodology-data.js</code>.</p></div>
 </section>
@@ -277,7 +277,7 @@ ul,ol{padding-inline-start:24px}
 <div class="tw"><table><thead><tr><th>#</th><th>What disagrees</th></tr></thead><tbody>
 <tr><td>1</td><td>The report withdraws "0 sanctioned or watchlisted parties within two steps", but <code>data.json</code> still holds the zero (key figures and the Anthropic tier facts), and the site's methodology table still says no flagged link was read inside two steps.</td></tr>
 <tr><td>2</td><td>Grade R means "press reporting" in report Tab 3 and on the site, but "regulation" in report Tab 9. Grade S means "Sayari record" in grades and "sourced" in the hardware research.</td></tr>
-<tr><td>4</td><td>The course deck uses four bands (Critical 16 to 25, High 10 to 15), 13 risks, five of them critical. The report uses five bands and 22 risks. IDs differ in meaning (deck CYB-02 is administrator MFA; report CYB-02 is evaluation escape), and there is no TPS-02 in the report.</td></tr>
+<tr><td>4</td><td>The course deck uses four bands (Critical 16 to 25, High 10 to 15), 13 risks, five of them critical. The report uses five bands and 23 risks. IDs differ in meaning (deck CYB-02 is administrator MFA; report CYB-02 is evaluation escape), and there is no TPS-02 in the report.</td></tr>
 <tr><td>4</td><td>BACKLOG records the Sayari watchlist pass as "not yet on the public site, pending review"; the published report relies on it for TPS-04.</td></tr>
 <tr><td>5</td><td>The site glossary's chokepoint means "nearly all"; the hardware flags use 50%.</td></tr>
 <tr><td>6</td><td>China's gallium share appears as "up to 98%" of production and as "about 80%" in the concentration records.</td></tr>
@@ -307,6 +307,7 @@ ul,ol{padding-inline-start:24px}
 <tr><td>2026-12-03 (bd3d005)</td><td>No risk rating for countries.</td><td>No rating rule in the sources.</td><td>Not recorded</td><td>Factors shown; no country score.</td></tr>
 <tr><td>2026-12-03 (f7670fa)</td><td>Repository and site kept public.</td><td>Owner's choice (BACKLOG).</td><td>Project author</td><td>Site stays live.</td></tr>
 <tr><td>2026-12-03 (2e81158)</td><td>FMA-C shows Anthropic only; the plant-shop case was removed.</td><td>Reason not recorded.</td><td>Not recorded</td><td>One FMA-C analysis, labelled illustrative.</td></tr>
+<tr><td>2026-12-03 (4ed1306)</td><td>TPS-07 added: NVIDIA chips obtained through cloud providers; inherent 12, residual 8.</td><td>Allocation limits, export controls or a design or production problem could cut training and serving capacity. Rated below cloud concentration because Anthropic also uses Google and Amazon chips (assessment judgement).</td><td>Project author (approved the risk)</td><td>Register grew from 22 to 23 risks; the top five did not change.</td></tr>
 <tr><td>Date unknown</td><td>One company (Janford Realtor LLC) left off the Companies directory.</td><td>Research found no link to the chain (PEER-REVIEW item 8: "not a documented rule").</td><td>PEER-REVIEW says "the author"; whether the user or the assistant is not recorded</td><td>Not among the 80 company ratings.</td></tr>
 <tr><td>Date unknown</td><td>Individuals are not named, with listed exceptions.</td><td>Privacy.</td><td>Not recorded</td><td>Charged individuals removed from profiles; officer names on the Network graph remain an open decision.</td></tr>
 <tr><td>Date unknown</td><td>The company rating rule (High, Elevated, Moderate, Low, Not rated) adopted.</td><td>Reason not recorded.</td><td>Not recorded</td><td>Applied to 80 companies.</td></tr>

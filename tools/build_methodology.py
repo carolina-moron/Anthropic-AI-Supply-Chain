@@ -294,7 +294,8 @@ def build(research):
         url = html.unescape(url)
         e = entry(url, text(title))
         push(e["ids"], "assessment report")
-        push(e["access"], "accessed 2026-12-03 (stated in the report)")
+        if "424b4" not in url:
+            push(e["access"], "accessed 2026-12-03 (stated in the report)")
     for url in re.findall(r"https://[^\s<\"';]+", section(report, 9)):
         e = entry(url.rstrip(".,)"), url.rstrip(".,)"))
         push(e["ids"], "assessment report")
@@ -400,9 +401,9 @@ def git(*a):
 
 def check(d):
     r = d["records"]
-    assert len(r) == 22, "expected 22 records, got %d" % len(r)
-    assert len({x["id"] for x in r}) == 22
-    assert sorted(x["rank"] for x in r) == list(range(1, 23))
+    assert len(r) == 23, "expected 23 records, got %d" % len(r)
+    assert len({x["id"] for x in r}) == 23
+    assert sorted(x["rank"] for x in r) == list(range(1, 24))
     for x in r:
         for k in ("inherent", "residual"):
             v = x[k]
