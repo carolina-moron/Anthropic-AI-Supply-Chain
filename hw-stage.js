@@ -152,6 +152,9 @@ function labels(host,onPick){
 .hws-drawer .x{position:absolute;right:8px;top:8px;font-size:18px !important;padding:0 6px}
 .hws-drawer dt{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#7b818a;margin-top:9px}
 .hws-drawer dd{margin:1px 0 0;font-size:13px;line-height:1.4}
+.hws .hwfilm small{display:block;color:#fff;font-weight:400}
+.hws-risk ul{margin:2px 0;padding-left:16px}.hws-risk li,.hws-risk p{font-size:12px !important;margin:3px 0;line-height:1.4}.hws-risk li.red{color:#b3261e}.hws-risk a{color:#1257b0}
+.hws-risk dt{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#7b818a;margin-top:9px}
 .hws-chip{display:inline-block;border:1px solid currentColor;border-radius:10px;padding:0 7px;font-size:11px !important;color:#5d636c;margin:2px 4px 0 0}
 .hws-chip.risk{color:#b3261e}
 .hws .hwlog{font-family:var(--mono);font-size:10px !important;color:#5d636c;background:#f2f3f5;border:0;padding:5px 7px;overflow-wrap:anywhere}

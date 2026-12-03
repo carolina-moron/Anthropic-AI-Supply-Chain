@@ -445,6 +445,7 @@ details.hwfold2>summary{cursor:pointer;font-weight:600;padding:5px 0}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
 <script src="register.js"></script>
+<script src="hw-brief.js"></script>
 <script src="providers.js"></script>
 <script src="hw-risk.js"></script>
 <script src="hw-models.js"></script>
@@ -1937,6 +1938,8 @@ const HW_DIE={wafer:0x5b6ee8}; /* the small squares drawn on a wafer */
    The patterns say which part names each record speaks about. The match is made by this site, so every flag is labelled derived. */
 const HW_RISK_LAYER={1:/quartz|gallium|germanium/i,4:/tin-plasma|mirror chain|13\.5 ?nm|EUV/i,7:/made by TSMC|compute die|logic die|GPU die|printed on it|chiplet/i,8:/HBM|stacked DRAM/i,9:/CoWoS|interposer|substrate|package/i};
 const HW_RISK_CONC=[[/advanced packaging/i,/CoWoS|interposer/i],[/server integration/i,/compute trays|tray chassis|GPU server/i],[/Leading-edge foundry/i,/made by TSMC/i],[/HBM memory/i,/HBM|stacked DRAM/i],[/EUV/i,/13\.5 ?nm|EUV/i],[/Gallium/i,/gallium/i]];
+let HWREG=null; /* the assessment register, once read */
+const hwBrief=pid=>window.HwBrief?HwBrief.brief(pid,{D,shares:HW_SHARES,register:HWREG}):null;
 let HWX=null, FILM=null, LAYOUT=null; /* add-on tools and the film, set up at start (hw-extras.js, teardown-film.js) */
 let hwModel=null, hwUI={f:0,view:'AUTO',iso:false,risk:false,hover:null}, hwTween=0, hwTour={on:false,i:0,timer:null,off:null};
 let hwDeep=null, hwDrawer=false, hwLab=null, hwBomIds=[], hwFlagCache=null;
@@ -2273,7 +2276,7 @@ function hwRender(){
    <div class="hws-top"><div class="hws-switch" role="group" aria-label="Product">${PRODUCTS.map(q=>`<button type="button" data-hwp="${esc(q.id)}" aria-pressed="${q.id===p.id}">${esc(q.name)}</button>`).join('')}</div></div>
    <div class="hws-title"><b>${esc(p.name)}</b><small>${note}Schematic, not to scale</small><small class="hws-flag" id="hwflagline" aria-live="polite"></small></div>
    <div class="hws-act">
-    ${window.TeardownFilm?'<button type="button" class="hwfilm" id="hwfilm">▶ Watch the film</button>':''}
+    ${window.TeardownFilm?'<button type="button" class="hwfilm" id="hwfilm">▶ Watch the film<small>parts and recorded risks</small></button>':''}
     <details class="hws-menu" id="hwtools" data-hwkeep="1"><summary>Tools ▾</summary><div id="hwbar">
      <div class="pbtns">${b('id="hwplay"','▶ Play teardown')}${b('id="hwiso"','Isolate selection','aria-pressed="false"')}${b('id="hwriskbtn"','Risk view','aria-pressed="false"')}</div>
      <div class="pbtns">${b('id="hwfans" data-hwkeep="1"','Fans','aria-pressed="false"')}${b('id="hwrowbtn" data-hwkeep="1"','Rack row','aria-pressed="false"')}${b('id="hwminib" data-hwkeep="1"','Minimap','aria-pressed="false"')}</div>
@@ -2450,6 +2453,7 @@ function hwDrawerHtml(p,i){
    ${name!==hwShort(f.label)?`<small>${esc(hwShort(f.label))}</small>`:''}
    <dl>${what?`<dt>What</dt><dd>${esc(what)}</dd>`:''}<dt>Why</dt><dd>${esc(why)}</dd><dt>Materials</dt><dd>${mat}</dd><dt>Maker</dt><dd>${makers.length?makers.join('<br>'):'No maker named in the sources.'}</dd>
    <dt>Evidence and risk</dt><dd>${evidence}${f.risks.length?chip(f.risks.length+' derived risk flag'+(f.risks.length>1?'s':''),'risk'):chip('no risk recorded for this part name')}${HWX&&HWX.feedFlags()[i]?chip(HWX.FEED_TAG,'risk'):''}</dd></dl>
+   ${hwBrief(p.id)?`<div class="hws-risk"><dl><dt>Recorded risks</dt></dl>${HwBrief.summaryHtml(hwBrief(p.id),hwRiskRecords(f.label),window.RiskRegister?RiskRegister.ratingText:()=>'')}</div>`:''}
    ${into?`<p><small>${into}</small></p>`:''}<button type="button" class="pbtn" data-hwmore>Full detail below ↓</button>`;
 }
 function hwDetail(){
@@ -2885,9 +2889,10 @@ if(window.HwExtras) HWX=HwExtras({D,$,esc,GRADE,reduce,cName,prodById,PRODUCTS,R
     flagged:hwKeys.map(k=>hwUI.risk&&!!hwRiskRecords(k).length)}),
   pick:i=>hwPick(i,'user'),detail:hwDetail,sync:hwSync});
 if(window.TeardownFilm&&window.HwKit) FILM=TeardownFilm({esc,reduce,cName,PRODUCTS,MODELS,mountViewer,modelTools:hwModelTools,STAGES:HW_STAGES,speeds:HW_SPEEDS,speed:()=>hwSpeed,
-  records:hwRiskRecords,shares:HW_SHARES,threshold:HwRisk.THRESHOLD,miniSvg:HwKit.miniSvg,addFanBlades:HwKit.addFanBlades,
+  records:hwRiskRecords,brief:pid=>hwBrief(pid),shares:HW_SHARES,threshold:HwRisk.THRESHOLD,miniSvg:HwKit.miniSvg,addFanBlades:HwKit.addFanBlades,
   feedFor:(label,i,pid)=>HWX?HWX.feedFor(label,i,pid):[],
   onOpen:()=>{ hwIdleCancel(); hwTourStop(); hwHalt(); }});
+if(window.RiskRegister) RiskRegister.load().then(r=>{ HWREG=r; if(vmode==='hardware'&&hwCur) hwDetail(); });
 if(window.StageLayout) LAYOUT=StageLayout();
 if(window.StageKey) KEY=StageKey({D,esc,reduce,host:$('#stagekey'),mainTier,visible,stopNos,flows,state:()=>({vmode,sel,trace:TR(),active,earth,earthColours:EARTH_COL})});
 drawRail(); drawRead(); legendRender(); initGlobe(); paint(); if(window.Providers) Providers.init($('#layer-providers'),SAYARI); renderLayers(); initInvest(); route(); initViewsTour();

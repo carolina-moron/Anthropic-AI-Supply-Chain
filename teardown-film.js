@@ -18,7 +18,10 @@
    ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 (function(){
 'use strict';
-const DUR={title:3.5,stage:1.4,part:2.8,makers:4.5,risk:5,close:2};
+const DUR={title:3.5,stage:1.4,part:2.8,makers:4.5,risk:6,close:2};
+const RISK_KINDS=['risk','register','rules','cases'];
+/* time to read a caption: about 2.6 words a second, between 6 and 26 s */
+const readSeconds=text=>Math.max(6,Math.min(26,String(text).replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length/2.6+2));
 const AZ=-0.6, EL=0.5;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=x=>{ const u=clamp(x,0,1); return u*u*u*(u*(u*6-15)+10); };
@@ -29,12 +32,14 @@ function buildTimeline(chapters,stages){
   const segs=[]; let t=0;
   chapters.forEach((c,ci)=>{
     c.start=t; c.first=segs.length;
-    const add=(kind,i)=>{ segs.push({ci,kind,i,t,dur:DUR[kind]}); t+=DUR[kind]; };
+    const add=(kind,i,dur)=>{ const d=dur||DUR[kind]; segs.push({ci,kind,i,t,dur:d}); t+=d; };
     add('title');
     for(let i=1;i<stages;i++) add('stage',i);
-    c.labels.forEach((_,i)=>add('part',i));
+    c.labels.forEach((_,i)=>add('part',i,c.partDur&&c.partDur[i]));
     if(c.p.makers&&c.p.makers.length) add('makers');
-    add('risk'); add('close');
+    /* the risk beats, slower: what is flagged, then each register risk, the rules, the cases */
+    if(c.beats) c.beats.forEach(b=>add(b.kind,b.i,b.dur)); else add('risk');
+    add('close');
     c.dur=t-c.start;
   });
   return {segs,total:t};
@@ -45,7 +50,7 @@ function stateAt(tl,chapters,t,stages,still){
   const s=tl.segs[k], c=chapters[s.ci], u=clamp((t-s.t)/s.dur,0,1), e=still?1:smooth(u/0.7);
   const f=s.kind==='title'?0:s.kind==='stage'?(s.i-1+e)/(stages-1):s.kind==='close'?(still?0:1-e):1;
   const local=still?0:t-c.start;
-  return {k,seg:s,chapter:c,f,az:AZ+local*0.16,el:EL+(still?0:0.07*Math.sin(local*0.35)),sel:s.kind==='part'?s.i:null,focus:s.kind==='part'?e:0,risk:s.kind==='risk',
+  return {k,seg:s,chapter:c,f,az:AZ+local*0.16,el:EL+(still?0:0.07*Math.sin(local*0.35)),sel:s.kind==='part'?s.i:null,focus:s.kind==='part'?e:0,risk:RISK_KINDS.includes(s.kind),
     stage:Math.round(f*(stages-1))};
 }
 
@@ -66,7 +71,7 @@ window.TeardownFilm=function(ctx){
 #filmx .fstats{left:16px;top:12px;width:230px;max-height:calc(100% - 150px);overflow:hidden;padding:8px 10px}#filmx .fstats div{font-size:13px!important;margin:2px 0}#filmx .fstats em{font-style:normal;color:#8aa0bb;font-size:13px!important}
 #filmx .fmini{right:16px;top:12px;line-height:0;padding:4px}
 #filmx .flog{left:16px;bottom:8px;width:min(420px,calc(100% - 32px));padding:6px 8px;font-family:var(--mono);color:var(--ok)}#filmx .flog div{font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#filmx .fcap{padding:6px 16px;text-align:center;min-height:132px;max-height:34vh;overflow:auto}
+#filmx .fcap{padding:6px 16px;text-align:center;min-height:132px;max-height:42vh;overflow:auto}
 #filmx .fcap h2{font-family:var(--display);font-size:clamp(22px,4vw,44px)!important;text-transform:uppercase;letter-spacing:.04em;margin:0;line-height:1.1;text-wrap:balance}
 #filmx .fcap p{font-size:clamp(14px,1.6vw,19px)!important;margin:6px auto 0;max-width:90ch}
 #filmx .fcap .tag{font-family:var(--mono);font-size:12px!important;color:var(--ice)}#filmx .fcap .red{color:var(--risk)}
@@ -87,10 +92,43 @@ window.TeardownFilm=function(ctx){
   }
   const chaptersOf=()=>ctx.PRODUCTS.filter(p=>p.model&&ctx.MODELS[p.model]).map(p=>{
     const labels=labelsOf(p.model);
-    return {p,labels,records:labels.map(ctx.records)};
+    const records=labels.map(ctx.records);
+    const c={p,labels,records,brief:ctx.brief?ctx.brief(p.id):null,partDur:records.map((r,i)=>r.length||ctx.feedFor(labels[i],i,p.id).length?8:0)};
+    c.beats=beatsOf(c);
+    return c;
   });
 
   const flaggedAt=(c,i)=>c.records[i].length>0;
+  const rating=r=>window.RiskRegister?window.RiskRegister.ratingText(r):'';
+  const flaggedParts=c=>c.labels.map((k,i)=>({k,why:c.records[i]})).filter(x=>x.why.length);
+  const hasRisk=c=>{ const b=c.brief; return flaggedParts(c).length>0||!!(b&&(b.shares.length||b.register.length||b.rules.length||b.cases.length)); };
+  const NOT_SAFE='That is not a finding that it is safe.';
+  /* the caption of one risk beat: [tag, headline, body html] */
+  function riskCaption(c,kind,i){
+    const p=c.p, b=c.brief;
+    if(kind==='risk'){
+      const hit=flaggedParts(c), shares=b?b.shares:[];
+      if(!hasRisk(c)) return [`Risk view · derived · ${p.name}`,'No risk recorded',`<p>No maker share of ${ctx.threshold}% or more, concentration record, register risk, rule or case is recorded for this product here. ${NOT_SAFE}</p>`];
+      return [`Risk view · derived · threshold ${ctx.threshold}%`,hit.length?`${hit.length} of ${c.labels.length} parts flagged`:'No part flagged',
+        (hit.length?hit.slice(0,4).map(x=>`<p><span class="red">${esc(x.k)}</span>: ${esc(x.why[0].figure)} · ${esc(x.why[0].holder)} · ${x.why[0].grade?'grade '+esc(x.why[0].grade):'no grade'}</p>`).join('')+(hit.length>4?`<p>and ${hit.length-4} more parts, shown red</p>`:''):'<p>No risk recorded for any part name of this model.</p>')+
+        (shares.length?`<p><b>Maker shares on this product:</b> ${shares.map(s=>`${esc(s.maker)} ${esc(s.share)}${s.grade?' (grade '+esc(s.grade)+')':''}`).join('; ')}</p>`:'')+
+        (b&&!b.register.length&&b.registerRead?'<p>No register risk is matched to this product.</p>':'')];
+    }
+    if(kind==='register'){
+      const r=b.register[i];
+      return [`Risk register ${r.id} · match to this product is derived`,r.title,
+        `<p class="red">${esc(rating(r.inherent))} inherent · ${esc(rating(r.residual))} residual after treatment</p><p><b>Planned treatment:</b> ${esc(r.treatment)}</p>${r.plan?`<p>${esc(r.plan)}</p>`:''}<p class="tag">Why it is shown here: ${esc(r.why)}.</p>`];
+    }
+    if(kind==='rules') return [`Rules on the product record · ${p.name}`,`${b.rules.length} rule${b.rules.length>1?'s':''}`,
+      b.rules.slice(0,4).map(r=>`<p>${esc(r.name)} · ${esc(r.jur||'')} · ${esc(r.status)}</p>`).join('')+(b.rules.length>4?`<p>and ${b.rules.length-4} more on the hardware page</p>`:'')];
+    return ['Diversion cases that name it · allegations unless the status says otherwise',`${b.cases.length} case${b.cases.length>1?'s':''}`,
+      b.cases.slice(0,3).map(x=>`<p><b>${esc(x.name)}</b><br>${esc(x.status)}</p>`).join('')+(b.cases.length>3?`<p>and ${b.cases.length-3} more in the name-check section</p>`:'')];
+  }
+  function beatsOf(c){
+    const b=c.brief, list=[['risk',0]];
+    if(b){ b.register.forEach((_,i)=>list.push(['register',i])); if(b.rules.length) list.push(['rules',0]); if(b.cases.length) list.push(['cases',0]); }
+    return list.map(([kind,i])=>({kind,i,dur:readSeconds(riskCaption(c,kind,i).join(' '))}));
+  }
   const fedAt=(c,i)=>ctx.feedFor(c.labels[i],i,c.p.id);
   const makerLine=m=>`${m.n}${m.c?' ('+m.c+')':''}${m.share?': '+m.share:''}${m.g?' · grade '+m.g:''}`;
 
@@ -103,16 +141,11 @@ window.TeardownFilm=function(ctx){
       const why=c.records[s.i], fed=fedAt(c,s.i);
       return [`Part ${s.i+1} of ${c.labels.length} · ${p.name}`,c.labels[s.i],
         (why.length?`<p class="red">Flagged (derived): ${why.slice(0,2).map(w=>`${esc(w.figure)} · ${esc(w.holder)}${w.grade?' · grade '+esc(w.grade):''}`).join('<br>')}</p>`
-          :`<p>No chokepoint, concentration or share record of ${ctx.threshold}% or more matches this part name.</p>`)+
+          :`<p>No risk recorded for this part name (no chokepoint, concentration or share record of ${ctx.threshold}% or more matches). ${NOT_SAFE}</p>`)+
         (fed.length?`<p class="red">${esc(fed[0].level)}${fed[0].reason?': '+esc(fed[0].reason):''} · from your feed, not verified</p>`:'')];
     }
     if(s.kind==='makers') return [`Makers on record · ${p.name}`,'Who makes it',p.makers.slice(0,6).map(m=>`<p>${esc(makerLine(m))}</p>`).join('')+(p.makers.length>6?`<p>and ${p.makers.length-6} more on the hardware page</p>`:'')];
-    if(s.kind==='risk'){
-      const hit=c.labels.map((k,i)=>({k,why:c.records[i]})).filter(x=>x.why.length);
-      return [`Risk view · derived · threshold ${ctx.threshold}%`,hit.length?`${hit.length} of ${c.labels.length} parts flagged`:c.labels.length?'No record flags a part':'No model parts to check',
-        hit.length?hit.map(x=>`<p><span class="red">${esc(x.k)}</span>: ${esc(x.why[0].figure)} · ${esc(x.why[0].holder)}${x.why[0].grade?' · grade '+esc(x.why[0].grade):''}</p>`).join('')
-          :'<p>That is not a finding that it is free of risk.</p>'];
-    }
+    if(RISK_KINDS.includes(s.kind)) return riskCaption(c,s.kind,s.i);
     return [`${p.name}`,'Back together',`<p>${s.ci<F.chapters.length-1?'Next: '+esc(F.chapters[s.ci+1].p.name):'Last product'}</p>`];
   }
 
@@ -120,6 +153,7 @@ window.TeardownFilm=function(ctx){
     const p=c.p, shares=ctx.shares.filter(r=>r.pid===p.id&&r.pct!=null).sort((a,b)=>b.pct-a.pct);
     const rows=[['Parts in model',c.labels.length],['Makers on record',(p.makers||[]).length],
       ['Flagged parts (derived)',c.labels.filter((_,i)=>flaggedAt(c,i)).length],
+      ['Register risks (derived match)',c.brief&&c.brief.register.length?c.brief.register.map(r=>r.id+' '+r.inherent.band).join(', '):'none matched'],
       ['Largest counted maker share',shares.length?`${shares[0].share} · ${shares[0].maker}`:'none recorded'],
       ['Countries on record',(p.countries||[]).map(ctx.cName).join(', ')||'none recorded']];
     const fed=c.labels.filter((_,i)=>fedAt(c,i).length).length;
@@ -164,10 +198,10 @@ window.TeardownFilm=function(ctx){
   function paint(st){
     if(!F.model) return;
     const c=st.chapter;
-    F.model.paint(st.sel,null,st.sel!=null,st.risk?c.records:null,c.labels.map((_,i)=>fedAt(c,i).length>0));
+    F.model.paint(st.sel,null,st.sel!=null,st.risk||(st.sel!=null&&flaggedAt(c,st.sel))?c.records:null,c.labels.map((_,i)=>fedAt(c,i).length>0));
   }
   function minimap(st){
-    q('.fmini').innerHTML=F.model?ctx.miniSvg(F.view,F.model,{sel:st.sel,labels:st.chapter.labels,flagged:st.chapter.labels.map((_,i)=>(st.risk&&flaggedAt(st.chapter,i))||fedAt(st.chapter,i).length>0)}):'';
+    q('.fmini').innerHTML=F.model?ctx.miniSvg(F.view,F.model,{sel:st.sel,labels:st.chapter.labels,flagged:st.chapter.labels.map((_,i)=>((st.risk||st.sel===i)&&flaggedAt(st.chapter,i))||fedAt(st.chapter,i).length>0)}):'';
     q('.fmini').hidden=!F.model;
   }
   function log(line){
