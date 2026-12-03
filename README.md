@@ -44,10 +44,20 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
 - `net-tools.js`: the tools panel under the network. `net-views.js`: its material and mine/Earth tabs. `net-facts.js`: which `data.json` records belong to which material, and the concentration index.
 - `net-tags.js`: your own tags on network points, kept in the browser, with JSON export and import.
 - `net-assistant.js`: the Data Assistant. It answers from the loaded data with no key. A reader may instead use their own AI provider (OpenAI-compatible, Anthropic or local Ollama).
+- `net-dashboard.js`: telemetry, datasets, and the seeded synthetic data generator with stress sizes.
 - `stage-key.js`: the colour key on the globe and flat map, and the hover text for countries.
 - `stage-layout.js`: the full-page stage: sizing under the header, wheel scroll or zoom, and the pointer to the readout below.
 - `countries-110m.json`: world-atlas topology for the map.
 - `BACKLOG.md`: open items. `PEER-REVIEW.md`: self-review of the claims.
+
+## Network data
+
+The 3D network, walk tour, tags, assistant and tools all read one object, `{ nodes, links, meta }` (see `net-data.js`):
+
+    node  { id, name, layer (1-14 or null), iso, illustrative, stage?, hub?, at?, focal?, materials?, sources?, flags?, pos? }
+    link  { source, target, illustrative, sources?, rel? }
+
+`illustrative: true` means invented (drawn as wireframe and dashed). Such records never keep `sources`, `flags` or `materials`, a link touching one is illustrative, and a missing value counts as illustrative. A source is a `data.json` source id or `{ title, url }`. To load another network, set `window.SC_NETWORK` before the main script runs; everything is illustrative at present.
 
 ## Run locally
 
