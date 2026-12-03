@@ -111,7 +111,7 @@ window.HwExtras=function(ctx){
   function rowScene(host){
     if(!window.THREE) return null;
     let renderer; try{ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); }catch(e){ host.innerHTML='<div class="fallback">3D view needs WebGL. The racks can still be picked with the buttons above.</div>'; return null; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); host.appendChild(renderer.domElement);
+    renderer.setPixelRatio(GLViews.pixelRatio()); host.appendChild(renderer.domElement);
     const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(32,1,.1,100), root=new THREE.Group();
     scene.add(new THREE.HemisphereLight(0xcfe6ff,0x0a1120,1)); const dl=new THREE.DirectionalLight(0xffffff,.9); dl.position.set(4,6,8); scene.add(dl); scene.add(root);
     const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:.4,roughness:.5},o||{}));
@@ -146,7 +146,9 @@ window.HwExtras=function(ctx){
     el.querySelectorAll('[data-rowrack]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rowrack===id)));
     $('#hwrowinfo').innerHTML=rowDetail(); if(row) row.draw();
   }
-  function rowDrop(){ if(row){ row.dispose(); row=null; } const el=$('#hwrow'); if(el) el.innerHTML=''; }
+  let rowSlot=null;
+  const rowClose=()=>{ if(row){ row.dispose(); row=null; } };
+  function rowDrop(){ if(rowSlot){ rowSlot.remove(); rowSlot=null; } rowClose(); const el=$('#hwrow'); if(el) el.innerHTML=''; }
   function rowBuild(){
     rowDrop();
     const el=$('#hwrow'), b=$('#hwrowbtn'); if(b) b.setAttribute('aria-pressed',String(rowOn));
@@ -155,7 +157,8 @@ window.HwExtras=function(ctx){
       <div class="pbtns" role="group" aria-label="Racks">${ctx.RACK_MODELS.map(m=>`<button type="button" class="pbtn" data-rowrack="${esc(m.id)}" data-hwkeep="1" aria-pressed="${m.id===rowSel}">${esc(m.name)}</button>`).join('')}</div>
       <div class="viewer" id="hwrowv" style="height:260px"></div><div id="hwrowinfo">${rowDetail()}</div></div>`;
     el.onclick=e=>{ const r=e.target.closest('[data-rowrack]'); if(r) rowPick(r.dataset.rowrack); };
-    row=rowScene($('#hwrowv'));
+    const host=$('#hwrowv'); host.style.position='relative';
+    rowSlot=GLViews.add(host,{attach(){ row=rowScene(host); },detach:rowClose});
   }
   tools.push({
     render:rowBuild,

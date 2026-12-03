@@ -322,6 +322,7 @@ window.TeardownFilm=function(ctx){
     F.root.remove();
     document.documentElement.style.overflow=F.overflow;
     const back=F.focus; F=null;
+    if(ctx.onClose) ctx.onClose();
     if(back&&back.isConnected&&back.focus) back.focus();
   }
   return {open,close,isOpen:()=>!!F,
