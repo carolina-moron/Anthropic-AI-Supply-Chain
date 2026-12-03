@@ -866,18 +866,23 @@ function drawSynth(){
   });
   const pts=[]; links.forEach(([a,b])=>{pts.push(P[a].x,P[a].y,P[a].z,P[b].x,P[b].y,P[b].z);});
   const lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
-  G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x6b7a8f,transparent:true,opacity:0.5})));
+  const BASEC=[0x6b/255,0x7a/255,0x8f/255], DIMC=[0.07,0.08,0.1], cols=new Float32Array(pts.length);
+  G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0.5})));
+  let isoId=null;
+  const paint=id=>{ links.forEach(([a,b],i)=>{ const on=!id||a===id||b===id, c=on?BASEC:DIMC; for(let v=0;v<2;v++) for(let k=0;k<3;k++) cols[i*6+v*3+k]=c[k]; }); lg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3)); };
+  const iso=id=>{ isoId=id; const nb=new Set(id?[id]:[]); if(id) links.forEach(([a,b])=>{ if(a===id) nb.add(b); if(b===id) nb.add(a); }); meshes.forEach(m=>{ m.material.opacity=(!id||nb.has(m.userData.n.id))?1:0.12; }); paint(id); };
+  paint(null);
   const info=$('#syn3dinfo');
   let zoomId=null;
   $('#synkey').innerHTML=D.chain14.layers.map(l=>`<span class="sk"><i style="background:hsl(${(l.n/15*360).toFixed(0)} 70% 62%)"></i>${l.n}. ${esc(l.name)}</span>`).join('')+'<p class="note">Each colour is one layer of the chain. Grey lines link each point to the points in the next layer. Click a point to zoom in; its providers and buyers appear below. Points outside a selected layer are dimmed.</p>';
-  $('#syn3dreset').onclick=()=>{ zoomId=null; info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>'; };
-  const show=n=>{ zoomId=n.id; const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
+  $('#syn3dreset').onclick=()=>{ zoomId=null; hl(lsel); info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>'; };
+  const show=n=>{ zoomId=n.id; iso(n.id); const sup=links.filter(([,b])=>b===n.id).map(([a])=>nodes.find(x=>x.id===a)), buy=links.filter(([a])=>a===n.id).map(([,b])=>nodes.find(x=>x.id===b));
     const list=(arr,none)=>arr.length?arr.map(x=>esc(x.name)).join('<br>'):`<small>${none}</small>`;
     info.innerHTML=`<b>${esc(n.name)}</b> <span class="pill">SYNTHETIC</span><br><small>Layer ${n.layer} · ${esc(n.stage)} · ${esc(n.iso)}</small>`+
       `<p><b>Providers (${sup.length})</b><br>${list(sup,'None in this model: the chain starts here, so this point has fewer than 3 providers.')}</p>`+
       `<p><b>Buyers (${buy.length})</b><br>${list(buy,'None in this model: the chain ends here, so this point has fewer than 3 buyers.')}</p>`+
       `<p class="note">Invented for illustration. Not a company and not a link to any real firm. The real companies for each layer are in the readout.</p>`; };
-  const hl=layer=>{ meshes.forEach(m=>{ const on=!layer||m.userData.n.layer===layer; m.material.opacity=on?1:0.14; m.scale.setScalar(layer&&on?1.8:1); }); };
+  const hl=layer=>{ isoId=null; paint(null); meshes.forEach(m=>{ const on=!layer||m.userData.n.layer===layer; m.material.opacity=on?1:0.14; m.scale.setScalar(layer&&on?1.8:1); }); };
   SYN={hl}; hl(lsel);
   info.innerHTML='<p class="note">Click a point to see its providers and buyers.</p>';
   const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let drag=null, moved=0;
