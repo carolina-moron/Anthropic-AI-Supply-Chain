@@ -1,0 +1,25 @@
+/* The site's look for the standalone pages: the same tokens, fonts, panels and labels as index.html. */
+:root{
+  color-scheme:dark;
+  --bg:#060a13; --bg2:#0a1120; --panel:#0d1728; --panel2:#111f35; --line:#1d3352; --line2:#2a4a72;
+  --fg:#dbe7f5; --mute:#8aa0bb; --dim:#5d7491;
+  --ice:#6fd3ff; --t2:#8f9bff; --t3:#5fe0b5; --t4:#f2c35b; --risk:#ff6b62; --ok:#5fe0b5;
+  --display:"Rajdhani","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg) radial-gradient(1200px 700px at 50% 0,#0e1c33 0,transparent 62%) no-repeat;color:var(--fg);font:17px/1.6 var(--body);overflow-wrap:break-word}
+a{color:var(--ice);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+small,sub,sup,code{font-size:inherit}
+code{font-family:var(--mono)}
+h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.2;letter-spacing:.04em;color:var(--fg);text-wrap:balance}
+h1,h2{text-transform:uppercase}
+h4{font:600 20px/1.35 var(--display);letter-spacing:.04em;color:var(--fg);margin:0 0 6px}
+select,button,textarea,input{font:inherit}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--mute);font-family:var(--display);font-weight:600;font-size:16px;letter-spacing:.08em;text-transform:uppercase}
+td{background:var(--panel)}
