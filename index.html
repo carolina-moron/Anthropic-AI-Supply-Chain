@@ -337,6 +337,8 @@ const tierChip=id=>{const t=tierOf[id];return t?`<span class="chip" style="--c:$
 $('#asof').textContent='AS OF '+D.asOf;
 const ROUTES=[['globe','Globe'],['netlayers','Network and layers'],['plain','The chain in plain words'],['network','Who owns whom'],['holds','Who holds what'],['concentration','Where the chain is concentrated'],['diversion','Name check']];
 $('#nav').innerHTML=ROUTES.map(([id,n],i)=>`<a href="#${id}" data-r="${id}"><span class="num" style="opacity:.6;font-size:10.5px">${String(i+1).padStart(2,'0')}</span> ${esc(n)}</a>`).join('');
+$('#nav').insertAdjacentHTML('beforeend','<a href="#tour" id="tourTop" data-r="tour" style="border:1px solid var(--accent,#6fd3ff);border-radius:6px">▶ Autonomous demo</a>');
+$('#tourTop').addEventListener('click',e=>{ e.preventDefault(); const t=$('#tour'); if(t) t.scrollIntoView({block:'center'}); setTimeout(()=>$('#tourStart').click(),300); });
 const PRODUCTS=D.products||[], REGS=D.regs||[];
 const prodById=Object.fromEntries(PRODUCTS.map(p=>[p.id,p]));
 const STATUS={'in force':'on','proposed':'prop','rescinded':'off','suspended':'sus','amended':'amd','expired':'off','struck down':'off','pending':'prop','partly in force':'amd'};
