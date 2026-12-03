@@ -1802,7 +1802,11 @@ function hwIdleArm(){
   HW_IDLE_EVENTS.forEach(t=>document.addEventListener(t,wait,true));
   wait(); hwLog();
 }
-function hwSetSpeed(v){ if(HW_SPEEDS.includes(+v)) hwSpeed=+v; hwLog(); }
+function hwSetSpeed(v){ if(!HW_SPEEDS.includes(+v)) return; hwSpeed=+v; document.querySelectorAll('#hwspeed,#hwmspeed').forEach(x=>{ x.value=String(hwSpeed); }); hwLog(); }
+/* the actions the narrow-screen panel shares with the toolbar */
+function hwAct(a){
+  if(a==='prev') hwStep(-1); else if(a==='next') hwStep(1); else if(a==='play') hwTourPlay(); else if(a==='iso') hwToggle('iso'); else if(a==='risk') hwToggle('risk');
+}
 function hwTourPlay(){
   hwIdleCancel();
   if(hwTour.on){ hwTourStop(); return; }
@@ -2370,7 +2374,8 @@ function initViewsTour(){
 }
 /* what the add-on tools may see and do */
 if(window.HwExtras) HWX=HwExtras({D,$,esc,GRADE,reduce,cName,prodById,PRODUCTS,RACK_MODELS,RACK_NODES,SCHEMA_NODES,
-  state:()=>({p:hwCur,keys:hwKeys,model:hwModel,view:hwTop,sel:(hwPk&&hwCur&&hwPk.pid===hwCur.id)?hwPk.i:null,
+  act:hwAct,slide:hwSlide,speed:hwSetSpeed,speeds:HW_SPEEDS,
+  state:()=>({iso:hwUI.iso,risk:hwUI.risk,f:hwUI.f,playing:hwTour.on,speed:hwSpeed,p:hwCur,keys:hwKeys,model:hwModel,view:hwTop,sel:(hwPk&&hwCur&&hwPk.pid===hwCur.id)?hwPk.i:null,
     flagged:hwKeys.map(k=>hwUI.risk&&!!hwRiskRecords(k).length)}),
   pick:hwPick,detail:hwDetail,sync:hwSync});
 drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); route(); initViewsTour();
