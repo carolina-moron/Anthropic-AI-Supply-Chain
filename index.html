@@ -371,6 +371,108 @@ const CONCEPTS=D.concepts||[];
 const termList=ids=>(ids?CONCEPTS.filter(k=>ids.includes(k.id)):CONCEPTS).map(k=>`<div class="rule"><b>${esc(k.term)}</b><p style="color:var(--fg)">${esc(k.def)}</p></div>`).join('');
 const labelOf=c=>{const n=stopNos(c.iso); return n.length?n.join('·')+'  '+c.iso:c.iso};
 
+/* ---- country readout: derived sections (policies, restrictions, value chain, cases, risk) ----
+   Links below are derived, not stated in the data:
+   - a country's entity links to chain layers by its tier (CR_TIER_LAYER, from the tier descriptions in D.tiers);
+   - a product links to a layer by its name and use text (CR_PRODUCT_LAYER); "closest match" marks a loose fit;
+   - tiers risk, msp and sanc are not supply layers and are listed as "not in a supply layer". */
+const CR_MORE=8;
+const CR_TIER_LAYER={org:[13],t1:[11,12],t2:[6,10],t3:[7,8,9],t4:[1,2,3,4,5]};
+const CR_PRODUCT_LAYER={datacenter:[11,'exact'],rack:[10,'exact'],gpuserver:[10,'exact'],fiber:[10,'closest'],package:[9,'exact'],substrate:[9,'exact'],layout:[5,'exact'],wafer:[7,'exact'],hbm:[8,'exact'],euv:[4,'exact'],mineral:[1,'exact'],resist:[2,'closest'],quartz:[3,'closest'],gas:[2,'closest']};
+const CR_ALIAS={USA:['United States'],SGP:['Singapore'],MYS:['Malaysia','Malaysian'],THA:['Thailand','Thai'],CHN:['China','Chinese'],HKG:['Hong Kong'],VNM:['Vietnam','Vietnamese'],IND:['India','Indian'],ARE:['United Arab Emirates','Emirati'],ZAF:['South Africa'],RUS:['Russia','Russian']};
+const CR_LVN={high:'High',elevated:'Elevated',moderate:'Moderate',low:'Low',unknown:'Not rated'};
+const CR_LV_ORDER=['high','elevated','moderate','low','unknown'];
+const CR_CAVEAT='Record matches and charges are allegations, not findings of wrongdoing. Most people named are charged or under investigation, not convicted.';
+const crStatus=t=>{t=String(t||''); if(/convicted|pleaded guilty|sentenced/i.test(t)) return 'convicted'; if(/not charged/i.test(t)) return 'not charged'; if(/charged|indict/i.test(t)) return 'charged'; if(/alleged|allegation|suspect/i.test(t)) return 'alleged'; return 'status not stated in record';};
+const crG=g=>g?`<span class="g ${esc(g)}" title="${esc(GRADE[g]||'')}">${esc(g)}</span>`:'';
+const crMore=items=>{ if(!items.length) return ''; const head=items.slice(0,CR_MORE).join(''), rest=items.slice(CR_MORE).join(''); return head+(rest?`<details class="crmore"><summary class="pbtn">Show all ${items.length}</summary>${rest}</details>`:''); };
+const crLayerName=n=>{const l=D.chain14.layers.find(x=>x.n===n); return l?l.name:'Layer '+n;};
+const crHas=(c,text)=>[c.name,...(CR_ALIAS[c.iso]||[])].some(n=>String(text).includes(n));
+
+function crSections(c,prods){
+  /* 1. Policies */
+  const pol=(REGS||[]).filter(r=>(r.iso||[]).includes(c.iso));
+  const polHtml=pol.length?crMore(pol.map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}<br><small class="note">${esc(r.jur)} · ${esc(r.date||'no date')}${r.cite?' · '+esc(r.cite):''}</small>${meta(r)}<p>${esc(r.what)}</p>${r.link?`<p class="note">Register entry: ${esc(r.link)}. <a href="#regulations">Full regulations register →</a></p>`:''}</div>`)):'<p class="note">No regulation in the register names this country.</p>';
+
+  /* 2. Restrictions */
+  const resR=pol.filter(r=>/sanction|tariff|export|entity list|ban|embargo|price|licen|control|quota|OFAC|SDN|minimum|suspen/i.test(r.name+' '+r.jur+' '+r.what));
+  const resS=(c.stats||[]).filter(s=>/sanction|tariff|export|ban|embargo|price|licen|control|quota|restrict|minimum|suspen|entity list|OFAC/i.test(s.k+' '+s.v));
+  const resItems=[...resR.map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}${meta(r)}<p>${esc(r.what)}</p></div>`), ...resS.map(s=>`<div class="stat"><div class="row"><span>${esc(s.k)}${meta(s)}</span><b>${esc(s.v)}</b></div></div>`)];
+  const resHtml=resItems.length?crMore(resItems)+'<p class="note">Taken from the register entries that name this country and from its stats. A restriction describes trade rules, not a finding about any company.</p>':'<p class="note">No restriction in the register or the stats for this country.</p>';
+
+  /* 3. Value chain */
+  const rowsBy={}, offChain=[];
+  const addRow=(n,h)=>{(rowsBy[n]=rowsBy[n]||[]).push(h);};
+  c.entities.forEach(e=>{ const ls=CR_TIER_LAYER[e.tier];
+    if(ls) ls.forEach(n=>addRow(n,`<div class="ent"><b>${esc(e.n)}</b> ${tierChip(e.tier)}<p>${esc(e.role)}</p></div>`));
+    else offChain.push(`${esc(e.n)} (${esc(tierOf[e.tier]?tierOf[e.tier].short:e.tier)})`); });
+  const prodsHere=PRODUCTS.filter(p=>(p.countries||[]).includes(c.iso));
+  prodsHere.forEach(p=>{ const m=CR_PRODUCT_LAYER[p.id];
+    if(m) addRow(m[0],`<div class="ent"><b>${esc(p.name)}</b> <span class="pill">${m[1]==='exact'?'exact match':'closest match'}</span> <small>product</small><p>${esc(p.what)}</p></div>`);
+    else offChain.push(`${esc(p.name)} (product, not mapped to a layer)`); });
+  const layerNs=Object.keys(rowsBy).map(Number).sort((a,b)=>a-b);
+  const chainHtml=layerNs.length?`<p class="note">Appears in ${layerNs.length} of 14 layers.</p>`+layerNs.map(n=>`<div class="stg" style="--tc:var(--ice)"><span class="n">${n}</span><div><b>${esc(crLayerName(n))}</b>${rowsBy[n].join('')}</div></div>`).join('')
+    :'<p class="note">Not mapped in the sources: no entity, product or tier here links this country to one of the 14 layers.</p>';
+  const chainNote=`<p class="note">How the links are derived: an entity is placed by its tier (Tier 1 to layers 11 and 12; Tier 2 to 6 and 10; Tier 3 to 7, 8 and 9; Tier 4 to 1 to 5; Anthropic entities to 13). A product is placed by its name and use text against the layer names. Layer 14 (distribution) has no mapping in the sources.</p>`
+    +(offChain.length?`<p class="note">Not in a supply layer: ${offChain.join('; ')}.</p>`:'');
+
+  /* 4. Smuggling and diversion cases */
+  const items=[];
+  const mega=D.cases&&D.cases.megaspeed;
+  if(mega&&crHas(c,JSON.stringify(mega))){
+    const ents=mega.entities.filter(e=>crHas(c,e.name));
+    const tl=mega.timeline.filter(t=>crHas(c,t.text));
+    items.push(`<div class="rule"><b>${esc(mega.title)}</b> <span class="pill">${esc(crStatus(mega.summary))}</span> ${crG('S')}<p>${esc(mega.summary)}</p>
+      ${ents.map(e=>`<p class="note"><b>${esc(e.name)}</b>: ${e.flags.length?esc(e.flags.join('; ')):'no flags'} ${crG('S')}</p>`).join('')}
+      ${tl.map(t=>`<p class="note">${esc(t.date)}: ${esc(t.text)} <span class="pill">${esc(crStatus(t.text))}</span></p>`).join('')}
+      ${(mega.money||[]).map(m=>`<p class="note">${esc(m.k)}: ${esc(m.v)} ${crG(m.g)}</p>`).join('')}</div>`);
+  }
+  D.traces.forEach(t=>{
+    const stops=[]; t.stages.forEach((st,i)=>st.stops.forEach(x=>{ if(x.iso===c.iso) stops.push({i,st,x}); }));
+    const links=(t.links||[]).filter(l=>l[0]===c.iso||l[1]===c.iso);
+    if(!stops.length&&!links.length) return;
+    items.push(`<div class="rule"><b>${esc(t.name)}</b> <span class="pill">${esc(t.kind)}</span><p class="note">${esc(t.what)}</p>
+      ${stops.map(o=>`<p>Stage ${o.i+1}: ${esc(o.st.title)} ${crG(o.x.g)} <span class="pill">${esc(crStatus(o.x.text))}</span><br>${esc(o.x.text)}${o.x.share?' ('+esc(o.x.share)+')':''}${meta(o.x)}</p>`).join('')}
+      ${links.map(l=>`<p class="note">Link: ${esc(cName(l[0]))} to ${esc(cName(l[1]))}${l[2]?' · '+esc(l[2]):''}</p>`).join('')}</div>`);
+  });
+  const coHere=(D.companies||[]).filter(x=>(x.countries||[]).includes(c.iso));
+  coHere.forEach(x=>items.push(`<div class="rule"><b>${esc(x.name)}</b> ${x.lvl?`<span class="pill lv-${esc(x.lvl)}">${esc(CR_LVN[x.lvl]||x.lvl)} risk</span>`:''} <span class="pill">${esc(crStatus(x.why))}</span> ${crG(x.g)}${meta(x)}<p class="note">${esc(x.why||x.role||'')}</p></div>`));
+  const watch=c.entities.filter(e=>e.tier==='risk'||e.tier==='sanc');
+  watch.forEach(e=>items.push(`<div class="rule"><b>${esc(e.n)}</b> ${tierChip(e.tier)} <span class="pill">${esc(crStatus(e.role))}</span> ${crG(e.g)}${meta(e)}<p class="note">${esc(e.role)}</p></div>`));
+  (D.riskmap||[]).filter(r=>(r.iso||[]).includes(c.iso)).forEach(r=>items.push(`<div class="rule"><b>${esc(r.name)}</b> <span class="pill">score ${r.L} x ${r.I}</span> ${crG(r.g)}<p class="note">Site risk register (${esc(r.id)}, ${esc(r.cat)}). Likelihood times impact, not a case.</p></div>`));
+  const casesHtml=items.length?`<p class="note">${esc(CR_CAVEAT)} Company records list the country among where the firm operates; the status shown is read from the record text by keyword.</p>`+crMore(items):'<p class="note">No case in the sources for this country</p>';
+
+  /* 5. Risk analysis (inherent, before controls) */
+  let divCount=0;
+  if(mega&&crHas(c,JSON.stringify(mega))) divCount++;
+  D.traces.forEach(t=>{ if(t.kind==='route') t.stages.forEach(st=>st.stops.forEach(x=>{ if(x.iso===c.iso) divCount++; })); });
+  divCount+=watch.length;
+  const lvlCount={}; coHere.forEach(x=>{const k=x.lvl||'unknown'; lvlCount[k]=(lvlCount[k]||0)+1;});
+  const topLvl=CR_LV_ORDER.find(k=>lvlCount[k]);
+  const conc=(D.concentration||[]).filter(x=>x.iso===c.iso);
+  const inForce=resR.filter(r=>r.status==='in force').length;
+  const sanctioned=c.tiers.includes('sanc')||c.main==='sanc';
+  const watched=!!c.ring||c.tiers.includes('risk');
+  const factors=[
+    ['Sanctions tag (SANCTIONS)', sanctioned?'Present: an OFAC-listed company or programme is in the site records for this country.':'Not tagged on this site. This is not a clearance.'],
+    ['Diversion watch (DIVERSION)', watched?'Present: on the diversion-watch list (red ring on the globe).':'Not on the diversion-watch list. This is not a clearance.'],
+    ['Diversion or sanctions records', `${divCount} (Megaspeed case if it matches, route stops, and watch-list entities)`],
+    ['Company records and levels', coHere.length?`${coHere.length} record(s): ${CR_LV_ORDER.filter(k=>lvlCount[k]).map(k=>lvlCount[k]+' '+CR_LVN[k]).join(', ')}`:'None in the company records'],
+    ['Chokepoint shares', conc.length?conc.map(x=>`${esc(x.item)}: ${esc(x.label)} (${esc(x.grade)})`).join('; '):'None in the concentration data'],
+    ['Restrictions in force', inForce?`${inForce} register entr${inForce===1?'y':'ies'} in force that name this country`:'None in force in the register for this country'],
+  ];
+  const riskHtml=`<div class="stat">${factors.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><b style="font-weight:400">${v}</b></div>`).join('')}</div>`
+    +`<div class="stat"><div class="row"><span>Rating on the site scale</span><b>no rating rule in the sources</b></div></div>`
+    +`<p class="note">The Companies page sets ratings for companies, not countries. The highest company rating for this country is ${topLvl?esc(CR_LVN[topLvl]):'none (no rated company record)'}, shown for reference only.</p>`
+    +`<p class="note">Inherent risk (before controls) is what the factors above show. Residual risk, after any controls, is not assessed here. Flags are record matches, not findings of wrongdoing.</p>`;
+
+  return `<hr><h2 class="lbl" id="cr-pol">1. Policies (${pol.length})</h2>${polHtml}`
+    +`<hr><h2 class="lbl" id="cr-res">2. Restrictions</h2>${resHtml}`
+    +`<hr><h2 class="lbl" id="cr-chain">3. Where it operates in the value chain</h2>${chainHtml}${chainNote}`
+    +`<hr><h2 class="lbl" id="cr-cases">4. Smuggling and diversion cases (${items.length})</h2>${casesHtml}`
+    +`<hr><h2 class="lbl" id="cr-risk">5. Risk analysis</h2>${riskHtml}`;
+}
+
 /* readout */
 let rv=null, rsel=null, hv=null, hsel=null, fsel='all', rmode=null;
 function drawRead(){
@@ -403,7 +505,7 @@ function drawRead(){
   ${ents.map(e=>`<div class="ent"><b>${esc(e.n)}</b> ${tierChip(e.tier)}${meta(e)}<p>${esc(e.role)}</p></div>`).join('')||'<p class="note">No entities in the tiers currently switched on.</p>'}
   ${c.note?`<p class="note">${esc(c.note)}</p>`:''}
   ${prods.length?`<hr><h2 class="lbl">What ships from here, in 3D</h2><div class="pbtns">${prods.map(p=>`<button class="pbtn" data-p="${p.id}" aria-pressed="${p.id===cur.id}">${esc(p.name)}</button>`).join('')}</div><div class="viewer" id="rv"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div><div class="pkeys" id="rvk"></div><p class="role" style="font-size:13px">${esc(cur.what)} <a href="#hardware">All hardware →</a></p>`:''}
-  ${rules.length?`<hr><h2 class="lbl">Rules that bite here (${rules.length})</h2>${rules.map(r=>`<div class="rule"><b>${esc(r.name)}</b> ${pill(r.status)}${meta(r)}<p>${esc(r.what)}</p></div>`).join('')}<p style="margin-top:8px"><a href="#regulations">Full regulations register →</a></p>`:''}`;
+  ${crSections(c,prods)}`;
   $('#read').scrollTop=0;
   if(prods.length) rv=mountViewer($('#rv'),$('#rvk'),cur.model);
 }
