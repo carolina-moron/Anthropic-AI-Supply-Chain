@@ -117,10 +117,14 @@ function parse(html){
     riskIds(c['Linked risks']).forEach(id=>{ if(byId[id]) byId[id].threats.push(c); });
   });
 
+  const findings=[];
   doc.querySelectorAll('.card > h3').forEach(h=>{
     const m=clean(h.textContent).match(/^(F-\d+)\s*\(simulated\)/); if(!m) return;
     const parts=[...h.parentNode.querySelectorAll('dt')].map(dt=>({name:clean(dt.textContent),text:textOf(dt.nextElementSibling)}));
-    riskIds(textOf(h.querySelector('.note'))).forEach(id=>{ if(byId[id]) byId[id].findings.push({id:m[1],parts}); });
+    const finding={id:m[1],parts,risks:riskIds(textOf(h.querySelector('.note'))),
+      label:clean((h.parentNode.querySelector('.sim')||{}).textContent)||'SIMULATED'};
+    findings.push(finding);
+    finding.risks.forEach(id=>{ if(byId[id]) byId[id].findings.push(finding); });
   });
 
   risks.forEach(r=>{
@@ -157,8 +161,15 @@ function parse(html){
     const h=[...doc.querySelectorAll('h4')].find(x=>clean(x.textContent)===name);
     return h?[...h.parentNode.querySelectorAll('li')].map(textOf):[];
   };
-  return {risks,byId,cas:caList,warnings,axes:{likelihood:lik,anchors,bands,likelihoodScale:scale('Likelihood scale'),impactScale:scale('Impact scale')}};
+  return {risks,byId,cas:caList,findings,warnings,axes:{likelihood:lik,anchors,bands,likelihoodScale:scale('Likelihood scale'),impactScale:scale('Impact scale')}};
 }
+
+/* the seven parts of an audit finding, in order, matched to the report's own headings */
+const FINDING_FIELDS=[['Condition (observed or documented)',/^Condition/],['Criteria (requirement or framework area)',/^Criteria/],
+  ['Cause (process or governance weakness)',/^Cause/],['Effect and risk',/^Effect/],['Recommendation',/^Recommendation/],
+  ['Management response (proposed owner, action, due date)',/^Management response/],['Validation evidence',/^Validation evidence/]];
+const NO_FINDING='No audit finding written yet';
+const findingPart=(f,re)=>(f.parts.find(p=>re.test(p.name))||{}).text||'';
 
 /* ---------- supply-chain layer and tier (assessment/risk-layers.json, names from data.json chain14) ---------- */
 const TIERS=['0','1','2','3+'];
@@ -247,12 +258,15 @@ function toCSV(list){
   const head=['Rank','Risk ID','Title','Category','Risk statement','Assets and processes','Inherent L','Inherent I','Inherent score','Inherent band',
     'Residual L','Residual I','Residual score','Residual band','Treatment decision','Treatment','Owners','Target date','Corrective actions',
     'Action owners','Action due dates','Validation evidence','Framework mapping','Evidence needed','Evidence confidence',
-    'Primary layer','Layers touched','Tier','Supply path','Named dependency','Layer and tier basis'];
+    'Primary layer','Layers touched','Tier','Supply path','Named dependency','Layer and tier basis',
+    'Audit findings',...FINDING_FIELDS.map(x=>'Finding: '+x[0])];
   const p=x=>x?[x.l,x.i,x.score,x.band]:['','','',''];
   const rows=list.map(r=>[r.rank,r.id,r.title,r.category,r.statement,r.assets,...p(r.inherent),...p(r.residual),r.decision,r.plan,r.ownerText,r.target,
     r.cas.map(c=>c.id+': '+c.action).join(' | '),r.cas.map(c=>c.id+': '+c.owner).join(' | '),r.cas.map(c=>c.id+': '+c.due).join(' | '),
     r.cas.map(c=>c.id+': '+c.evidence).join(' | '),r.mapping,r.evidence,r.confidence,
-    ...(r.loc?[r.loc.primaryText,r.loc.touched.join('; '),r.loc.tierText,r.loc.path,r.loc.dependency,r.loc.basis]:['','','','','',''])]);
+    ...(r.loc?[r.loc.primaryText,r.loc.touched.join('; '),r.loc.tierText,r.loc.path,r.loc.dependency,r.loc.basis]:['','','','','','']),
+    r.findings.map(f=>f.id+' ('+f.label+')').join(' | ')||NO_FINDING,
+    ...FINDING_FIELDS.map(x=>r.findings.map(f=>f.id+' (SIMULATED): '+findingPart(f,x[1])).join(' | '))]);
   return [head,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }
 
@@ -301,7 +315,7 @@ const pill=p=>p?el('span',{class:'pill '+bandClass(p.band)},p.band+' '+p.score):
 const li=(p)=>'L'+p.l+' I'+p.i;
 
 /* ---------- state ---------- */
-const KEYS=['q','cat','ri','rr','own','dec','conf','due','fn','ca','layer','tier','lt','cell','view','risk'];
+const KEYS=['q','cat','ri','rr','own','dec','conf','due','fn','ca','layer','tier','lt','cell','view','risk','page'];
 const state={view:'inherent'};
 let data=null, shown=[], what=null, pane='list';
 
@@ -311,6 +325,7 @@ function readHash(){
   if(!['inherent','residual','movement','layers'].includes(state.view)) state.view='inherent';
   if(!/^[ir]-[1-5]-[1-5]$/.test(state.cell)) state.cell='';
   if(!/^(x|\d{1,2})_(0|1|2|3\+)$/.test(state.lt)) state.lt='';
+  if(state.page!=='audit') state.page='';
   if(data&&state.risk&&!data.byId[state.risk]) state.risk='';
 }
 function writeHash(){
@@ -325,7 +340,7 @@ function select(id,open){
   if(open!==false) pane='detail';
   update({risk:id});
 }
-function clearAll(){ what=null; pane='list'; KEYS.forEach(k=>{ if(k!=='view') state[k]=''; }); update({}); }
+function clearAll(){ what=null; pane='list'; KEYS.forEach(k=>{ if(k!=='view'&&k!=='page') state[k]=''; }); update({}); }
 
 /* ---------- rendering ---------- */
 function renderFilters(){
@@ -523,6 +538,47 @@ function renderList(){
 const defs=pairs=>el('dl',null,pairs.filter(p=>p[1]).map(p=>[el('dt',null,p[0]),el('dd',null,p[1])]));
 const dueButtons=dates=>dates.map(d=>el('button',{type:'button',class:'due',title:'Filter by this date',onclick:()=>update({due:d})},d+(d<AS_OF?' overdue':'')));
 
+function openFinding(id){
+  update({page:'audit'});
+  const n=$('#finding-'+id); if(n){ n.focus(); if(n.scrollIntoView) n.scrollIntoView(); }
+}
+function openRisk(id){
+  state.page=''; select(id);
+  const n=$('#detail'); n.focus(); if(n.scrollIntoView) n.scrollIntoView();
+}
+
+function findingCard(f,prefix){
+  return el('article',{class:'ca finding',id:prefix?prefix+f.id:null,tabindex:prefix?'-1':null,'data-finding':f.id},
+    el('h3',null,f.id+' ',el('span',{class:'sim'},f.label)),
+    el('p',null,'Linked risks: ',f.risks.map(id=>data.byId[id]
+      ?el('button',{type:'button',class:'due','data-torisk':id,onclick:()=>openRisk(id)},id):el('span',null,id+' '))),
+    el('dl',null,FINDING_FIELDS.map(([label,re])=>{
+      const text=findingPart(f,re);
+      return [el('dt',null,label),el('dd',null,/hypothesis/i.test(text)?[el('span',{class:'sim'},'HYPOTHESIS, not verified. '),text]:text||'Not recorded in the report')];
+    })));
+}
+
+function renderAudit(){
+  const ts=terms(state.q), ids=new Set(shown.map(r=>r.id));
+  const found=data.findings.filter(f=>f.risks.some(id=>ids.has(id)));
+  const cas=data.cas.filter(c=>c.risks.some(id=>ids.has(id)));
+  const open=shown.filter(r=>!r.findings.length&&r.inherent&&r.inherent.score>=15);
+  const heads=['No.','Risk ID','Linked finding','Corrective action','Owner role','Due date','Validation evidence'];
+  $('#audit').replaceChildren(highlight(el('div',null,
+    el('h2',null,'Audit findings and corrective actions'),
+    el('p',{class:'note'},'Read from the report. The findings are SIMULATED / ILLUSTRATIVE: no audit was performed. Search and filters apply. '+found.length+' of '+data.findings.length+' findings shown.'),
+    found.length?found.map(f=>findingCard(f,'finding-')):el('p',{class:'empty'},'No finding matches the current search and filters.'),
+    el('h3',null,'High-rated risks without a finding'),
+    open.length?el('ul',{id:'nofinding'},open.map(r=>el('li',null,
+      el('button',{type:'button',class:'due',onclick:()=>openRisk(r.id)},r.id),' '+r.title+' ('+r.inherent.band+' '+r.inherent.score+'): '+NO_FINDING.toLowerCase()+'.')))
+      :el('p',{class:'empty'},'None among the risks shown.'),
+    el('h3',null,'Consolidated corrective actions ('+cas.length+')'),
+    el('div',{class:'mxscroll layermap'},el('table',{id:'catable'},el('tr',null,heads.map(h=>el('th',null,h))),
+      cas.map(c=>el('tr',null,el('td',null,c.id),
+        el('td',null,c.risks.map(id=>el('button',{type:'button',class:'due',onclick:()=>openRisk(id)},id))),
+        el('td',null,c.finding||'None'),el('td',null,c.action),el('td',null,c.owner),el('td',null,c.due),el('td',null,c.evidence)))))),ts));
+}
+
 function responseBlock(r){
   const t=r.treatment||{};
   return el('section',{class:'response','aria-label':'Response action'},
@@ -536,6 +592,9 @@ function responseBlock(r){
       defs([['Owner',c.owner],['Due',el('span',null,c.due,el('br'),dueButtons(c.dates))],['Validation evidence',c.evidence],
         ['Linked finding (simulated)',c.finding]])))
       :el('p',{class:'empty'},'The report records no corrective action for '+r.id+'.'),
+    el('h4',null,'Audit finding'),
+    r.findings.length?r.findings.map(f=>el('p',null,el('button',{type:'button','data-tofinding':f.id,onclick:()=>openFinding(f.id)},'Open '+f.id+' ('+f.label+')')))
+      :el('p',{class:'empty'},NO_FINDING+' for '+r.id+'.'),
     el('h4',null,'Dates for this risk'),el('div',null,r.dates.length?dueButtons(r.dates):'None stated'));
 }
 
@@ -572,7 +631,7 @@ function riskBody(r){
       r.alignment?[el('dt',null,'Framework alignment table: ISO/IEC 27001:2022'),el('dd',null,r.alignment.iso),el('dt',null,'Framework alignment table: NIST CSF 2.0'),el('dd',null,r.alignment.nist)]:null),
     r.threats.length?el('details',{open:!!state.q},el('summary',null,'Threat ledger entries ('+r.threats.length+')'),
       r.threats.map(t=>el('div',{class:'ca'},defs(Object.entries(t))))):el('p',{class:'note'},'No threat ledger entry links to this risk.'),
-    r.findings.map(x=>el('details',{open:!!state.q},el('summary',null,x.id+' audit finding (SIMULATED / ILLUSTRATIVE)'),defs(x.parts.map(p=>[p.name,p.text]))))
+    r.findings.map(f=>el('details',{open:!!state.q},el('summary',null,f.id+' audit finding ('+f.label+')'),findingCard(f)))
   ];
 }
 
@@ -634,7 +693,11 @@ function render(){
   if($('#q').value!==(state.q||'')) $('#q').value=state.q||'';
   $('.work').dataset.pane=pane;
   document.querySelectorAll('.panetabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pane===pane)));
-  renderStatus(); renderFilters(); renderTiles(); renderMatrix(); renderList(); renderDetail(); renderTimeline();
+  const audit=state.page==='audit';
+  ['.work','#tiles','.timelinepane'].forEach(s=>{ $(s).hidden=audit; });
+  $('#audit').hidden=!audit;
+  document.querySelectorAll('#pages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===state.page)));
+  renderStatus(); renderFilters(); renderTiles(); renderMatrix(); renderList(); renderDetail(); renderTimeline(); renderAudit();
   if(find&&!document.contains(a)){ const n=$(find); if(n) n.focus({preventScroll:true}); }
 }
 
@@ -667,7 +730,9 @@ function buildPrint(){
     el('p',null,shown.length+' of '+data.risks.length+' risks. As of '+AS_OF+'. '+(filters.join('; ')||'No filters.')),
     el('table',null,el('tr',null,['Rank','Risk','Layer and tier','Inherent','Residual','Owner','Target'].map(h=>el('th',null,h))),
       shown.map(r=>el('tr',null,[r.rank,r.id+' '+r.title,where(r),r.inherent?r.inherent.score+' '+r.inherent.band:'',r.residual?r.residual.score+' '+r.residual.band:'',r.ownerShort||r.roles.join(', '),r.target].map(v=>el('td',null,v))))),
-    ...shown.map(r=>el('article',null,el('h2',null,r.id+' '+r.title),el('p',null,where(r)),el('p',null,r.statement),responseBlock(r))));
+    el('h2',null,'Audit findings (simulated)'),
+    ...data.findings.filter(f=>f.risks.some(id=>shown.some(r=>r.id===id))).map(f=>findingCard(f)),
+    ...shown.map(r=>el('article',{class:'prisk'},el('h2',null,r.id+' '+r.title),el('p',null,where(r)),el('p',null,r.statement),responseBlock(r))));
 }
 
 /* ---------- start ---------- */
@@ -692,6 +757,7 @@ function start(){
     /* a cell filter follows the basis on screen */
     update({view:v,cell:state.cell&&v!=='layers'?(v==='inherent'?'i':'r')+state.cell.slice(1):state.cell});
   });
+  $('#pages').addEventListener('click',e=>{ if(data&&e.target.dataset.page!=null) update({page:e.target.dataset.page}); });
   document.querySelector('.panetabs').addEventListener('click',e=>{ if(e.target.dataset.pane&&data){ pane=e.target.dataset.pane; render(); } });
   window.addEventListener('hashchange',()=>{ if(data){ what=null; readHash(); pane=state.risk?'detail':'list'; render(); } });
   window.addEventListener('resize',()=>{ if(data) drawArrows(); });

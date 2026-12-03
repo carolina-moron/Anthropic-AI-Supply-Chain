@@ -24,12 +24,17 @@
     </div>
   </div>
   <div id="filters" class="filters"></div>
+  <div id="pages" class="seg" role="group" aria-label="Page">
+    <button type="button" data-page="">Risk dashboard</button>
+    <button type="button" data-page="audit">Audit findings and corrective actions</button>
+  </div>
   <p id="status" class="status" role="status" aria-live="polite">Loading the assessment&hellip;</p>
 </header>
 
 <div id="error" class="error" role="alert" hidden></div>
 
 <main id="app" hidden>
+  <section id="audit" class="auditpane" aria-label="Audit findings and corrective actions" hidden></section>
   <div class="work" data-pane="list">
     <section class="matrixpane" aria-labelledby="mxh">
       <div class="panehead">
