@@ -191,6 +191,11 @@ table.mx tbody th{white-space:nowrap;vertical-align:middle}
 .tvf{margin-top:6px}
 .tvf small{display:block;font-family:var(--mono);font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 .tvf div{font-size:13.5px;color:var(--fg);line-height:1.45}
+.chainrow{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:4px;cursor:pointer;font:inherit;margin-bottom:8px}
+.chainrow b{font-family:var(--display);font-size:22px}
+.chainrow .ct{font-weight:700;font-size:14px;display:block}
+.chainrow small{font-size:12px;line-height:1.35;opacity:.9}
+.chainrow em{font-size:11px;opacity:.7}
 .chaingrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:10px 0}
 .chaincell{text-align:left;padding:10px;border-radius:4px;cursor:pointer;font:inherit;min-height:150px;display:flex;flex-direction:column;gap:4px}
 .chaincell b{font-family:var(--display);font-size:20px}
@@ -224,7 +229,8 @@ table.mx tbody th{white-space:nowrap;vertical-align:middle}
     <div class="stage">
       <div id="globe" aria-label="Interactive globe of supply-chain countries"></div>
       <svg id="fmap" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Flat map of supply-chain countries" style="display:none"></svg>
-      <div class="hud t"><span id="hudmsg"></span><span class="vt"><button data-v="globe" aria-pressed="true">Globe</button><button data-v="map" aria-pressed="false">Flat map</button></span></div>
+      <div id="vlayers" style="display:none;position:absolute;inset:0;overflow:auto;padding:56px 16px 16px"></div>
+      <div class="hud t"><span id="hudmsg"></span><span class="vt"><button data-v="globe" aria-pressed="true">Globe</button><button data-v="map" aria-pressed="false">Flat map</button><button data-v="layers" aria-pressed="false">14 layers</button></span></div>
       <div class="hud" style="top:38px"><span id="hudsel">NO TARGET</span></div>
       <div class="hud b"><div class="legend" id="legend"></div><span id="hudcount"></span></div>
     </div>
@@ -253,7 +259,7 @@ const tierOf=Object.fromEntries(D.tiers.map(t=>[t.id,t]));
 const byIso=Object.fromEntries(D.countries.map(c=>[c.iso,c]));
 const byId=Object.fromEntries(D.countries.filter(c=>c.id).map(c=>[c.id,c]));
 const active=new Set(D.tiers.map(t=>t.id));
-let sel=null, tsel=(D.traces&&D.traces[0])?D.traces[0].id:'all', vmode='globe';
+let sel=null, tsel='all', vmode='globe';
 
 function meta(o){ // grade badge, source refs, Sayari link
   let h='';
@@ -396,6 +402,8 @@ function pointsFor(vis){
   return out;
 }
 function paint(){
+  if(vmode==='layers'){ $('#globe').style.visibility='hidden'; $('#fmap').style.display='none'; $('#vlayers').style.display='block'; document.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vmode)); vlayersRender(); return; }
+  $('#vlayers').style.display='none';
   $('#fmap').style.display=vmode==='map'?'block':'none'; $('#globe').style.visibility=vmode==='map'?'hidden':'visible';
   document.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vmode));
   if(vmode==='map'){ drawMap(); return; }
@@ -425,7 +433,7 @@ document.addEventListener('click',e=>{
   const hx=e.target.closest('[data-hpx]'); if(hx){ hsel=hx.dataset.hpx; return; }
   const cf=e.target.closest('[data-cqf]'); if(cf){ cq=cf.dataset.cqf; ctier='all'; cgrp='country'; csel=null; return; }
   const fmb=e.target.closest('[data-fm]'); if(fmb){ fmSel=fmb.dataset.fm; route(); return; }
-  const cc=e.target.closest('[data-chain]'); if(cc){ chainSel=+cc.dataset.chain; route(); return; }
+  const cc=e.target.closest('[data-chain]'); if(cc){ chainSel=+cc.dataset.chain; if(vmode==='layers'){ vlayersRender(); return; } route(); return; }
   const nf=e.target.closest('[data-nistf]'); if(nf){ nistF=nf.dataset.nistf; nistC=null; route(); return; }
   const nc=e.target.closest('[data-nistc]'); if(nc){ nistC=nc.dataset.nistc||null; route(); return; }
   const tvf=e.target.closest('[data-tvf]'); if(tvf){ const [tid,bc,k]=tvf.dataset.tvf.split('|'), st=TV_STATE[+tid]; if(st){ st.f=bc==='-'?null:{c:+bc,v:st.vals[+k]}; tvRender(+tid); } return; }
@@ -1007,6 +1015,17 @@ function caseBlock(c){
    <h2>Timeline</h2><div class="panel">${tl}</div>
    <h2>Open questions</h2><div class="tvcards">${qs}</div>
    <h2>Sources</h2><ol class="sources">${src}</ol></section>`;
+}
+/* 14 layers as a vertical list in the home stage; components in 3D in the readout */
+function vlayersRender(){
+  const C=D.chain14, el=$('#vlayers'); if(!C||!el) return;
+  el.innerHTML=C.layers.map(l=>{ const on=chainSel===l.n, bg=l.n===13?'#ffffff':l.choke?'rgba(255,107,98,.22)':'#111f35', fg=l.n===13?'#060a13':'#dbe7f5';
+    return `<button class="chainrow" data-chain="${l.n}" aria-pressed="${on}" style="background:${bg};color:${fg};border:${on?'2px solid #6fd3ff':'1px solid #1d3352'}"><b>${l.n}</b><span class="cr"><span class="ct">${esc(l.name)}</span><small>${esc(l.desc)}</small></span>${l.models.length?'':'<em>no 3D model yet</em>'}</button>`; }).join('');
+  const sel=C.layers.find(l=>l.n===chainSel);
+  $('#read').innerHTML=!sel?'<h2 class="lbl">14 layers</h2><p class="role" style="color:var(--fg)">Pick a layer to see its components in 3D.</p>':
+    `<h2 class="lbl">Layer ${sel.n}</h2><h3 style="font-family:var(--display);font-size:22px;text-transform:uppercase;margin:4px 0">${esc(sel.name)}</h3><p class="role" style="color:var(--fg)">${esc(sel.desc)}</p>`+
+    (sel.models.length?sel.models.map(k=>`<div class="tvcard" style="margin-top:10px"><h3>${esc(modelName(k))}</h3><div class="chainview" data-cview="${esc(k)}" style="height:240px;position:relative"></div></div>`).join(''):'<p class="note">No 3D model is built for this layer yet.</p>');
+  chainMount();
 }
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
