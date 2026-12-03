@@ -609,7 +609,7 @@ function paint(){
   $('#fmap').style.display=vmode==='map'?'block':'none'; $('#globe').style.visibility=(vmode==='map'||hw)?'hidden':'visible';
   document.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vmode));
   if(hw){ hwRender(); return; }
-  if(hwTop){ hwTop.dispose(); hwTop=null; }
+  hwDrop();
   if(vmode==='map'){ drawMap(); return; }
   if(!globe) return;
   globe.labelText(labelOf).arcColor(f=>f.color||tierOf[f.tier].color);
@@ -663,7 +663,7 @@ document.addEventListener('click',e=>{
   const gn=e.target.closest('[data-n]'); if(gn){ gsel=gsel===gn.dataset.n&&gn.tagName!=='BUTTON'?null:gn.dataset.n; drawGraph(); return; }
   if(e.target.closest('#gsvg')&&gsel){ gsel=null; drawGraph(); }
 });
-document.addEventListener('input',e=>{ if(e.target.id==='hwexp'){ if(hwTop&&hwTop.explode) hwTop.explode(e.target.value/100); return; } if(e.target.id==='chipexp'){ if(chipView&&chipView.explode) chipView.explode(e.target.value/100); return; } if(e.target.id==='bomexp'){ if(bomView&&bomView.explode) bomView.explode(e.target.value/100); return; } if(e.target.id==='hvexp'){ if(hv&&hv.explode) hv.explode(e.target.value/100); return; } if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } if(e.target.matches&&e.target.matches('[data-tvq]')){ const id=+e.target.dataset.tvq; TV_STATE[id].q=e.target.value; tvRender(id); const again=document.querySelector(`[data-tvq="${id}"]`); if(again){ again.focus(); again.setSelectionRange(e.target.value.length,e.target.value.length); } } });
+document.addEventListener('input',e=>{ if(e.target.id==='hwexp'){ hwSlide(e.target.value/100); return; } if(e.target.id==='chipexp'){ if(chipView&&chipView.explode) chipView.explode(e.target.value/100); return; } if(e.target.id==='bomexp'){ if(bomView&&bomView.explode) bomView.explode(e.target.value/100); return; } if(e.target.id==='hvexp'){ if(hv&&hv.explode) hv.explode(e.target.value/100); return; } if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } if(e.target.matches&&e.target.matches('[data-tvq]')){ const id=+e.target.dataset.tvq; TV_STATE[id].q=e.target.value; tvRender(id); const again=document.querySelector(`[data-tvq="${id}"]`); if(again){ again.focus(); again.setSelectionRange(e.target.value.length,e.target.value.length); } } });
 document.addEventListener('change',e=>{ if(e.target.id==='tsel'){ tsel=e.target.value; sel=null; rsel=null; rmode=null; clearLayer(); drawRail(); drawRead(); paint();
   const t=TR(); if(t&&globe&&vmode==='globe'){ const c=byIso[t.focus||t.stages[t.stages.length>2?Math.floor(t.stages.length/2):0].stops[0].iso]; if(c){ globe.controls().autoRotate=false; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:2.3},900); } } } });
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('g[data-n]')){ e.preventDefault(); gsel=e.target.dataset.n; drawGraph(); } });
@@ -675,7 +675,7 @@ const bx=(w,h,d,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(
 const cy=(rt,rb,h,mat,x=0,y=0,z=0,seg=48)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y,z);return m};
 const sp=(r,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),mat);m.position.set(x,y,z);return m};
 function waferOn(g,r,y,ox=0){ g.add(cy(r,r,.04,M(C3.si,{m:.9,r:.25}),ox,y,0)); const dm=[M(0x5b6ee8,{m:.8,r:.3}),M(0x3aa6b9,{m:.8,r:.3}),M(C3.violet,{m:.8,r:.3})]; let i=0; const s=r*.15;
-  for(let x=-r;x<=r;x+=s)for(let z=-r;z<=r;z+=s) if(Math.hypot(x,z)<r*.93) g.add(bx(s*.86,.012,s*.86,dm[i++%3],x+ox,y+.03,z)); }
+  for(let x=-r;x<=r;x+=s)for(let z=-r;z<=r;z+=s) if(Math.hypot(x,z)<r*.93){ const die=bx(s*.86,.012,s*.86,dm[i++%3],x+ox,y+.03,z); die.userData.die=true; g.add(die); } }
 const MODELS={
   wafer(g){ waferOn(g,2,0); return [[C3.si,'300 mm silicon wafer'],[0x5b6ee8,'Chips (dies) printed on it, cut apart after fabrication']]; },
   fiber(g){
@@ -836,7 +836,8 @@ function mountViewer(el,keyEl,id,zoom=1,labels=false){
   const up=()=>{drag=null};
   el.addEventListener('pointerdown',dn); el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
   const tick=()=>{ if(dead) return; if(!el.isConnected){ api.dispose(); return; } if(spin) pivot.rotation.y+=.004; renderer.render(scene,cam); if(labs.length) updLabels(); raf=requestAnimationFrame(tick); };
-  const api={dispose(){ if(dead) return; dead=true; cancelAnimationFrame(raf); ro.disconnect(); scene.traverse(o=>{o.geometry&&o.geometry.dispose(); o.material&&o.material.dispose()}); renderer.dispose(); renderer.forceContextLoss&&renderer.forceContextLoss(); renderer.domElement.remove(); }};
+  const api={dispose(){ if(dead) return; dead=true; cancelAnimationFrame(raf); ro.disconnect(); scene.traverse(o=>{o.geometry&&o.geometry.dispose(); o.material&&o.material.dispose()}); renderer.dispose(); renderer.forceContextLoss&&renderer.forceContextLoss(); renderer.domElement.remove(); el.removeEventListener('pointerdown',dn); el.removeEventListener('pointermove',mv); el.removeEventListener('pointerup',up); el.removeEventListener('pointercancel',up); }};
+  api.stage3d={cam,pivot,g,canvas:renderer.domElement}; api.key=key;
   api.explode=explode; api.view=(v)=>{ spin=false; const P={FRONT:[0,0,0],SIDE:[0,-Math.PI/2,0],TOP:[-Math.PI/2,0,0],REAR:[0,Math.PI,0]}; if(P[v]) pivot.rotation.set(P[v][0],P[v][1],P[v][2]); else spin=!reduce; }; tick(); return api;
 }
 
@@ -1624,20 +1625,240 @@ function layerRead(n){
 }
 /* hardware in the stage: one product at a time, with the same viewer and product data as the hardware page */
 let hwTop=null, hwSel=null;
-function hwRender(){
+/* ---- Teardown controls: stage stepper, pick in the model, isolate, risk view, view presets, log line, played teardown, keys.
+   Interaction design after teardown-3D by yorkerhodes3 (https://github.com/yorkerhodes3/teardown-3D, MIT licence); code written for this site. ---- */
+const HW_STAGES=['Closed','Opening','Half apart','Nearly apart','Fully apart'];
+const HW_VIEWS=[['AUTO','Auto'],['FRONT','Front'],['SIDE','Side'],['TOP','Top'],['REAR','Rear']];
+const HW_STEP_MS=1800, HW_TWEEN_MS=700;
+/* a mesh belongs to the key entry of its colour; these are secondary colours that belong to a named entry */
+const HW_ALIAS={package:[[C3.hbm2,C3.hbm]],hbm:[[C3.hbm2,C3.hbm]],rack:[[0x2a2412,C3.amber],[C3.ice,0x18263c]],datacenter:[[C3.ice,0x18263c]],server:[[C3.die,C3.steel],[C3.risk,C3.hbm]],layout:[[C3.sub,C3.hbm],[C3.risk,C3.hbm],[C3.violet,C3.hbm]]};
+const HW_DIE={wafer:0x5b6ee8,euv:C3.si}; /* the small squares drawn on a wafer */
+/* Risk rules. Only two kinds of record in data.json can flag a part: a chain14 layer marked as a chokepoint, and an entry in the concentration list.
+   The patterns below say which part names each record speaks about. The match is made by this site, so every flag is labelled derived. */
+const HW_RISK_LAYER={1:/quartz|gallium|germanium/i,4:/tin-plasma|mirror chain|13\.5 ?nm|EUV/i,7:/made by TSMC|compute die|logic die|GPU die|printed on it|chiplet/i,8:/HBM|stacked DRAM/i,9:/CoWoS|interposer|substrate|package/i};
+const HW_RISK_CONC=[[/advanced packaging/i,/CoWoS|interposer/i],[/server integration/i,/compute trays|tray chassis/i],[/Leading-edge foundry/i,/made by TSMC/i],[/HBM memory/i,/HBM|stacked DRAM/i],[/EUV/i,/13\.5 ?nm|EUV/i],[/Gallium/i,/gallium/i]];
+let hwModel=null, hwUI={f:0,view:'AUTO',iso:false,risk:false,hover:null}, hwTween=0, hwTour={on:false,i:0,timer:null,off:null};
+
+function hwRiskFor(label){
+  const out=[];
+  D.chain14.layers.forEach(l=>{ if(l.choke&&HW_RISK_LAYER[l.n]&&HW_RISK_LAYER[l.n].test(label)) out.push(`Name matches layer ${l.n}, ${l.name}, which data.json records as a chokepoint (${l.desc}). The record is about the layer, not this part alone.`); });
+  D.concentration.forEach(c=>{ if(HW_RISK_CONC.some(([item,part])=>item.test(c.item)&&part.test(label))) out.push(`Name matches the concentration record "${c.item}": ${c.label} (grade ${c.grade}, ${GRADE[c.grade]||'grade not described'}).`); });
+  return out;
+}
+const hwFlags=()=>hwKeys.map(hwRiskFor);
+
+/* highlight, dimming, red flags and picking for one mounted viewer; null when the model did not load */
+function hwModelTools(id,v){
+  if(!v||!v.stage3d) return null;
+  const {cam,pivot,g,canvas}=v.stage3d, cols=v.key.map(k=>k[0]), alias=new Map(HW_ALIAS[id]||[]);
+  const meshes=[], originals=new Set();
+  g.children.forEach(top=>{
+    let first=null; if(top.userData.part) top.traverse(o=>{ if(!first&&o.material) first=o; }); /* a named group counts as one part */
+    top.traverse(o=>{
+      if(!o.material) return;
+      const hexv=(first||o).material.color.getHex();
+      const idx=(o.userData.die&&HW_DIE[id]!=null)?cols.indexOf(HW_DIE[id]):cols.indexOf(alias.has(hexv)?alias.get(hexv):hexv);
+      originals.add(o.material); o.material=o.material.clone();
+      meshes.push({o,idx:idx>=0?idx:null,color:o.material.color.getHex(),emissive:o.material.emissive?o.material.emissive.getHex():null,opacity:o.material.opacity,transparent:o.material.transparent});
+    });
+  });
+  const paint=(sel,hover,iso,flags)=>meshes.forEach(m=>{
+    const mat=m.o.material, flagged=!!(flags&&m.idx!=null&&flags[m.idx]&&flags[m.idx].length), on=sel!=null&&m.idx===sel, over=hover!=null&&m.idx===hover;
+    const dim=iso&&sel!=null&&!on;
+    mat.color.setHex(flags?(flagged?0xff2d20:0x6a7280):m.color); /* risk view: only flagged parts are red, the rest grey */
+    if(mat.emissive) mat.emissive.setHex(on?(flagged?0x7a1208:0x2a8fc0):over?0x223049:flags?(flagged?0x3a0500:0):m.emissive);
+    mat.opacity=dim?Math.min(0.07,m.opacity):m.opacity; mat.transparent=dim||m.transparent; mat.depthWrite=!dim; mat.needsUpdate=true;
+  });
+  const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); ray.params.Line={threshold:0.03};
+  const pick=e=>{
+    const r=canvas.getBoundingClientRect(); if(!r.width||!r.height) return null;
+    mouse.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+    pivot.updateMatrixWorld(true); cam.updateMatrixWorld(); ray.setFromCamera(mouse,cam);
+    const found=ray.intersectObjects(g.children,true).map(h=>meshes.find(m=>m.o===h.object)).filter(m=>m&&m.idx!=null);
+    const m=found.find(x=>x.opacity>=0.3)||found[0]; /* look through clear housings when something solid is behind */
+    return m?m.idx:null;
+  };
+  let zoom=1, f=0;
+  const place=()=>{ cam.position.z=(9.5+f*2.2*pivot.scale.x*2.6)*zoom; }; /* pull back as the parts spread */
+  return {canvas,meshes,paint,pick,
+    explode(x){ f=x; v.explode(x); place(); },
+    zoomBy(k){ zoom=Math.max(0.35,Math.min(2.4,zoom*k)); place(); },
+    view(name){ if(name==='AUTO'){ pivot.rotation.set(0.5,-0.6,0); zoom=1; place(); } v.view(name); },
+    dispose(){ originals.forEach(m=>m.dispose()); }};
+}
+
+function hwBarHtml(){
+  const b=(attr,text,extra='')=>`<button type="button" class="pbtn" ${attr} ${extra}>${text}</button>`;
+  return `<div class="pbtns" role="group" aria-label="Teardown stage">${b('id="hwprev"','← Previous')}${HW_STAGES.map((n,i)=>b(`data-hwstep="${i}"`,`${i+1}. ${n}`,'aria-pressed="false"')).join('')}${b('id="hwnext"','Next →')}</div>
+   <div class="pbtns">${b('id="hwplay"','▶ Play teardown')}${b('id="hwiso"','Isolate selection','aria-pressed="false"')}${b('id="hwriskbtn"','Risk view','aria-pressed="false"')}<span class="lbl">View</span>${HW_VIEWS.map(([id,n])=>b(`data-hwview="${id}"`,n,'aria-pressed="false"')).join('')}</div>`;
+}
+function hwStageIndex(){ return Math.round(hwUI.f*(HW_STAGES.length-1)); }
+function hwLog(){
+  const el=$('#hwlog'); if(!el) return;
+  const i=hwStageIndex(), sel=(hwPk&&hwCur&&hwPk.pid===hwCur.id&&hwKeys[hwPk.i])||'none';
+  el.textContent=`> stage ${i+1}/${HW_STAGES.length} ${HW_STAGES[i].toLowerCase()} (${Math.round(hwUI.f*100)}% apart) | view ${hwUI.view.toLowerCase()} | selected: ${sel} | isolate ${hwUI.iso?'on':'off'} | risk ${hwUI.risk?'on':'off'}${hwTour.on?' | playing':''}`;
+}
+/* push the state to the model, the buttons, the parts list and the risk note */
+function hwSync(){
+  const sel=(hwPk&&hwCur&&hwPk.pid===hwCur.id)?hwPk.i:null, flags=hwFlags();
+  if(hwModel) hwModel.paint(sel,hwUI.hover,hwUI.iso,hwUI.risk?flags:null);
+  const press=(q,on)=>document.querySelectorAll(q).forEach(x=>x.setAttribute('aria-pressed',String(on(x))));
+  press('#hwiso',()=>hwUI.iso); press('#hwriskbtn',()=>hwUI.risk);
+  press('#hwstage [data-hwstep]',x=>+x.dataset.hwstep===hwStageIndex());
+  press('#hwstage [data-hwview]',x=>x.dataset.hwview===hwUI.view);
+  press('#hwstage [data-hwk]',x=>+x.dataset.hwk===sel);
+  document.querySelectorAll('#hwk [data-hwk]').forEach(x=>x.classList.toggle('hwflag',hwUI.risk&&!!(flags[+x.dataset.hwk]||[]).length));
+  const play=$('#hwplay'); if(play) play.textContent=hwTour.on?'❚❚ Pause':'▶ Play teardown';
+  const note=$('#hwrisknote');
+  if(note){
+    const hit=hwKeys.map((k,i)=>({k,why:flags[i]})).filter(x=>x.why.length);
+    note.innerHTML=!hwUI.risk?'':`<div class="rule"><span class="lbl">Risk view · derived</span><p class="note">A part is red only when its name matches a chokepoint layer or a concentration record in data.json. The match is made by this site (derived), not stated by a source for the part.</p>${
+      !hwKeys.length?'<p class="note">The 3D model did not load, so no part can be checked.</p>':hit.length?`<ul>${hit.map(x=>`<li><b>${esc(x.k)}</b><br><small>${x.why.map(esc).join('<br>')}</small></li>`).join('')}</ul>`:'<p class="note">No record matches any part of this product. That is not a finding that it is free of risk.</p>'}</div>`;
+  }
+  hwLog();
+}
+/* stage movement: the slider sets it directly; the stepper eases to it */
+function hwApply(f){
+  hwUI.f=Math.max(0,Math.min(1,f));
+  if(hwModel) hwModel.explode(hwUI.f);
+  const s=$('#hwexp'); if(s) s.value=String(Math.round(hwUI.f*100));
+  document.querySelectorAll('#hwstage [data-hwstep]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.hwstep===hwStageIndex())));
+  hwLog();
+}
+function hwHalt(){ if(hwTween){ cancelAnimationFrame(hwTween); hwTween=0; } }
+function hwSlide(f){ hwHalt(); hwApply(f); }
+function hwGo(f){
+  hwHalt();
+  const from=hwUI.f, to=Math.max(0,Math.min(1,f));
+  hwTarget=to;
+  if(reduce){ hwApply(to); return; }
+  let t0=null;
+  const tick=now=>{ if(t0==null) t0=now; const u=Math.min(1,(now-t0)/HW_TWEEN_MS); hwApply(from+(to-from)*u*u*u*(u*(u*6-15)+10)); hwTween=u<1?requestAnimationFrame(tick):0; };
+  hwTween=requestAnimationFrame(tick);
+}
+let hwTarget=0;
+function hwStep(d){
+  const n=HW_STAGES.length-1, at=(hwTween?hwTarget:hwUI.f)*n;
+  hwGo((d>0?Math.floor(at+0.001)+1:Math.ceil(at-0.001)-1)/n);
+}
+function hwView(name){ hwUI.view=name; if(hwModel) hwModel.view(name); hwSync(); }
+function hwToggle(key){ hwUI[key]=!hwUI[key]; hwSync(); }
+function hwClear(){ hwPk=null; hwUI.hover=null; hwDetail(); hwSync(); }
+
+/* played teardown: only starts when asked; every stage, then each part, then closes; any input stops it */
+function hwTourSteps(){
+  const n=HW_STAGES.length-1;
+  return [...HW_STAGES.map((_,i)=>()=>{ hwUI.iso=false; hwPk=null; hwDetail(); hwSync(); hwGo(i/n); }),
+    ...hwKeys.map((_,i)=>()=>{ hwUI.iso=true; hwPick(i); }),
+    ()=>{ hwUI.iso=false; hwClear(); hwGo(0); }];
+}
+function hwTourStop(){
+  if(hwTour.timer) clearTimeout(hwTour.timer);
+  if(hwTour.off) hwTour.off();
+  const was=hwTour.on; hwTour.on=false; hwTour.timer=null; hwTour.off=null;
+  if(was) hwSync();
+}
+function hwTourPlay(){
+  if(hwTour.on){ hwTourStop(); return; }
+  const steps=hwTourSteps(); if(hwTour.i>=steps.length) hwTour.i=0;
+  hwTour.on=true;
+  const handBack=e=>{
+    const t=e.target;
+    if(t&&t.id==='hwplay'&&(e.type!=='keydown'||e.key===' '||e.key==='Enter')) return; /* the button itself pauses */
+    if(e.type==='keydown'&&e.key===' ') return; /* the space key handler pauses */
+    hwTourStop();
+  };
+  const types=['pointerdown','wheel','keydown','input'];
+  types.forEach(t=>document.addEventListener(t,handBack,true));
+  hwTour.off=()=>types.forEach(t=>document.removeEventListener(t,handBack,true));
+  const next=()=>{
+    const el=$('#hwstage'); if(!hwTour.on||!el||vmode!=='hardware'){ hwTourStop(); return; }
+    if(hwTour.i>=steps.length){ hwTour.i=0; hwTourStop(); return; }
+    steps[hwTour.i++](); hwSync();
+    hwTour.timer=setTimeout(next,HW_STEP_MS);
+  };
+  next();
+}
+
+/* pointer work on the viewer (drag to orbit is already in mountViewer) */
+function hwBindViewer(el){
+  if(!hwModel) return ()=>{};
+  let down=null;
+  const dn=e=>{ down={x:e.clientX,y:e.clientY,moved:0}; };
+  const mv=e=>{
+    if(down){ down.moved+=Math.abs(e.clientX-down.x)+Math.abs(e.clientY-down.y); down.x=e.clientX; down.y=e.clientY; if(down.moved>=5&&hwUI.view!=='AUTO'){ hwUI.view='FREE'; hwSync(); } return; }
+    const i=hwModel.pick(e); el.style.cursor=i!=null?'pointer':''; el.title=i!=null?hwKeys[i]||'':'';
+    if(i!==hwUI.hover){ hwUI.hover=i; hwSync(); }
+  };
+  const up=e=>{ if(down&&down.moved<5){ const i=hwModel.pick(e); if(i!=null) hwPick(i); else hwClear(); } down=null; };
+  const cancel=()=>{ down=null; };
+  const leave=()=>{ if(hwUI.hover!=null){ hwUI.hover=null; hwSync(); } };
+  const wheel=e=>{ e.preventDefault(); hwModel.zoomBy(Math.exp(e.deltaY*0.0012)); };
+  const list=[['pointerdown',dn],['pointermove',mv],['pointerup',up],['pointercancel',cancel],['pointerleave',leave],['wheel',wheel,{passive:false}]];
+  list.forEach(([t,fn,o])=>el.addEventListener(t,fn,o));
+  return ()=>list.forEach(([t,fn,o])=>el.removeEventListener(t,fn,o));
+}
+let hwUnbind=null;
+/* release everything the hardware view holds; used before a re-render and when leaving the view */
+function hwDrop(){
+  hwTourStop(); hwTour.i=0; hwHalt();
+  if(hwUnbind){ hwUnbind(); hwUnbind=null; }
+  if(hwModel){ hwModel.dispose(); hwModel=null; }
   if(hwTop){ hwTop.dispose(); hwTop=null; }
+}
+/* keys: 1-5 views, space play/pause, i isolate, r risk, Escape clear, arrows step. Only while the hardware view is on screen. */
+function hwKeydown(e){
+  if(vmode!=='hardware'||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey) return;
+  const el=$('#hwstage'); if(!el) return;
+  const r=el.getBoundingClientRect(); if(r.bottom<=0||r.top>=innerHeight) return;
+  const t=e.target, has=q=>!!(t&&t.matches&&t.matches(q));
+  if(has('input,select,textarea,[contenteditable]:not([contenteditable="false"])')) return;
+  const k=e.key.toLowerCase();
+  if(k===' '&&has('button,a,summary,[role="button"],[tabindex]')) return; /* space keeps its normal job on a focused control */
+  if(k>='1'&&k<='5'&&k.length===1) hwView(HW_VIEWS[+k-1][0]);
+  else if(k===' '){ if(!e.repeat) hwTourPlay(); }
+  else if(k==='i') hwToggle('iso');
+  else if(k==='r') hwToggle('risk');
+  else if(k==='escape') hwClear();
+  else if(k==='arrowleft') hwStep(-1);
+  else if(k==='arrowright') hwStep(1);
+  else return;
+  e.preventDefault();
+}
+function hwBarClick(e){
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.hwstep!=null) hwGo(+b.dataset.hwstep/(HW_STAGES.length-1));
+  else if(b.dataset.hwview) hwView(b.dataset.hwview);
+  else if(b.id==='hwprev') hwStep(-1);
+  else if(b.id==='hwnext') hwStep(1);
+  else if(b.id==='hwplay') hwTourPlay();
+  else if(b.id==='hwiso') hwToggle('iso');
+  else if(b.id==='hwriskbtn') hwToggle('risk');
+}
+document.addEventListener('keydown',hwKeydown);
+function hwRender(){
+  hwDrop();
   const el=$('#hwstage'); if(!el) return;
   const p=prodById[hwSel]||PRODUCTS[0]; if(!p){ el.innerHTML=''; return; }
   hwCur=p; if(!hwPk||hwPk.pid!==p.id) hwPk=null;
+  Object.assign(hwUI,{f:0,view:'AUTO',hover:null});
   el.innerHTML=`<div class="hwgrid"><div class="hwmain"><div class="pbtns">${PRODUCTS.map(q=>`<button class="pbtn" data-hwp="${esc(q.id)}" aria-pressed="${q.id===p.id}">${esc(q.name)}</button>`).join('')}</div>
-   <div class="viewer" id="hwv" style="height:300px"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div>
+   <div class="viewer" id="hwv" style="height:300px"><span class="tag">DRAG TO TURN · WHEEL TO ZOOM · CLICK A PART · SCHEMATIC, NOT TO SCALE</span></div>
+   <div class="hwlog" id="hwlog"></div>
+   <div id="hwbar">${hwBarHtml()}</div>
    <label class="lbl" style="display:block;font-size:12px;margin:8px 0 4px">Teardown: slide to take the product apart and see its parts <input id="hwexp" type="range" min="0" max="100" value="0" style="width:100%;margin-top:4px"></label>
    <div class="pkeys" id="hwk"></div>
+   <div id="hwrisknote"></div>
+   <p class="note">Keys while this view is on screen: 1–5 views, space play or pause, I isolate, R risk view, Esc clear, ← → stages. Teardown controls modelled on <a href="https://github.com/yorkerhodes3/teardown-3D" target="_blank" rel="noopener">teardown-3D</a> by yorkerhodes3 (MIT licence).</p>
    <p class="role" style="color:var(--fg);font-size:14px;margin:8px 0 0"><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''} <a href="#hardware">Full hardware page below →</a></p></div>
    <div class="hwside" id="hwside"></div></div>`;
   hwTop=mountViewer($('#hwv'),$('#hwk'),p.model);
   hwKeys=[...$('#hwk').children].map((s,j)=>{ s.dataset.hwk=j; s.tabIndex=0; s.setAttribute('role','button'); s.setAttribute('aria-pressed','false'); return s.textContent; });
+  hwModel=hwModelTools(p.model,hwTop);
+  hwUnbind=hwBindViewer($('#hwv'));
+  $('#hwbar').onclick=hwBarClick;
   hwDetail();
+  hwSync();
 }
 
 /* ---- Part detail beside the hardware viewer, and the materials list ----
@@ -1691,7 +1912,10 @@ function hwPartHtml(p,i){
   /* chain layers: keyword match on the label and on any BOM line it matches */
   const lay=[...new Set([...hwLayers(label),...bomHits.flatMap(x=>hwLayers(x.part))])].sort((a,b)=>a-b);
   const layHtml=lay.length?`<ul>${lay.map(hwLayerRow).join('')}</ul><p class="note">Layer links are matched by keywords in the name. They are derived, not stated by a source.</p>`:'<p>No chain layer matched by name for this part.</p>';
+  const risks=hwRiskFor(label);
+  const riskHtml=risks.length?`<ul>${risks.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><p class="note">Derived: matched by this site from the part name.</p>`:'<p>No chokepoint or concentration record in data.json matches this part name.</p>';
   return `<div class="rule"><span class="lbl">Selected part</span><h3>${esc(label)}</h3>
+   <p><b>Recorded risk</b></p>${riskHtml}
    <p><b>What it is</b> (as recorded in the 3D model key): ${esc(label)}. The key gives a name only; this model has no separate description or material text.</p>
    <p><b>Why it is used</b> (from the description): the model gives no reason for this part on its own. The product description says, at product level: ${p.used?esc(p.used):'no use is recorded for this product in data.json.'}</p>
    <p><b>Built-in materials</b></p>${mat}
@@ -1732,14 +1956,14 @@ function hwDetail(){
 function hwPick(i){
   if(!hwCur) return;
   hwPk={pid:hwCur.id,i:+i};
-  document.querySelectorAll('#hwk [data-hwk]').forEach(s=>s.setAttribute('aria-pressed',String(+s.dataset.hwk===+i)));
   hwDetail();
+  hwSync();
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-hwk]')) e.target.click(); });
 (function hwStyle(){
   if(document.getElementById('hwcss')) return;
   const s=document.createElement('style'); s.id='hwcss';
-  s.textContent='.hwgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.hwmain,.hwside{min-width:0}.hwside .rule{margin-top:12px}@media (min-width:900px){.hwgrid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}';
+  s.textContent='.hwgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.hwmain,.hwside{min-width:0}.hwside .rule{margin-top:12px}.hwlog{font-family:var(--mono);font-size:11px;color:var(--ok);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:5px 8px;margin-top:6px;overflow-wrap:anywhere}.pkeys [data-hwk]{cursor:pointer}.pkeys [aria-pressed="true"]{color:var(--fg);font-weight:600}.pkeys .hwflag{color:var(--risk)}#hwrisknote ul{margin:6px 0 0 18px;padding:0;font-size:13px}@media (min-width:900px){.hwgrid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}';
   document.head.appendChild(s);
 })();
 /* the plain-language front of the chain: what it is, what each tier means, where the risk sits, and the limit of the tiers */
