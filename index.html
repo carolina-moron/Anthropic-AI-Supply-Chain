@@ -459,6 +459,7 @@ document.addEventListener('click',e=>{
   const cf=e.target.closest('[data-cqf]'); if(cf){ cq=cf.dataset.cqf; ctier='all'; cgrp='country'; csel=null; return; }
   const fmb=e.target.closest('[data-fm]'); if(fmb){ fmSel=fmb.dataset.fm; route(); return; }
   const rk=e.target.closest('[data-rk]'); if(rk){ rkSel=rk.dataset.rk; const el=document.getElementById('rkdetail'); if(el) el.innerHTML=riskDetail(rkSel); return; }
+  const cam=e.target.closest('[data-cam]'); if(cam){ if(bomView&&bomView.view) bomView.view(cam.dataset.cam); return; }
   const bs=e.target.closest('[data-bstage]'); if(bs){ bomStage=+bs.dataset.bstage; route(); return; }
   const rmb=e.target.closest('[data-rm]'); if(rmb){ rackModel=rmb.dataset.rm; rkSelNode=null; route(); return; }
   const rn=e.target.closest('[data-rn]'); if(rn){ rkSelNode=rn.dataset.rn; route(); return; }
@@ -652,7 +653,7 @@ function mountViewer(el,keyEl,id,zoom=1){
   el.addEventListener('pointerdown',dn); el.addEventListener('pointermove',mv); el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
   const tick=()=>{ if(dead) return; if(!el.isConnected){ api.dispose(); return; } if(spin) pivot.rotation.y+=.004; renderer.render(scene,cam); raf=requestAnimationFrame(tick); };
   const api={dispose(){ if(dead) return; dead=true; cancelAnimationFrame(raf); ro.disconnect(); scene.traverse(o=>{o.geometry&&o.geometry.dispose(); o.material&&o.material.dispose()}); renderer.dispose(); renderer.forceContextLoss&&renderer.forceContextLoss(); renderer.domElement.remove(); }};
-  api.explode=explode; tick(); return api;
+  api.explode=explode; api.view=(v)=>{ spin=false; const P={FRONT:[0,0,0],SIDE:[0,-Math.PI/2,0],TOP:[-Math.PI/2,0,0],REAR:[0,Math.PI,0]}; if(P[v]) pivot.rotation.set(P[v][0],P[v][1],P[v][2]); else spin=!reduce; }; tick(); return api;
 }
 
 /* document pages */
@@ -1122,18 +1123,27 @@ function concentrationBlock(){
 let bomView=null, bomStage=0;
 function bomBlock(){
   const B=D.bom; if(!B) return '';
-  const groups={}; B.parts.forEach(p=>(groups[p.group]=groups[p.group]||[]).push(p));
-  const parts=Object.keys(groups).map(g=>`<h2>${esc(g)}</h2><div class="tvcards">${groups[g].map(p=>`<article class="tvcard"><h3>${esc(p.part)}</h3><div class="tvf"><small>Id</small><div>${esc(p.id)}</div></div><div class="tvf"><small>Maker</small><div>${p.maker?esc(p.maker):'<span class="note">not named in the file</span>'}</div></div>${p.count!=null?`<div class="tvf"><small>Count</small><div>${esc(p.count)}</div></div>`:''}${p.note?`<div class="tvf"><div>${esc(p.note)}</div></div>`:''}</article>`).join('')}</div>`).join('');
-  const makers=Object.entries(B.makers).map(([m,v])=>`<article class="tvcard"><h3>${esc(m)} <span class="pill" style="margin-left:6px">${esc(v.status)}</span></h3>${v.signals.map(s=>`<div class="tvf"><div>${esc(s)}</div></div>`).join('')}${v.sayari?`<div class="tvf"><small>Sayari record</small><div><a href="${esc(v.sayari)}" target="_blank" rel="noopener">Open in Sayari Graph</a></div></div>`:''}</article>`).join('');
   const byId=Object.fromEntries(B.parts.map(x=>[x.id,x]));
-  const st=B.stages||[], cur=bomStage, bar=`<div class="pbtns" style="justify-content:center;margin:6px 0">${st.map((s,i)=>`<button class="pbtn" data-bstage="${i}" aria-pressed="${i===cur}">${i+1}. ${esc(s.t)}</button>`).join('')}</div>`;
-  const sc=st[cur]; const stHtml=sc?`<div class="panel" style="padding:12px;margin-top:8px"><span class="lbl">Stage ${cur+1} of ${st.length} · ${esc(sc.t)}</span><p style="margin:6px 0;color:var(--fg)">${esc(sc.text)}</p><div class="tvcards">${sc.parts.map(k=>{const x=byId[k]; return x?`<article class="tvcard"><h3>${esc(x.part)}</h3>${x.maker?`<div class="tvf"><small>Maker</small><div>${esc(x.maker)}</div></div>`:''}</article>`:'';}).join('')}</div></div>`:'';
-  return `<section><p class="sub">${esc(B.source)} <a href="${esc(B.source_url)}" target="_blank" rel="noopener">Source</a></p>${bar}
-   <div class="panel" style="padding:8px"><div id="bomv" style="height:420px;position:relative"></div>
-   <label class="lbl" style="display:block;margin-top:8px;font-size:12px">Break the rack apart: <input id="bomexp" type="range" min="0" max="100" value="0" style="width:60%;vertical-align:middle"></label></div>
-   ${stHtml}
-   <h2>Risk signals by maker</h2><p class="sub">Sayari flags and paths. A path or "possibly the same" link is a screen, not a finding.</p><div class="tvcards">${makers}</div>
-   <h2>Bill of materials (${B.parts.length} lines)</h2>${parts}</section>`;
+  const st=B.stages||[], cur=bomStage, sc=st[cur];
+  const nodeSel=RACK_NODES.find(n=>n.id===rkSelNode);
+  const elev=RACK_NODES.map(nd=>{ const top=(42-(nd.u+nd.h-1))*14; const hh=nd.h*14;
+    return `<div data-rn="${nd.id}" style="position:absolute;left:0;right:0;top:${top}px;height:${hh-2}px;background:${nodeSel&&nodeSel.id===nd.id?'#c0392b':'#5a6679'};border-radius:2px;cursor:pointer;font-size:12px;color:#fff;padding:2px 6px;box-sizing:border-box">${esc(nd.label)} <span style="opacity:.7">U${nd.u}</span></div>`; }).join('');
+  const left=`<div class="panel" style="padding:12px"><span class="lbl">Rack elevation · 42U</span>
+    <div style="position:relative;height:${42*14}px;margin-top:8px;border-left:2px solid #2a3a52;border-right:2px solid #2a3a52;background:repeating-linear-gradient(#1d2a3d 0 1px,transparent 1px 14px)">${elev}</div>
+    <p class="note" style="margin-top:8px">Switch positions are from the BOM. Server positions are illustrative.</p>
+    <div style="margin-top:10px"><span class="lbl">Explode</span><input id="bomexp" type="range" min="0" max="100" value="0" style="width:100%"></div></div>`;
+  const stageBar=`<div class="pbtns" style="justify-content:center">${st.map((s,i)=>`<button class="pbtn" data-bstage="${i}" aria-pressed="${i===cur}">${i+1}. ${esc(s.t)}</button>`).join('')}</div>`;
+  const cams=`<div class="pbtns">${['FRONT','SIDE','TOP','REAR','AUTO'].map(c=>`<button class="pbtn" data-cam="${c}">${c}</button>`).join('')}</div>`;
+  const centre=`<div class="panel" style="padding:8px"><div id="bomv" style="height:620px;position:relative"></div>${cams}${stageBar}${sc?`<p class="role" style="color:var(--fg);margin:6px 0 0"><b>${esc(sc.t)}.</b> ${esc(sc.text)}</p>`:''}</div>`;
+  const shownParts=nodeSel?nodeSel.parts:(sc?sc.parts:[]);
+  const inspect=`<div class="panel" style="padding:12px"><span class="lbl">Inspect</span><h3 style="font-family:var(--display);font-size:20px;margin:4px 0">${esc(nodeSel?nodeSel.label:(sc?'Stage '+(cur+1)+' · '+sc.t:'Whole rack'))}</h3>
+    ${shownParts.map(k=>{const x=byId[k]; return x?`<div class="rule"><b>${esc(x.part)}</b><p class="note">${x.count!=null?esc(x.count)+' · ':''}${esc(x.maker||'maker not named')}</p></div>`:'';}).join('')||'<p class="note">Click a node or a stage.</p>'}</div>`;
+  const bomList=`<div class="panel" style="padding:12px"><span class="lbl">Bill of materials (${B.parts.length} lines)</span>${B.parts.map(x=>`<div class="rule" style="padding:4px 0"><b>${esc(x.part)}</b> <span class="note">${x.count!=null?esc(x.count)+'× ':''}${esc(x.maker||'')}</span></div>`).join('')}</div>`;
+  const sig=Object.entries(B.makers).map(([m,v])=>`<div class="rule"><b>${esc(m)}</b> <span class="pill">${esc(v.status)}</span>${v.signals.map(s=>`<p class="note">${esc(s)}</p>`).join('')}</div>`).join('');
+  const right=`${inspect}<div class="panel" style="padding:12px;margin-top:12px"><span class="lbl">Risk signals (Sayari)</span>${sig}</div>${bomList}`;
+  return `<section><p class="sub">${esc(B.source)} <a href="${esc(B.source_url)}" target="_blank" rel="noopener">Source</a></p>
+   <div style="display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr) minmax(260px,320px);gap:14px;align-items:start">
+    <div>${left}</div><div>${centre}</div><div>${right}</div></div></section>`;
 }
 /* risk teardown: each product with route, sanctions, rules, concentration, gaps; frameworks */
 function teardownBlock(){
