@@ -638,7 +638,7 @@ document.addEventListener('click',e=>{
   const gn=e.target.closest('[data-n]'); if(gn){ gsel=gsel===gn.dataset.n&&gn.tagName!=='BUTTON'?null:gn.dataset.n; drawGraph(); return; }
   if(e.target.closest('#gsvg')&&gsel){ gsel=null; drawGraph(); }
 });
-document.addEventListener('input',e=>{ if(e.target.id==='chipexp'){ if(chipView&&chipView.explode) chipView.explode(e.target.value/100); return; } if(e.target.id==='bomexp'){ if(bomView&&bomView.explode) bomView.explode(e.target.value/100); return; } if(e.target.id==='hvexp'){ if(hv&&hv.explode) hv.explode(e.target.value/100); return; } if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } if(e.target.matches&&e.target.matches('[data-tvq]')){ const id=+e.target.dataset.tvq; TV_STATE[id].q=e.target.value; tvRender(id); const again=document.querySelector(`[data-tvq="${id}"]`); if(again){ again.focus(); again.setSelectionRange(e.target.value.length,e.target.value.length); } } });
+document.addEventListener('input',e=>{ if(e.target.id==='hwexp'){ if(hwTop&&hwTop.explode) hwTop.explode(e.target.value/100); return; } if(e.target.id==='chipexp'){ if(chipView&&chipView.explode) chipView.explode(e.target.value/100); return; } if(e.target.id==='bomexp'){ if(bomView&&bomView.explode) bomView.explode(e.target.value/100); return; } if(e.target.id==='hvexp'){ if(hv&&hv.explode) hv.explode(e.target.value/100); return; } if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } if(e.target.matches&&e.target.matches('[data-tvq]')){ const id=+e.target.dataset.tvq; TV_STATE[id].q=e.target.value; tvRender(id); const again=document.querySelector(`[data-tvq="${id}"]`); if(again){ again.focus(); again.setSelectionRange(e.target.value.length,e.target.value.length); } } });
 document.addEventListener('change',e=>{ if(e.target.id==='tsel'){ tsel=e.target.value; sel=null; rsel=null; rmode=null; clearLayer(); drawRail(); drawRead(); paint();
   const t=TR(); if(t&&globe&&vmode==='globe'){ const c=byIso[t.focus||t.stages[t.stages.length>2?Math.floor(t.stages.length/2):0].stops[0].iso]; if(c){ globe.controls().autoRotate=false; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:2.3},900); } } } });
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('g[data-n]')){ e.preventDefault(); gsel=e.target.dataset.n; drawGraph(); } });
@@ -1404,6 +1404,7 @@ function hwRender(){
   const p=prodById[hwSel]||PRODUCTS[0]; if(!p){ el.innerHTML=''; return; }
   el.innerHTML=`<div class="pbtns">${PRODUCTS.map(q=>`<button class="pbtn" data-hwp="${esc(q.id)}" aria-pressed="${q.id===p.id}">${esc(q.name)}</button>`).join('')}</div>
    <div class="viewer" id="hwv" style="height:300px"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div>
+   <label class="lbl" style="display:block;font-size:12px;margin:8px 0 4px">Teardown: slide to take the product apart and see its parts <input id="hwexp" type="range" min="0" max="100" value="0" style="width:100%;margin-top:4px"></label>
    <div class="pkeys" id="hwk"></div>
    <p class="role" style="color:var(--fg);font-size:14px;margin:8px 0 0"><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''} <a href="#hardware">Full hardware page below →</a></p>`;
   hwTop=mountViewer($('#hwv'),$('#hwk'),p.model);
