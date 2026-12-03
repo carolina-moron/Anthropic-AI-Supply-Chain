@@ -34,6 +34,9 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
 
 - `index.html`: the whole app (vanilla JS, globe.gl, three.js, topojson). Renders every page from `data.json`.
 - `data.json`: all content. Tiers, countries, companies, risks (`risks`, `riskmap`, `riskcats`), regulations (`regs`), NIST CSF 2.0 (`nist`), the 14-layer grid (`chain14`), the FMA-C analysis (`fmac` for the plant-shop case, `fmacAnth` for Anthropic), ownership graph (`graph`), sources (`sources`), pages (`pages`).
+- `hw-risk.js`: risk rules for the hardware view (a recorded share of 50% or more flags the matched part) and the reader's own risk feed.
+- `hw-extras.js`: hardware view tools: fans, minimap, rack row, local parts-list edits, risk feed, narrow-screen controls.
+- `teardown-film.js`: the self-playing teardown film ("Watch the film").
 - `countries-110m.json`: world-atlas topology for the map.
 - `BACKLOG.md`: open items. `PEER-REVIEW.md`: self-review of the claims.
 
@@ -42,6 +45,10 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
     python3 -m http.server 8000
 
 then open http://localhost:8000. Note: the page loads `data.json` with `fetch`, so it must be served over http; opening `index.html` directly from disk fails in most browsers.
+
+## Credits
+
+The teardown controls, tools and film are modelled on [teardown-3D](https://github.com/yorkerhodes3/teardown-3D) by yorkerhodes3 (MIT licence; the notice is kept in `teardown-film.js`). The Lenovo bill of materials in `data.json` comes from the same repository.
 
 ## Data and privacy
 

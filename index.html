@@ -341,6 +341,7 @@ svg text.big{font-size:18px !important}
 <script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
 <script src="hw-risk.js"></script>
 <script src="hw-extras.js"></script>
+<script src="teardown-film.js"></script>
 <script>
 (async function(){
 const $=s=>document.querySelector(s);
@@ -1643,7 +1644,7 @@ const HW_DIE={wafer:0x5b6ee8,euv:C3.si}; /* the small squares drawn on a wafer *
    The patterns say which part names each record speaks about. The match is made by this site, so every flag is labelled derived. */
 const HW_RISK_LAYER={1:/quartz|gallium|germanium/i,4:/tin-plasma|mirror chain|13\.5 ?nm|EUV/i,7:/made by TSMC|compute die|logic die|GPU die|printed on it|chiplet/i,8:/HBM|stacked DRAM/i,9:/CoWoS|interposer|substrate|package/i};
 const HW_RISK_CONC=[[/advanced packaging/i,/CoWoS|interposer/i],[/server integration/i,/compute trays|tray chassis/i],[/Leading-edge foundry/i,/made by TSMC/i],[/HBM memory/i,/HBM|stacked DRAM/i],[/EUV/i,/13\.5 ?nm|EUV/i],[/Gallium/i,/gallium/i]];
-let HWX=null; /* add-on tools, set up at start (hw-extras.js) */
+let HWX=null, FILM=null; /* add-on tools and the film, set up at start (hw-extras.js, teardown-film.js) */
 let hwModel=null, hwUI={f:0,view:'AUTO',iso:false,risk:false,hover:null}, hwTween=0, hwTour={on:false,i:0,timer:null,off:null};
 
 const HW_SHARES=HwRisk.shareRecords(D);
@@ -1795,7 +1796,7 @@ function hwIdleArm(){
   const wait=()=>{ clearTimeout(idle.timer); idle.timer=setTimeout(fire,HW_IDLE_MS); };
   const fire=()=>{
     const el=$('#hwstage'), r=el&&el.getBoundingClientRect(), a=document.activeElement;
-    if(document.hidden||(HWX&&HWX.busy())||!r||(r.height&&(r.bottom<=0||r.top>=innerHeight))||(a&&a.matches&&a.matches('textarea,input[type="text"],input[type="number"]'))){ wait(); return; }
+    if(document.hidden||(FILM&&FILM.isOpen())||!r||(r.height&&(r.bottom<=0||r.top>=innerHeight))||(a&&a.matches&&a.matches('textarea,input[type="text"],input[type="number"]'))){ wait(); return; }
     hwIdleCancel(); if(vmode==='hardware'&&!hwTour.on) hwTourPlay();
   };
   const idle=hwIdle={timer:null,bump:wait};
@@ -1862,7 +1863,7 @@ function hwDrop(){
 }
 /* keys: 1-5 views, space play/pause, i isolate, r risk, Escape clear, arrows step. Only while the hardware view is on screen. */
 function hwKeydown(e){
-  if(vmode!=='hardware'||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey) return;
+  if((FILM&&FILM.isOpen())||vmode!=='hardware'||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey) return;
   const el=$('#hwstage'); if(!el) return;
   const r=el.getBoundingClientRect(); if(r.bottom<=0||r.top>=innerHeight) return;
   const t=e.target, has=q=>!!(t&&t.matches&&t.matches(q));
@@ -1898,6 +1899,7 @@ function hwRender(){
   hwCur=p; if(!hwPk||hwPk.pid!==p.id) hwPk=null;
   Object.assign(hwUI,{f:0,view:'AUTO',hover:null});
   el.innerHTML=`<div class="hwgrid"><div class="hwmain"><div class="pbtns">${PRODUCTS.map(q=>`<button class="pbtn" data-hwp="${esc(q.id)}" aria-pressed="${q.id===p.id}">${esc(q.name)}</button>`).join('')}</div>
+   ${window.TeardownFilm?'<button type="button" class="hwfilm" id="hwfilm">▶ Watch the film</button>':''}
    <div class="viewer" id="hwv" style="height:300px"><span class="tag">DRAG TO TURN · WHEEL TO ZOOM · CLICK A PART · SCHEMATIC, NOT TO SCALE</span></div>
    <div class="hwlog" id="hwlog"></div>
    <div id="hwbar">${hwBarHtml()}</div>
@@ -1915,6 +1917,7 @@ function hwRender(){
   hwModel=hwModelTools(p.model,hwTop);
   hwUnbind=hwBindViewer($('#hwv'));
   $('#hwbar').onclick=hwBarClick;
+  if($('#hwfilm')) $('#hwfilm').onclick=()=>{ if(FILM) FILM.open(hwCur&&hwCur.id); };
   $('#hwbar').onchange=e=>{ if(e.target.id==='hwspeed') hwSetSpeed(e.target.value); else if(e.target.id==='hwauto'){ hwAuto=e.target.checked; if(!hwAuto) hwIdleCancel(); } };
   hwDetail();
   if(HWX) HWX.render();
@@ -2029,7 +2032,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches&&e
 (function hwStyle(){
   if(document.getElementById('hwcss')) return;
   const s=document.createElement('style'); s.id='hwcss';
-  s.textContent='.hwgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.hwmain,.hwside{min-width:0}.hwside .rule{margin-top:12px}.hwlog{font-family:var(--mono);font-size:11px;color:var(--ok);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:5px 8px;margin-top:6px;overflow-wrap:anywhere}.pkeys [data-hwk]{cursor:pointer}.pkeys [aria-pressed="true"]{color:var(--fg);font-weight:600}.pkeys .hwflag{color:var(--risk)}#hwrisknote ul{margin:6px 0 0 18px;padding:0;font-size:13px}#hwrisknote ul li{margin:4px 0}@media (min-width:900px){.hwgrid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}';
+  s.textContent='.hwgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.hwmain,.hwside{min-width:0}.hwside .rule{margin-top:12px}.hwlog{font-family:var(--mono);font-size:11px;color:var(--ok);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:5px 8px;margin-top:6px;overflow-wrap:anywhere}.pkeys [data-hwk]{cursor:pointer}.pkeys [aria-pressed="true"]{color:var(--fg);font-weight:600}.pkeys .hwflag{color:var(--risk)}#hwrisknote ul{margin:6px 0 0 18px;padding:0;font-size:13px}#hwrisknote ul li{margin:4px 0}.hwfilm{display:block;width:100%;margin-top:8px;padding:8px 12px;border:1px solid var(--ice);border-radius:4px;background:rgba(111,211,255,.14);color:var(--fg);font-family:var(--display);text-transform:uppercase;letter-spacing:.08em;cursor:pointer}@media (min-width:900px){.hwgrid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}';
   document.head.appendChild(s);
 })();
 /* the plain-language front of the chain: what it is, what each tier means, where the risk sits, and the limit of the tiers */
@@ -2371,6 +2374,10 @@ function initViewsTour(){
   const go=e=>{ if(e) e.preventDefault(); vtRunTour(); };
   document.getElementById('viewsHud').addEventListener('click',go);
   document.getElementById('viewsTour').addEventListener('click',go);
+  if(nav&&FILM){
+    nav.insertAdjacentHTML('beforeend','<a href="#film" id="filmTop" data-r="film" style="border:1px solid var(--accent,#6fd3ff);border-radius:6px">▶ Watch the film</a>');
+    document.getElementById('filmTop').addEventListener('click',e=>{ e.preventDefault(); vtAbort(); FILM.open(); });
+  }
 }
 /* what the add-on tools may see and do */
 if(window.HwExtras) HWX=HwExtras({D,$,esc,GRADE,reduce,cName,prodById,PRODUCTS,RACK_MODELS,RACK_NODES,SCHEMA_NODES,
@@ -2378,6 +2385,10 @@ if(window.HwExtras) HWX=HwExtras({D,$,esc,GRADE,reduce,cName,prodById,PRODUCTS,R
   state:()=>({iso:hwUI.iso,risk:hwUI.risk,f:hwUI.f,playing:hwTour.on,speed:hwSpeed,p:hwCur,keys:hwKeys,model:hwModel,view:hwTop,sel:(hwPk&&hwCur&&hwPk.pid===hwCur.id)?hwPk.i:null,
     flagged:hwKeys.map(k=>hwUI.risk&&!!hwRiskRecords(k).length)}),
   pick:hwPick,detail:hwDetail,sync:hwSync});
+if(window.TeardownFilm&&window.HwKit) FILM=TeardownFilm({esc,reduce,cName,PRODUCTS,MODELS,mountViewer,modelTools:hwModelTools,STAGES:HW_STAGES,speeds:HW_SPEEDS,speed:()=>hwSpeed,
+  records:hwRiskRecords,shares:HW_SHARES,threshold:HwRisk.THRESHOLD,miniSvg:HwKit.miniSvg,addFanBlades:HwKit.addFanBlades,
+  feedFor:(label,i,pid)=>HWX?HWX.feedFor(label,i,pid):[],
+  onOpen:()=>{ hwIdleCancel(); hwTourStop(); hwHalt(); }});
 drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); route(); initViewsTour();
 addEventListener('hashchange',route);
 })();
