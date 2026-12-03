@@ -47,6 +47,11 @@ window.StageKey=function(env){
 
   function body(){
     const s=env.state(), map=s.vmode==='map', t=s.trace, vis=env.visible();
+    if(s.earth) return `<p>Earth view from the tools panel. Press the Globe button to return to the chain.</p><ul>`+
+      row(sw(s.earthColours.extraction,'EXT'),'Extraction recorded.','The label also reads EXTRACTION.')+
+      row(sw(s.earthColours.other,''),'A material share or record, no extraction.','The label is the country code only.')+
+      row(sw('rgb(22,38,62)','','kdim'),'Dark, unshaded.','Not in these records. Unshaded does not mean no exposure.')+
+      `</ul><p><small>Dots sit at the country's centre point, not at a site. No arcs or rings are drawn.</small></p>`;
     const drawn=vis.filter(c=>c.id), list=a=>a.map(c=>c.iso).join(', ');
     let h=`<h3>Country fill</h3>`;
     if(t){

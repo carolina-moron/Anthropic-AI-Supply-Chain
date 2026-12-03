@@ -417,6 +417,9 @@ svg text.big{font-size:18px !important}
 <script src="net-data.js"></script>
 <script src="stage-key.js"></script>
 <script src="net-walk.js"></script>
+<script src="net-facts.js"></script>
+<script src="net-tools.js"></script>
+<script src="net-views.js"></script>
 <script>
 (async function(){
 const $=s=>document.querySelector(s);
@@ -485,6 +488,7 @@ const CONCEPTS=D.concepts||[];
 const termList=ids=>(ids?CONCEPTS.filter(k=>ids.includes(k.id)):CONCEPTS).map(k=>`<div class="rule"><b>${esc(k.term)}</b><p style="color:var(--fg)">${esc(k.def)}</p></div>`).join('');
 const labelOf=c=>KEY?KEY.label(c):c.iso;
 let KEY=null;
+let earth=false;
 const tipHtml=c=>{ if(!KEY||!c) return ''; const [name,...rest]=KEY.countryTip(c); return `<b>${esc(name)}</b>${rest.map(x=>'<br>'+esc(x)).join('')}`; };
 const tipText=c=>KEY?KEY.countryTip(c).join('\n'):c.name;
 
@@ -639,7 +643,7 @@ function initGlobe(){
       .polygonLabel(f=>tipHtml(byId[f.id]))
       .onPolygonClick(f=>{const c=byId[f.id]; if(c&&visible().includes(c)) select(c.iso)})
       .pointLat('lat').pointLng('lng').pointAltitude(.012).pointRadius(c=>.28+c.weight*.09).pointColor(c=>c.iso===sel?'#ffffff':(c.col||colorOf(c)))
-      .pointLabel(c=>c.tier?`<b>${esc(c.name)}</b><br>Dot: ${esc(tierOf[c.tier].name)}${c.place?'<br>'+esc(c.place):''}`:tipHtml(byIso[c.iso])).onPointClick(c=>select(c.iso))
+      .pointLabel(c=>c.tip?`<b>${esc(c.name)}</b><br>${c.tip.map(esc).join('<br>')}`:c.tier?`<b>${esc(c.name)}</b><br>Dot: ${esc(tierOf[c.tier].name)}${c.place?'<br>'+esc(c.place):''}`:tipHtml(byIso[c.iso])).onPointClick(c=>select(c.iso))
       .labelLat('lat').labelLng('lng').labelText('iso').labelSize(1.5).labelDotRadius(0).labelAltitude(.02).labelColor(()=>css('--fg')).labelResolution(2)
       .arcStartLat(f=>byIso[f.from].lat).arcStartLng(f=>byIso[f.from].lng).arcEndLat(f=>byIso[f.to].lat).arcEndLng(f=>byIso[f.to].lng)
       .arcColor(f=>tierOf[f.tier].color).arcStroke(f=>f.w||.45).arcAltitudeAutoScale(.38)
@@ -688,6 +692,7 @@ function pointsFor(vis){
 }
 function paint(){
   const hw=vmode==='hardware';
+  if(earth){ earth=false; drawRail(); }
   if(KEY) KEY.render();
   $('#hwstage').style.display=hw?'block':'none';
   $('#fmap').style.display=vmode==='map'?'block':'none'; $('#globe').style.visibility=(vmode==='map'||hw)?'hidden':'visible';
@@ -702,6 +707,23 @@ function paint(){
     .polygonAltitude(f=>byId[f.id]&&byId[f.id].iso===sel?.03:.006)
     .pointsData(pointsFor(vis)).labelsData(vis).arcsData(flows()).ringsData(TR()?(TR().kind==='route'?vis.filter(c=>c.ring):[]):vis.filter(c=>c.ring&&active.has('risk')));
 }
+/* Earth view for the tools panel: the globe shows recorded extraction and material countries until the next repaint */
+const EARTH_COL={extraction:'#f2c35b',other:'#6fd3ff'};
+function showOnEarth(list){
+  if(!globe) return false;
+  vmode='globe'; paint();
+  earth=true; if(KEY) KEY.render();
+  const pts=list.map(p=>({iso:p.iso,name:p.country,lat:p.lat,lng:p.lng,weight:p.extraction?4:2,col:p.extraction?EARTH_COL.extraction:EARTH_COL.other,tip:p.why,text:p.iso+(p.extraction?' EXTRACTION':'')}));
+  const byFeature=new Map(list.map(p=>[(byIso[p.iso]||{}).id,p]));
+  globe.polygonCapColor(f=>{const p=byFeature.get(f.id); return p?hexA(p.extraction?EARTH_COL.extraction:EARTH_COL.other,.42):'rgba(22,38,62,.55)'})
+    .polygonAltitude(.006).pointsData(pts).labelsData(pts).labelText(c=>c.text).arcsData([]).ringsData([]);
+  const first=list.find(p=>p.extraction)||list[0];
+  if(first){ globe.controls().autoRotate=false; globe.pointOfView({lat:first.lat,lng:first.lng,altitude:2.2},reduce?0:900); }
+  $('#hudmsg').textContent='SHOWING: RECORDED EXTRACTION AND MATERIAL COUNTRIES';
+  const stage=document.querySelector('#v-globe .stage'); if(stage&&stage.scrollIntoView) stage.scrollIntoView({block:'start'});
+  return true;
+}
+const hideEarth=()=>{ if(earth) paint(); };
 function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 function select(iso){
   sel=iso; rmode=null; clearLayer(); drawRail(); drawRead(); $('#read').insertAdjacentHTML('beforeend', netLinks(iso)); paint();
@@ -2492,15 +2514,20 @@ if(window.TeardownFilm&&window.HwKit) FILM=TeardownFilm({esc,reduce,cName,PRODUC
   feedFor:(label,i,pid)=>HWX?HWX.feedFor(label,i,pid):[],
   onOpen:()=>{ hwIdleCancel(); hwTourStop(); hwHalt(); }});
 if(window.StageLayout) LAYOUT=StageLayout();
-if(window.StageKey) KEY=StageKey({D,esc,reduce,host:$('#stagekey'),mainTier,visible,stopNos,flows,state:()=>({vmode,sel,trace:TR(),active})});
+if(window.StageKey) KEY=StageKey({D,esc,reduce,host:$('#stagekey'),mainTier,visible,stopNos,flows,state:()=>({vmode,sel,trace:TR(),active,earth,earthColours:EARTH_COL})});
 drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); initInvest(); route(); initViewsTour();
 $('#netreal').addEventListener('change',e=>setRealOnly(e.target.checked));
 netLabel();
+let selected=null; netBus.push((type,id)=>{ if(type==='select') selected=id; else if(type==='network') selected=null; });
 if(window.SCWalk){
-  let selected=null; netBus.push((type,id)=>{ if(type==='select') selected=id; else if(type==='network') selected=null; });
   const walk=SCWalk({host:$('#walkpanel'),esc,reduce,net:currentNet,realOnly:()=>realOnly,view:()=>SYN,selected:()=>selected,
     stopDemo:()=>tourPause('Paused: the walk tour is running.')});
   walkStop=walk.stop; walkInput=walk.userInput; netBus.push(type=>{ if(type==='filter') walk.stop(); });
+}
+if(window.SCTools&&window.SCFacts){
+  const TOOLS=SCTools.mount($('#workbench'),{D,esc,meta,GRADE,reduce,facts:SCFacts.build(D),net:currentNet,realOnly:()=>realOnly,view:()=>SYN,
+    selected:()=>selected,setNetwork,showOnEarth,hideEarth,on:f=>netBus.push(f),setTags:f=>{ netTags=f; if(SYN) SYN.refresh(); }});
+  window.SC_TOOLS=TOOLS; TOOLS.open('materials');
 }
 $('#totools').addEventListener('click',()=>{ const el=$('#workbench'); if(el) el.scrollIntoView({block:'start'}); });
 addEventListener('hashchange',route);

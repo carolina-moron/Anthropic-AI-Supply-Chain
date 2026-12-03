@@ -41,6 +41,7 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
 - `net-data.js`: the network model (`{nodes, links}`), its rules for real and illustrative records, and the seeded generator.
 - `net-walk.js`: the walk tour (orbit, zoom visits, supply-path walks). `net-tools.css`: styles for it and the tools panel.
 - `felementum-LICENSE.txt`: the MIT notice of [Felementum](https://github.com/Ethical-Tech-CoLab/felementum), whose design the network, walk tour and tools follow.
+- `net-tools.js`: the tools panel under the network. `net-views.js`: its material and mine/Earth tabs. `net-facts.js`: which `data.json` records belong to which material, and the concentration index.
 - `stage-key.js`: the colour key on the globe and flat map, and the hover text for countries.
 - `stage-layout.js`: the full-page stage: sizing under the header, wheel scroll or zoom, and the pointer to the readout below.
 - `countries-110m.json`: world-atlas topology for the map.
