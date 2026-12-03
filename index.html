@@ -450,7 +450,7 @@ document.addEventListener('click',e=>{
   const gn=e.target.closest('[data-n]'); if(gn){ gsel=gsel===gn.dataset.n&&gn.tagName!=='BUTTON'?null:gn.dataset.n; drawGraph(); return; }
   if(e.target.closest('#gsvg')&&gsel){ gsel=null; drawGraph(); }
 });
-document.addEventListener('input',e=>{ if(e.target.id==='hvexp'){ if(hv&&hv.explode) hv.explode(e.target.value/100); return; } if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } if(e.target.matches&&e.target.matches('[data-tvq]')){ const id=+e.target.dataset.tvq; TV_STATE[id].q=e.target.value; tvRender(id); const again=document.querySelector(`[data-tvq="${id}"]`); if(again){ again.focus(); again.setSelectionRange(e.target.value.length,e.target.value.length); } } });
+document.addEventListener('input',e=>{ if(e.target.id==='bomexp'){ if(bomView&&bomView.explode) bomView.explode(e.target.value/100); return; } if(e.target.id==='hvexp'){ if(hv&&hv.explode) hv.explode(e.target.value/100); return; } if(e.target.id==='cq'){ cq=e.target.value; drawCo(); } if(e.target.matches&&e.target.matches('[data-tvq]')){ const id=+e.target.dataset.tvq; TV_STATE[id].q=e.target.value; tvRender(id); const again=document.querySelector(`[data-tvq="${id}"]`); if(again){ again.focus(); again.setSelectionRange(e.target.value.length,e.target.value.length); } } });
 document.addEventListener('change',e=>{ if(e.target.id==='tsel'){ tsel=e.target.value; sel=null; rsel=null; rmode=null; drawRail(); drawRead(); paint();
   const t=TR(); if(t&&globe&&vmode==='globe'){ const c=byIso[t.focus||t.stages[t.stages.length>2?Math.floor(t.stages.length/2):0].stops[0].iso]; if(c){ globe.controls().autoRotate=false; globe.pointOfView({lat:c.lat,lng:c.lng,altitude:2.3},900); } } } });
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('g[data-n]')){ e.preventDefault(); gsel=e.target.dataset.n; drawGraph(); } });
@@ -472,6 +472,23 @@ const MODELS={
     for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; g.add(cy(.06,.06,2.5,core,Math.cos(a)*.95,0,Math.sin(a)*.95,10)); }
     g.add(bx(.55,.55,.55,tx,1.9,.6,0));
     return [[0x2b3a52,'Armoured cable jacket'],[C3.ice,'Glass fibre cores that carry light'],[C3.steel,'Spool and flanges'],[C3.die,'Optical transceiver (light to electricity)']];
+  },
+  'lenovo-rack'(g){
+    const steel=M(C3.steel,{m:.7,r:.35}), amber=M(C3.amber,{m:.5,r:.4}), net=M(C3.sub,{m:.6,r:.4}), gpu=M(C3.hbm,{m:.6,r:.35}), cpu=M(C3.white,{m:.7,r:.3}), mem=M(C3.amber,{m:.5,r:.4}), vio=M(C3.violet,{m:.6,r:.4}), dark=M(C3.dark,{m:.8,r:.5}), fan=M(C3.die,{m:.5,r:.5});
+    const grp=(name,fn)=>{ const q=new THREE.Group(); q.userData.part=name; fn(q); g.add(q); return q; };
+    grp('rack frame',q=>{ [[-1.6,-1.9],[1.6,-1.9],[-1.6,1.9],[1.6,1.9]].forEach(([x,z])=>q.add(bx(.14,8.4,.14,steel,x,0,z))); q.add(bx(3.4,.1,3.9,steel,0,-4.2,0)); });
+    grp('PDUs (power distribution)',q=>{ q.add(bx(.22,7.4,.22,amber,-1.3,0,-1.4)); q.add(bx(.22,7.4,.22,amber,1.3,0,-1.4)); });
+    grp('management switch',q=>q.add(bx(2.6,.16,1.1,net,0,-3.35,.6)));
+    grp('leaf switches (400 GbE)',q=>{ q.add(bx(2.6,.3,1.1,net,0,-2.7,.6)); q.add(bx(2.6,.3,1.1,net,0,-2.3,.6)); });
+    grp('GPU server chassis (SR675 V3)',q=>{ q.add(bx(2.9,1.5,2.5,dark,0,-.7,-.2)); q.add(bx(2.9,1.5,.12,steel,0,-.7,1.1)); });
+    grp('GPUs (H100 NVL, x8)',q=>{ for(let i=0;i<8;i++) q.add(bx(.26,.5,.9,gpu,-1.1+(i%4)*.73,-1.2+Math.floor(i/4)*.5,-.2)); });
+    grp('CPUs (EPYC, x2)',q=>{ [-.6,.6].forEach(x=>q.add(bx(.42,.12,.42,cpu,x,-.2,-.6))); });
+    grp('memory (DDR5 RDIMMs)',q=>{ for(let i=0;i<10;i++) q.add(bx(.04,.3,.4,mem,-1.2+i*.27,-.4,.5)); });
+    grp('NICs and PCIe riser',q=>{ q.add(bx(.5,.16,.2,vio,-.9,.1,.7)); q.add(bx(.5,.16,.2,vio,.9,.1,.7)); });
+    grp('power supplies (2600 W, x4)',q=>{ for(let i=0;i<4;i++) q.add(bx(.5,.5,.5,dark,-1.1+i*.73,-.7,1.2)); });
+    grp('fan wall',q=>{ for(let i=0;i<5;i++) q.add(bx(.25,.25,.25,fan,-1.0+i*.5,-1.5,1.2)); });
+    grp('SR650 V3 server (2U)',q=>{ q.add(bx(2.9,1.0,2.5,dark,0,1.6,-.2)); for(let i=0;i<6;i++) q.add(bx(.32,.12,.18,fan,-1.1+i*.44,1.6,1.1)); });
+    return [[C3.steel,'Rack frame and PDU mounts'],[C3.amber,'Power distribution and memory'],[C3.sub,'Switches'],[C3.hbm,'GPUs (H100 NVL)'],[C3.white,'CPUs (EPYC)'],[C3.violet,'Network adapters'],[C3.dark,'Chassis and power supplies'],[C3.die,'Fans']];
   },
   package(g){
     g.add(bx(4,.16,4,M(C3.sub,{r:.7}),0,0,0));
@@ -571,9 +588,10 @@ function mountViewer(el,keyEl,id){
   const pl=new THREE.PointLight(0x6fd3ff,.7,30); pl.position.set(-5,2,4); scene.add(pl);
   const g=new THREE.Group(), pivot=new THREE.Group(); const key=MODELS[id](g)||[];
   const parts=g.children.slice(); parts.forEach(o=>{o.userData.base=o.position.clone();});
-  const explode=f=>{ parts.forEach(o=>{ const dir=o.userData.base.clone(); if(dir.lengthSq()<1e-6) dir.set(0,1,0); dir.normalize(); o.position.copy(o.userData.base).addScaledVector(dir,f*2.2); }); };
+  const explode=f=>{ parts.forEach(o=>{ const dir=o.userData.dir||new THREE.Vector3(0,1,0); o.position.copy(o.userData.base).addScaledVector(dir,f*2.2); }); };
   const b=new THREE.Box3().setFromObject(g), size=b.getSize(new THREE.Vector3()), ctr=b.getCenter(new THREE.Vector3());
-  g.position.sub(ctr); pivot.add(g); pivot.scale.setScalar(3.3/Math.max(size.x,size.y,size.z)); pivot.rotation.set(.5,-.6,0); scene.add(pivot);
+  g.position.sub(ctr); g.updateMatrixWorld(true); parts.forEach(o=>{ const c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()); o.userData.dir=c.lengthSq()>1e-6?c.normalize():null; });
+  pivot.add(g); pivot.scale.setScalar(3.3/Math.max(size.x,size.y,size.z)); pivot.rotation.set(.5,-.6,0); scene.add(pivot);
   if(keyEl) keyEl.innerHTML=key.map(([c,t])=>`<span><i style="background:${hex(c)}"></i>${esc(t)}</span>`).join('');
   const fit=()=>{const w=el.clientWidth||300,h=el.clientHeight||220; renderer.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix()};
   fit(); const ro=new ResizeObserver(fit); ro.observe(el);
@@ -694,6 +712,7 @@ function drawDoc(p){
     if(b.type==='chain14') return chain14Block();
     if(b.type==='case') return caseBlock(D.cases[b.id]);
     if(b.type==='concentration') return concentrationBlock();
+    if(b.type==='bom') return bomBlock();
     if(b.type==='warn') return `<div class="warn">${b.html}</div>`;
     if(b.type==='prose') return `<section><h2>${esc(b.title)}</h2><div class="prose">${b.html}</div></section>`;
     if(b.type==='sources') return `<section><h2>${esc(b.title)}</h2><p class="sub">${esc(b.note||'')}</p><ol class="sources">${D.sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a> <small>${esc(s.publisher)}${s.date?' · '+esc(s.date):''}</small></li>`).join('')}</ol></section>`;
@@ -1040,6 +1059,19 @@ function concentrationBlock(){
    <h2>Shares by chokepoint</h2><p class="sub">Click a bar to see the country on the globe. Red marks Taiwan.</p><div class="panel" style="padding:12px">${rows}</div>
    <p class="note" style="margin-top:10px">Grades: E = estimate, R = reported, D = disclosed. Figures from different sources are not added together.</p></section>`;
 }
+/* teardown breakdown: 3D rack broken into parts, bill of materials and maker signals */
+let bomView=null;
+function bomBlock(){
+  const B=D.bom; if(!B) return '';
+  const groups={}; B.parts.forEach(p=>(groups[p.group]=groups[p.group]||[]).push(p));
+  const parts=Object.keys(groups).map(g=>`<h2>${esc(g)}</h2><div class="tvcards">${groups[g].map(p=>`<article class="tvcard"><h3>${esc(p.part)}</h3><div class="tvf"><small>Id</small><div>${esc(p.id)}</div></div><div class="tvf"><small>Maker</small><div>${p.maker?esc(p.maker):'<span class="note">not named in the file</span>'}</div></div>${p.count!=null?`<div class="tvf"><small>Count</small><div>${esc(p.count)}</div></div>`:''}${p.note?`<div class="tvf"><div>${esc(p.note)}</div></div>`:''}</article>`).join('')}</div>`).join('');
+  const makers=Object.entries(B.makers).map(([m,v])=>`<article class="tvcard"><h3>${esc(m)} <span class="pill" style="margin-left:6px">${esc(v.status)}</span></h3>${v.signals.map(s=>`<div class="tvf"><div>${esc(s)}</div></div>`).join('')}${v.sayari?`<div class="tvf"><small>Sayari record</small><div><a href="${esc(v.sayari)}" target="_blank" rel="noopener">Open in Sayari Graph</a></div></div>`:''}</article>`).join('');
+  return `<section><p class="sub">${esc(B.source)} <a href="${esc(B.source_url)}" target="_blank" rel="noopener">Source</a></p>
+   <div class="panel" style="padding:8px"><div id="bomv" style="height:420px;position:relative"></div>
+   <label class="lbl" style="display:block;margin-top:8px;font-size:12px">Break the rack apart: <input id="bomexp" type="range" min="0" max="100" value="0" style="width:60%;vertical-align:middle"></label></div>
+   <h2>Risk signals by maker</h2><p class="sub">Sayari flags and paths. A path or "possibly the same" link is a screen, not a finding.</p><div class="tvcards">${makers}</div>
+   <h2>Bill of materials (${B.parts.length} lines)</h2>${parts}</section>`;
+}
 function route(){
   const id=(location.hash||'#globe').slice(1), page=D.pages.find(p=>p.id===id);
   document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.dataset.r===(page?id:'globe')?'page':'false'));
@@ -1052,6 +1084,7 @@ function route(){
     if(page.blocks.some(b=>b.type==='riskmap')) drawRiskmap();
     document.querySelectorAll('[data-tvb]').forEach(el=>tvRender(+el.dataset.tvb));
     if(page.blocks.some(b=>b.type==='chain14')) chainMount();
+    if(page.blocks.some(b=>b.type==='bom')){ if(bomView) bomView.dispose(); bomView=mountViewer($('#bomv'),null,'lenovo-rack'); }
     if(page.blocks.some(b=>b.type==='hardware')){ const p=prodById[hsel]||PRODUCTS[0]; if(p) hv=mountViewer($('#hv'),$('#hvk'),p.model); } }
   else if(globe){ const el=$('#globe'); globe.width(el.clientWidth).height(el.clientHeight); }
 }
