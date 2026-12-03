@@ -339,6 +339,7 @@ svg text.big{font-size:18px !important}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/globe.gl@2.32.0/dist/globe.gl.min.js"></script>
+<script src="hw-risk.js"></script>
 <script>
 (async function(){
 const $=s=>document.querySelector(s);
@@ -1633,17 +1634,36 @@ const HW_STEP_MS=1800, HW_TWEEN_MS=700;
 /* a mesh belongs to the key entry of its colour; these are secondary colours that belong to a named entry */
 const HW_ALIAS={package:[[C3.hbm2,C3.hbm]],hbm:[[C3.hbm2,C3.hbm]],rack:[[0x2a2412,C3.amber],[C3.ice,0x18263c]],datacenter:[[C3.ice,0x18263c]],server:[[C3.die,C3.steel],[C3.risk,C3.hbm]],layout:[[C3.sub,C3.hbm],[C3.risk,C3.hbm],[C3.violet,C3.hbm]]};
 const HW_DIE={wafer:0x5b6ee8,euv:C3.si}; /* the small squares drawn on a wafer */
-/* Risk rules. Only two kinds of record in data.json can flag a part: a chain14 layer marked as a chokepoint, and an entry in the concentration list.
-   The patterns below say which part names each record speaks about. The match is made by this site, so every flag is labelled derived. */
+/* Risk rules. Three kinds of record in data.json can flag a part: a chain14 layer marked as a chokepoint, an entry in the concentration list,
+   and a product maker share, the last two only at or above HwRisk.THRESHOLD (hw-risk.js).
+   The patterns say which part names each record speaks about. The match is made by this site, so every flag is labelled derived. */
 const HW_RISK_LAYER={1:/quartz|gallium|germanium/i,4:/tin-plasma|mirror chain|13\.5 ?nm|EUV/i,7:/made by TSMC|compute die|logic die|GPU die|printed on it|chiplet/i,8:/HBM|stacked DRAM/i,9:/CoWoS|interposer|substrate|package/i};
 const HW_RISK_CONC=[[/advanced packaging/i,/CoWoS|interposer/i],[/server integration/i,/compute trays|tray chassis/i],[/Leading-edge foundry/i,/made by TSMC/i],[/HBM memory/i,/HBM|stacked DRAM/i],[/EUV/i,/13\.5 ?nm|EUV/i],[/Gallium/i,/gallium/i]];
 let hwModel=null, hwUI={f:0,view:'AUTO',iso:false,risk:false,hover:null}, hwTween=0, hwTour={on:false,i:0,timer:null,off:null};
 
-function hwRiskFor(label){
+const HW_SHARES=HwRisk.shareRecords(D);
+const hwGrade=g=>g?`grade ${g}, ${GRADE[g]||'grade not described'}`:'no grade recorded';
+/* every record that flags a part name: what figure, who holds it, how firm the source is */
+function hwRiskRecords(label){
   const out=[];
-  D.chain14.layers.forEach(l=>{ if(l.choke&&HW_RISK_LAYER[l.n]&&HW_RISK_LAYER[l.n].test(label)) out.push(`Name matches layer ${l.n}, ${l.name}, which data.json records as a chokepoint (${l.desc}). The record is about the layer, not this part alone.`); });
-  D.concentration.forEach(c=>{ if(HW_RISK_CONC.some(([item,part])=>item.test(c.item)&&part.test(label))) out.push(`Name matches the concentration record "${c.item}": ${c.label} (grade ${c.grade}, ${GRADE[c.grade]||'grade not described'}).`); });
+  HwRisk.matchShares(HW_SHARES,label).forEach(r=>out.push({figure:r.share,counted:`${r.pct}% counted`,holder:r.maker+(r.country?' ('+r.country+')':''),grade:r.grade,
+    basis:`maker share, product "${r.product}"`,
+    text:`Recorded share ${r.share} held by ${r.maker}${r.country?' ('+r.country+')':''}, product "${r.product}" (${hwGrade(r.grade)}). At or above the ${HwRisk.THRESHOLD}% threshold.`}));
+  D.concentration.forEach(c=>{ const pct=HwRisk.concPct(c); if(pct!=null&&pct>=HwRisk.THRESHOLD&&HW_RISK_CONC.some(([item,part])=>item.test(c.item)&&part.test(label)))
+    out.push({figure:c.label,counted:'',holder:`${cName(c.iso)}: ${c.item}`,grade:c.grade,basis:'concentration record',text:`Name matches the concentration record "${c.item}": ${c.label} (${hwGrade(c.grade)}).`}); });
+  D.chain14.layers.forEach(l=>{ if(l.choke&&HW_RISK_LAYER[l.n]&&HW_RISK_LAYER[l.n].test(label))
+    out.push({figure:'no share figure on the layer record',counted:'',holder:`Layer ${l.n}, ${l.name}: ${l.desc}`,grade:'',basis:'chokepoint layer',text:`Name matches layer ${l.n}, ${l.name}, which data.json records as a chokepoint (${l.desc}). The record is about the layer, not this part alone.`}); });
   return out;
+}
+const hwRiskFor=label=>hwRiskRecords(label).map(r=>r.text);
+/* the visible "why" list of the risk view */
+function hwRiskNoteHtml(){
+  const T=HwRisk.THRESHOLD, hit=hwKeys.map(k=>({k,why:hwRiskRecords(k)})).filter(x=>x.why.length);
+  const own=HW_SHARES.filter(r=>hwCur&&r.pid===hwCur.id&&!(r.flags&&r.parts&&hwKeys.some(k=>r.parts.test(k))));
+  const left=own.map(r=>`<li>${esc(r.maker)}: ${esc(r.share)} <small>(${esc(r.pct==null?r.why:r.pct<T?'below '+T+'%':'no part of this model matches')})</small></li>`).join('');
+  return `<div class="rule"><span class="lbl">Risk view · derived</span><p class="note"><b>Threshold: a recorded share of ${T}% or more flags the part.</b> A range counts at its low end. A part is also red when its name matches a chokepoint layer or a concentration record in data.json. The match is made by this site (derived), not stated by a source for the part.</p>${
+    !hwKeys.length?'<p class="note">The 3D model did not load, so no part can be checked.</p>':hit.length?`<p><b>Flagged parts (${hit.length} of ${hwKeys.length})</b></p><ul class="hwflags">${hit.map(x=>`<li><b>${esc(x.k)}</b> <span class="pill">derived</span><ul>${x.why.map(w=>`<li><b>${esc(w.figure)}</b>${w.counted?` <small>(${esc(w.counted)})</small>`:''}<br><small>Held by: ${esc(w.holder)}<br>Source grade: ${w.grade?`<span class="g ${esc(w.grade)}">${esc(w.grade)}</span> ${esc(GRADE[w.grade]||'')}`:'none on this record'} · ${esc(w.basis)}</small></li>`).join('')}</ul></li>`).join('')}</ul>`:'<p class="note">No record matches any part of this product. That is not a finding that it is free of risk.</p>'}${
+    left?`<details><summary class="pbtn">Maker shares of this product that flag nothing here (${own.length})</summary><ul>${left}</ul></details>`:''}</div>`;
 }
 const hwFlags=()=>hwKeys.map(hwRiskFor);
 
@@ -1711,9 +1731,7 @@ function hwSync(){
   const play=$('#hwplay'); if(play) play.textContent=hwTour.on?'❚❚ Pause':'▶ Play teardown';
   const note=$('#hwrisknote');
   if(note){
-    const hit=hwKeys.map((k,i)=>({k,why:flags[i]})).filter(x=>x.why.length);
-    note.innerHTML=!hwUI.risk?'':`<div class="rule"><span class="lbl">Risk view · derived</span><p class="note">A part is red only when its name matches a chokepoint layer or a concentration record in data.json. The match is made by this site (derived), not stated by a source for the part.</p>${
-      !hwKeys.length?'<p class="note">The 3D model did not load, so no part can be checked.</p>':hit.length?`<ul>${hit.map(x=>`<li><b>${esc(x.k)}</b><br><small>${x.why.map(esc).join('<br>')}</small></li>`).join('')}</ul>`:'<p class="note">No record matches any part of this product. That is not a finding that it is free of risk.</p>'}</div>`;
+    note.innerHTML=hwUI.risk?hwRiskNoteHtml():'';
   }
   hwLog();
 }
@@ -1913,7 +1931,7 @@ function hwPartHtml(p,i){
   const lay=[...new Set([...hwLayers(label),...bomHits.flatMap(x=>hwLayers(x.part))])].sort((a,b)=>a-b);
   const layHtml=lay.length?`<ul>${lay.map(hwLayerRow).join('')}</ul><p class="note">Layer links are matched by keywords in the name. They are derived, not stated by a source.</p>`:'<p>No chain layer matched by name for this part.</p>';
   const risks=hwRiskFor(label);
-  const riskHtml=risks.length?`<ul>${risks.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><p class="note">Derived: matched by this site from the part name.</p>`:'<p>No chokepoint or concentration record in data.json matches this part name.</p>';
+  const riskHtml=risks.length?`<ul>${risks.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><p class="note">Derived: matched by this site from the part name.</p>`:`<p>No chokepoint, concentration or maker share record (${HwRisk.THRESHOLD}% or more) in data.json matches this part name.</p>`;
   return `<div class="rule"><span class="lbl">Selected part</span><h3>${esc(label)}</h3>
    <p><b>Recorded risk</b></p>${riskHtml}
    <p><b>What it is</b> (as recorded in the 3D model key): ${esc(label)}. The key gives a name only; this model has no separate description or material text.</p>
@@ -1963,7 +1981,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target.matches&&e
 (function hwStyle(){
   if(document.getElementById('hwcss')) return;
   const s=document.createElement('style'); s.id='hwcss';
-  s.textContent='.hwgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.hwmain,.hwside{min-width:0}.hwside .rule{margin-top:12px}.hwlog{font-family:var(--mono);font-size:11px;color:var(--ok);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:5px 8px;margin-top:6px;overflow-wrap:anywhere}.pkeys [data-hwk]{cursor:pointer}.pkeys [aria-pressed="true"]{color:var(--fg);font-weight:600}.pkeys .hwflag{color:var(--risk)}#hwrisknote ul{margin:6px 0 0 18px;padding:0;font-size:13px}@media (min-width:900px){.hwgrid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}';
+  s.textContent='.hwgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}.hwmain,.hwside{min-width:0}.hwside .rule{margin-top:12px}.hwlog{font-family:var(--mono);font-size:11px;color:var(--ok);background:var(--bg);border:1px solid var(--line);border-radius:3px;padding:5px 8px;margin-top:6px;overflow-wrap:anywhere}.pkeys [data-hwk]{cursor:pointer}.pkeys [aria-pressed="true"]{color:var(--fg);font-weight:600}.pkeys .hwflag{color:var(--risk)}#hwrisknote ul{margin:6px 0 0 18px;padding:0;font-size:13px}#hwrisknote ul li{margin:4px 0}@media (min-width:900px){.hwgrid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}';
   document.head.appendChild(s);
 })();
 /* the plain-language front of the chain: what it is, what each tier means, where the risk sits, and the limit of the tiers */
