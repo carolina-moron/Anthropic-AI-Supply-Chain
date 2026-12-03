@@ -701,7 +701,7 @@ function hardwareBlock(){
   return `<section><div class="hw">
    <div class="panel"><h2 class="lbl" style="font-size:12px">From data hall to mineral</h2><div class="plist">${PRODUCTS.map((q,i)=>`<button class="prow" style="--c:${tierOf[q.tier].color}" data-hp="${q.id}" aria-current="${q.id===p.id}"><i></i><span>${esc(q.name)}<small>${String(i+1).padStart(2,'0')} · ${esc(tierOf[q.tier].short)}</small></span></button>`).join('')}</div></div>
    <div><div class="viewer big" id="hv"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div><label class="lbl" style="display:block;margin-top:8px;font-size:12px">Break the model apart: <input id="hvexp" type="range" min="0" max="100" value="0" style="width:60%;vertical-align:middle"></label><div class="pkeys" id="hvk"></div>${matsBlock(p)}</div>
-   <div class="panel"><span class="lbl" style="font-size:12px">${esc(tierOf[p.tier].name)}</span><h3>${esc(p.name)}</h3><p class="role" style="color:var(--fg)">${esc(p.what)}</p>
+   <div class="panel"><span class="lbl" style="font-size:12px">${esc(tierOf[p.tier].name)}</span><h3>${esc(p.name)}</h3><p class="role" style="color:var(--fg)">${esc(p.what)}</p>${p.used?`<p class="role" style="color:var(--fg);margin-top:6px"><b>Used for:</b> ${esc(p.used)}</p>`:''}
     <hr style="border:0;border-top:1px solid var(--line);margin:12px 0"><h2 class="lbl" style="font-size:12px">Who makes it</h2>
     ${countryShares(p)}
     ${p.makers.map(m=>`<div class="ent"><b>${esc(m.n)}</b> <span class="chip">${esc(m.c)}</span>${meta(m)}<p>${esc(m.share||'')}</p></div>`).join('')}
@@ -1180,7 +1180,7 @@ function hwRender(){
   el.innerHTML=`<div class="pbtns">${PRODUCTS.map(q=>`<button class="pbtn" data-hwp="${esc(q.id)}" aria-pressed="${q.id===p.id}">${esc(q.name)}</button>`).join('')}</div>
    <div class="viewer" id="hwv" style="height:300px"><span class="tag">DRAG TO TURN · SCHEMATIC, NOT TO SCALE</span></div>
    <div class="pkeys" id="hwk"></div>
-   <p class="role" style="color:var(--fg);font-size:14px;margin:8px 0 0"><b>${esc(p.name)}.</b> ${esc(p.what)} <a href="#hardware">Full hardware page below →</a></p>`;
+   <p class="role" style="color:var(--fg);font-size:14px;margin:8px 0 0"><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''} <a href="#hardware">Full hardware page below →</a></p>`;
   hwTop=mountViewer($('#hwv'),$('#hwk'),p.model);
 }
 /* the plain-language front of the chain: what it is, what each tier means, where the risk sits, and the limit of the tiers */
