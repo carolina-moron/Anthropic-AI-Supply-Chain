@@ -343,7 +343,7 @@ function initGlobe(){
       .polygonsData(feats).polygonSideColor(()=> 'rgba(0,0,0,0)').polygonStrokeColor(()=>css('--line2'))
       .polygonLabel(f=>{const c=byId[f.id];return c?`<b>${esc(c.name)}</b>`:''})
       .onPolygonClick(f=>{const c=byId[f.id]; if(c&&visible().includes(c)) select(c.iso)})
-      .pointLat('lat').pointLng('lng').pointAltitude(.012).pointRadius(c=>.28+c.weight*.09).pointColor(c=>c.iso===sel?'#ffffff':colorOf(c))
+      .pointLat('lat').pointLng('lng').pointAltitude(.012).pointRadius(c=>.28+c.weight*.09).pointColor(c=>c.iso===sel?'#ffffff':(c.col||colorOf(c)))
       .pointLabel(c=>`<b>${esc(c.name)}</b>`).onPointClick(c=>select(c.iso))
       .labelLat('lat').labelLng('lng').labelText('iso').labelSize(1.5).labelDotRadius(0).labelAltitude(.02).labelColor(()=>css('--fg')).labelResolution(2)
       .arcStartLat(f=>byIso[f.from].lat).arcStartLng(f=>byIso[f.from].lng).arcEndLat(f=>byIso[f.to].lat).arcEndLng(f=>byIso[f.to].lng)
@@ -376,6 +376,15 @@ function drawMap(){
     return `<g data-c="${c.iso}" style="cursor:pointer">${ring?`<circle cx="${p[0]}" cy="${p[1]}" r="12" fill="none" stroke="#ff6b62" stroke-width="1.2" stroke-dasharray="3 2"/>`:''}<circle cx="${p[0]}" cy="${p[1]}" r="${n.length?7:3+c.weight*.6}" fill="${n.length?'#060a13':col}" stroke="${col}" stroke-width="1.6"/>${n.length?`<text x="${p[0]}" y="${p[1]+3.2}" text-anchor="middle" style="font-size:8.5px;font-weight:600;fill:${col}">${n.join('·')}</text>`:''}<text x="${p[0]+9}" y="${p[1]+3}">${c.iso}</text><title>${esc(c.name)}</title></g>`}).join('');
   svg.innerHTML=h;
 }
+/* every layer a country takes part in gets its own coloured dot, spread around the country */
+function pointsFor(vis){
+  if(TR()) return vis;
+  const out=[];
+  vis.forEach(c=>{ const ts=c.tiers.filter(t=>active.has(t)), n=ts.length;
+    ts.forEach((t,k)=>{ const a=n>1?k/n*2*Math.PI:0, r=n>1?2.2:0, cos=Math.max(.35,Math.cos(c.lat*Math.PI/180));
+      out.push({iso:c.iso,name:c.name,lat:c.lat+r*Math.sin(a),lng:c.lng+r*Math.cos(a)/cos,weight:c.weight,col:tierOf[t].color,tier:t}); }); });
+  return out;
+}
 function paint(){
   $('#fmap').style.display=vmode==='map'?'block':'none'; $('#globe').style.visibility=vmode==='map'?'hidden':'visible';
   document.querySelectorAll('.vt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===vmode));
@@ -385,7 +394,7 @@ function paint(){
   const vis=visible(), ids=new Set(vis.map(c=>c.id));
   globe.polygonCapColor(f=>{const c=byId[f.id]; if(!c||!ids.has(f.id)) return 'rgba(22,38,62,.55)'; return c.iso===sel?'rgba(255,255,255,.55)':hexA(colorOf(c),.42)})
     .polygonAltitude(f=>byId[f.id]&&byId[f.id].iso===sel?.03:.006)
-    .pointsData(vis).labelsData(vis).arcsData(flows()).ringsData(TR()?(TR().kind==='route'?vis.filter(c=>c.ring):[]):vis.filter(c=>c.ring&&active.has('risk')));
+    .pointsData(pointsFor(vis)).labelsData(vis).arcsData(flows()).ringsData(TR()?(TR().kind==='route'?vis.filter(c=>c.ring):[]):vis.filter(c=>c.ring&&active.has('risk')));
 }
 function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
 function select(iso){
