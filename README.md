@@ -45,6 +45,7 @@ Open the site and use the top bar, or go to `#<page-id>` in the address (for exa
 - `net-tags.js`: your own tags on network points, kept in the browser, with JSON export and import.
 - `net-assistant.js`: the Data Assistant. It answers from the loaded data with no key. A reader may instead use their own AI provider (OpenAI-compatible, Anthropic or local Ollama).
 - `net-dashboard.js`: telemetry, datasets, and the seeded synthetic data generator with stress sizes.
+- `sayari-network.json`: the real network records.
 - `stage-key.js`: the colour key on the globe and flat map, and the hover text for countries.
 - `stage-layout.js`: the full-page stage: sizing under the header, wheel scroll or zoom, and the pointer to the readout below.
 - `countries-110m.json`: world-atlas topology for the map.
@@ -57,7 +58,9 @@ The 3D network, walk tour, tags, assistant and tools all read one object, `{ nod
     node  { id, name, layer (1-14 or null), iso, illustrative, stage?, hub?, at?, focal?, materials?, sources?, flags?, pos? }
     link  { source, target, illustrative, sources?, rel? }
 
-`illustrative: true` means invented (drawn as wireframe and dashed). Such records never keep `sources`, `flags` or `materials`, a link touching one is illustrative, and a missing value counts as illustrative. A source is a `data.json` source id or `{ title, url }`. To load another network, set `window.SC_NETWORK` before the main script runs; everything is illustrative at present.
+`illustrative: true` means invented (drawn as wireframe and dashed). Such records never keep `sources`, `flags` or `materials`, a link touching one is illustrative, and a missing value counts as illustrative. A source is a `data.json` source id or `{ title, url }`. `rel` is `supplies` (the default), `invests`, `owns`, `distributes`, `trade_record` or `watchlist_path`; only `supplies` is a supplier relationship. `meta.layers` may name the network's own layers.
+
+The view loads `sayari-network.json`: 279 real records and 325 links verified 2026-12-03 from Sayari Graph (shared with Sayari permission) and public filings and reporting, with evidence, confidence and Sayari ids shown on click. Individuals are excluded; one care-of line naming a person was removed from a trade-record name. By default only confirmed and high-confidence supply, investment, ownership and distribution links show. Name-matched trade records and watchlist screening paths are off until switched on. Layers are the Cambridge layers (Liu et al. 2026), only where the research assigns one. Invented suppliers are added at run time only to layers with no real supplier or funder (raw materials, data, talent), and never link to a company with a screening label. If the file does not load, the view falls back to a wholly invented network. To load another network, set `window.SC_NETWORK` before the main script runs.
 
 ## Run locally
 
@@ -73,4 +76,4 @@ The teardown controls, tools and film are modelled on [teardown-3D](https://gith
 
 The Data Assistant sends nothing unless a reader picks an AI provider and presses send. The key stays in memory only, and the panel says what will be sent before the first send. Tags are kept in the reader's browser and are never sent.
 
-Ratings and Sayari data are as of the `asOf` date in `data.json`. Individuals are not named as a rule. Known exceptions are listed in `PEER-REVIEW.md` (item 9) and are open. The 3D components are schematic and not to scale. The synthetic network on the Network 3D page is invented and is labelled as such.
+Ratings and Sayari data are as of the `asOf` date in `data.json`. Individuals are not named as a rule. Known exceptions are listed in `PEER-REVIEW.md` (item 9) and are open. The 3D components are schematic and not to scale. The 3D network mixes real records with invented, labelled ones (see Network data).

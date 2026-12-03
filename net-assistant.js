@@ -9,10 +9,20 @@ const MATERIAL_WORDS={gallium:['gallium'],germanium:['germanium'],quartz:['quart
 const has=(q,w)=>new RegExp('(^|[^a-z0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'s?($|[^a-z0-9])','i').test(q);
 const materialsIn=(q,facts)=>facts.materials.filter(m=>(MATERIAL_WORDS[m.id]||[]).some(w=>has(q,w)));
 function nodesIn(q,net){
-  const low=q.toLowerCase(), hit=[];
-  [...net.nodes].sort((a,b)=>b.name.length-a.name.length).forEach(n=>{
-    const name=n.name.toLowerCase(), at=low.indexOf(name);
-    if(at>=0&&!hit.some(h=>at<h.end&&at+name.length>h.at)) hit.push({n,at,end:at+name.length});
+  const low=q.toLowerCase(), hit=[], names=[];
+  /* a point answers to its name, the name without its legal ending, and its short id (tsmc, aws) */
+  net.nodes.forEach(n=>{
+    const full=n.name.toLowerCase(), short=full.replace(/\s*\(.*\)\s*$/,'').replace(/,?\s+(inc|llc|pbc|corp|corporation|co|ltd|limited|company|ag|gmbh|n\.v|s\.r\.l)\.?$/,'');
+    new Set([full,short,n.id.length>2&&!/^(s_|n\d|illus_)/.test(n.id)?n.id.toLowerCase():'']).forEach(name=>{ if(name.length>1) names.push({n,name}); });
+  });
+  const word=c=>!!c&&/[a-z0-9]/.test(c);
+  names.sort((a,b)=>b.name.length-a.name.length).forEach(({n,name})=>{
+    for(let at=low.indexOf(name);at>=0;at=low.indexOf(name,at+1)){
+      const end=at+name.length;
+      if(word(low[at-1])||word(low[end])) continue;
+      if(!hit.some(h=>h.n===n||(at<h.end&&end>h.at))) hit.push({n,at,end});
+      break;
+    }
   });
   return hit.sort((a,b)=>a.at-b.at).map(h=>h.n);
 }
@@ -33,22 +43,31 @@ function materialText(m,D){
     (m.figures.length?`\nSources:\n${listed(sourceLines(m.figures.flatMap(f=>f.sources),D))}`:m.stops.length?`\nRecorded path:\n${listed(m.stops.map(x=>`${x.stage}: ${x.country}, ${x.text}`))}`:'');
 }
 const mineText=(m,D)=>`${m.name}: ${m.material}. ${m.operators?'Operators: '+m.operators+'. ':''}Recorded share: ${m.share||'none'} (grade ${m.grade}). Capacity: not recorded.\n${listed(sourceLines(m.sources,D))}`;
+const INDEX=/^(basel_aml|cpi_score|eu_high_risk_third|esg_score_\w+)$/;
 function flagText(net,facts){
-  const flagged=net.nodes.filter(n=>!n.illustrative&&n.flags&&n.flags.length);
-  return `Flags on real points in the network:\n${listed(flagged.map(n=>`${n.name}: ${n.flags.join(', ')}`))}\nInvented (illustrative) points never carry flags.\n\n`+
+  const sanc=net.nodes.filter(n=>!n.illustrative&&n.sanctioned), marked=net.nodes.filter(n=>!n.illustrative&&!n.sanctioned&&n.flags&&n.flags.length);
+  const supply=new Set(net.links.filter(SCNet.isSupply).flatMap(l=>[l.source,l.target]));
+  return `Real points Sayari marks as sanctioned (${sanc.length}):\n${listed(sanc.map(n=>`${n.name}: ${(n.flags||[]).filter(f=>/^sanctioned/.test(f)).join(', ')||'sanctioned'}${supply.has(n.id)?'':' (not a supplier: on a screening path only)'}`))}\n`+
+    `${sanc.some(n=>supply.has(n.id))?'':'No company in a supply link is marked sanctioned.\n'}`+
+    `\nReal points with Sayari labels but not marked sanctioned (${marked.length}):\n${listed(marked.map(n=>`${n.name}: ${n.flags.filter(f=>!INDEX.test(f)).slice(0,6).join(', ')||'country or index labels only'}`),15)}\n`+
+    `Labels are screening leads, not findings of wrongdoing. Invented (illustrative) points never carry flags.\n\n`+
     `OFAC entries in the site's records:\n${listed(facts.sanctioned.map(x=>`${x.name} (${x.country}), grade ${x.grade}`))}\n\n`+
     `Countries on the diversion-watch list (not a finding of wrongdoing): ${facts.watched.map(x=>x.country).join(', ')||'none'}.`;
 }
+const REL={invests:'invests in',owns:'owns or controls',distributes:'distributes for',trade_record:'name-matched trade record with',watchlist_path:'watchlist screening path to'};
+const conf=l=>l.confidence?` {${l.confidence} confidence}`:'';
 function pointText(n,g){
-  const up=g.links.filter(l=>l.target===n.id), down=g.links.filter(l=>l.source===n.id), byId=new Map(g.nodes.map(x=>[x.id,x]));
-  return `${nm(n)}: ${n.hub?'spans layers '+(n.at||[]).join(', '):'layer '+n.layer}, ${n.stage||'no stage recorded'}, ${n.iso||'no country'}.\n`+
-    `Direct providers (${up.length}):\n${listed(up.map(l=>nm(byId.get(l.source))),15)}\nDirect buyers (${down.length}):\n${listed(down.map(l=>nm(byId.get(l.target))),15)}`+
-    (n.flags?`\nFlags: ${n.flags.join(', ')}`:'')+(n.illustrative?'\nThis point is invented. It is not a company.':'');
+  const mine=g.links.filter(l=>l.source===n.id||l.target===n.id), byId=new Map(g.nodes.map(x=>[x.id,x]));
+  const up=mine.filter(l=>SCNet.isSupply(l)&&l.target===n.id), down=mine.filter(l=>SCNet.isSupply(l)&&l.source===n.id), other=mine.filter(l=>!SCNet.isSupply(l));
+  return `${nm(n)}: ${n.hub?'spans layers '+(n.at||[]).join(', '):n.layer?(n.stage||'layer '+n.layer):'no layer assigned'}, ${n.iso||'no country'}.\n`+
+    `Direct providers (${up.length}):\n${listed(up.map(l=>nm(byId.get(l.source))+conf(l)),15)}\nDirect buyers (${down.length}):\n${listed(down.map(l=>nm(byId.get(l.target))+conf(l)),15)}`+
+    (other.length?`\nOther relationships, which are not supply (${other.length}):\n${listed(other.map(l=>`${byId.get(l.source).name} ${REL[l.rel]} ${byId.get(l.target).name}${conf(l)}`),15)}`:'')+
+    (n.flags?`\nSayari labels (sanctioned: ${n.sanctioned?'yes':'no'}): ${n.flags.join(', ')}`:'')+(n.sayariId?`\nSayari id: ${n.sayariId}`:'')+(n.illustrative?'\nThis point is invented. It is not a company.':'');
 }
 
 function answer(question,{net,facts,D,realOnly}){
   const q=String(question||'').trim(), low=q.toLowerCase();
-  const g=realOnly?SCNet.realOnly(net):net, c=SCNet.counts(g);
+  const g=realOnly?SCNet.shown(net,Object.assign({},SCNet.VIEW,{realOnly:true,weaker:true,trade_record:true,watchlist_path:true})):net, c=SCNet.counts(g);
   const scope=realOnly?' ("Real data only" is on.)':'';
   const help='I can answer from the loaded data: counts ("how many points", "how many in layer 7"), supply paths ("path from A to B"), providers or buyers of a named point, upstream or downstream of a point, concentration ("HBM concentration", "single-country dependencies"), mines, flags and sanctions, and sources ("sources for gallium").';
   if(!q) return help;
@@ -59,13 +78,14 @@ function answer(question,{net,facts,D,realOnly}){
     const [a,b]=named, p=SCNet.path(g.links,a.id,b.id), back=p?null:SCNet.path(g.links,b.id,a.id), found=p||back;
     if(!found) return `No supply path is recorded between ${nm(a)} and ${nm(b)} in either direction.${scope}`;
     const illus=found.filter(id=>byId.get(id).illustrative).length;
-    return `Shortest supply path (${found.length-1} links), from supplier to buyer:\n${found.map((id,i)=>`${i+1}. ${nm(byId.get(id))}`).join('\n')}${illus?`\n${illus} of these ${found.length} points are invented, so this is not evidence of a real supply relationship.`:''}${scope}`;
+    const step=i=>{ const l=i&&g.links.find(x=>SCNet.isSupply(x)&&x.source===found[i-1]&&x.target===found[i]); return l?conf(l):''; };
+    return `Shortest supply path (${found.length-1} links), from supplier to buyer:\n${found.map((id,i)=>`${i+1}. ${nm(byId.get(id))}${step(i)}`).join('\n')}${illus?`\n${illus} of these ${found.length} points are invented, so this is not evidence of a real supply relationship.`:''}${scope}`;
   }
   if(named.length&&/\b(upstream|downstream)\b/.test(low)){
     const n=named[0], dir=/\bupstream\b/.test(low)?'up':'down', set=[...SCNet.trace(g.links,n.id,dir)];
     return `${dir==='up'?'Upstream':'Downstream'} of ${nm(n)}: ${set.length} points (${set.filter(id=>!byId.get(id).illustrative).length} real).\n${listed(set.map(id=>nm(byId.get(id))))}${scope}`;
   }
-  if(named.length&&/\b(provider|supplier|buyer|customer|buys|sells|links?)/.test(low)) return pointText(named[0],g)+scope;
+  if(named.length&&/\b(provider|supplier|buyer|customer|buys|sells|invest\w*|owns?|owner\w*|links?)/.test(low)) return pointText(named[0],g)+scope;
   if(/\b(sources?|cite|citation|evidence)\b/.test(low)){
     if(mats.length) return mats.map(m=>`${m.name} sources:\n${listed(sourceLines(m.figures.concat(m.other).flatMap(f=>f.sources).concat(m.stops.flatMap(s=>s.sources)),D))}`).join('\n\n');
     if(named.length) return named[0].illustrative?`${nm(named[0])} is invented, so it has no sources.`:`Sources for ${named[0].name}:\n${listed(sourceLines(named[0].sources||[],D))}`;
@@ -90,7 +110,7 @@ function answer(question,{net,facts,D,realOnly}){
     if(/\bmines?\b/.test(low)) return `${facts.mines.length} extraction records.`;
     const country=D.countries.find(x=>has(low,x.name.toLowerCase()));
     if(country) return `${g.nodes.filter(n=>n.iso===country.iso).length} network points are placed in ${country.name} (${g.nodes.filter(n=>n.iso===country.iso&&!n.illustrative).length} of them real).${scope}`;
-    return `The network has ${c.nodes} points (${c.real} real, ${c.illustrative} illustrative) and ${c.links} supply links (${c.realLinks} real, ${c.illustrativeLinks} illustrative). ${c.hubs} points span several layers.${scope}`;
+    return `The network has ${c.nodes} points (${c.real} real, ${c.illustrative} illustrative) and ${c.links} links (${c.realLinks} real, ${c.illustrativeLinks} illustrative). By type: ${Object.entries(c.byRel).map(([k,v])=>k+' '+v).join(', ')}. Only "supplies" links are supplier relationships. ${c.hubs} points span several layers.${scope}`;
   }
   if(named.length) return pointText(named[0],g)+scope;
   if(mats.length) return mats.map(m=>materialText(m,D)).join('\n\n');
@@ -141,10 +161,10 @@ function parseReply(provider,j){
 }
 /* what goes with the question. Your tags and anything in browser storage are not included. */
 function contextFor(question,env){
-  const {net,facts,D,realOnly}=env, g=realOnly?SCNet.realOnly(net):net, c=SCNet.counts(g);
+  const {net,facts,D,realOnly}=env, g=realOnly?SCNet.shown(net,Object.assign({},SCNet.VIEW,{realOnly:true,weaker:true,trade_record:true,watchlist_path:true})):net, c=SCNet.counts(g);
   const named=nodesIn(question,g).slice(0,3);
   return [`QUESTION: ${question}`,
-    `NETWORK: ${c.nodes} points (${c.real} real, ${c.illustrative} illustrative), ${c.links} links (${c.realLinks} real).`,
+    `NETWORK: ${c.nodes} points (${c.real} real, ${c.illustrative} illustrative), ${c.links} links (${c.realLinks} real). Links of type other than supplies are not supplier relationships.${net.meta.attribution?' '+net.meta.attribution:''}`,
     `MATERIALS (real records):\n${facts.materials.map(m=>materialText(m,D)).join('\n\n')}`,
     `EXTRACTION (real records):\n${facts.mines.map(m=>mineText(m,D)).join('\n')}`,
     `LISTS (real records):\n${flagText(g,facts)}`,
@@ -196,7 +216,7 @@ SCTools.register({id:'assistant',title:'Data Assistant',order:4,mount(page,env){
   function disclose(r,question){
     const box=$('#aiDisclose');
     box.innerHTML=`<p><b>Before the first send to ${esc(r.name)} at ${esc(r.host)}.</b> Nothing has been sent yet.</p>
-      <p><b>Sent with each question:</b> your question; the model name; instructions to the model; the site's material figures, sources, extraction records, sanctions entries and watch-list countries; network counts; the direct links of up to three points you name (invented ones marked); and the answer this page computed.</p>
+      <p><b>Sent with each question:</b> your question; the model name; instructions to the model; the site's material figures, sources, extraction records, sanctions entries and watch-list countries; network counts; the links, Sayari ids and Sayari labels of up to three points you name (invented ones marked); labels of other real points, including sanctions labels, from the real network; and the answer this page computed.</p>
       <p><b>Not sent:</b> your tags, anything in browser storage, or earlier questions. ${r.key?'Your key goes in a request header to that address only.':'No key is sent.'}${r.req.body.fallbacks?' If the model declines, Anthropic may answer with another of its models.':''}</p>
       <details><summary>Show the exact text that will be sent (without the key)</summary><pre></pre></details>
       <div class="pbtns"><button type="button" class="pbtn" id="aiAgree">Agree and send</button><button type="button" class="pbtn" id="aiNo">Do not send</button></div>`;

@@ -45,7 +45,7 @@ SCTools.register({id:'datasets',title:'Datasets',order:6,mount(page,env){
     const c=SCNet.counts(env.net()), meta=env.net().meta||{};
     const sections=Object.entries(D).map(([k,v])=>[k,Array.isArray(v)?v.length+' records':v&&typeof v==='object'?Object.keys(v).length+' fields':String(v)]);
     page.innerHTML=`<h3>Network in the 3D view</h3>
-      <p>${esc(meta.kind==='synthetic'?'Generated here (synthetic).':'Loaded from outside the generator.')} ${c.nodes} points: ${c.real} real, ${c.illustrative} illustrative. ${c.links} links: ${c.realLinks} real, ${c.illustrativeLinks} illustrative. ${c.flagged} real points carry a flag.</p>
+      <p>${esc(meta.kind==='synthetic'?'Generated here (synthetic).':'Real records with illustrative gap fillers, or loaded from outside the generator.')} ${c.nodes} points: ${c.real} real, ${c.illustrative} illustrative. ${c.links} links: ${c.realLinks} real, ${c.illustrativeLinks} illustrative. ${c.flagged} real points carry Sayari labels; ${c.sanctioned} are marked sanctioned (screening-path parties, not suppliers). Links by type: ${Object.entries(c.byRel).map(([k,v])=>esc(k)+' '+v).join(', ')}.</p>
       <div class="pbtns"><button type="button" class="pbtn" id="dsNet">Download the network (JSON)</button><button type="button" class="pbtn" id="dsFacts">Download materials and mines (JSON)</button></div>
       <h3>Site records (data.json, as of ${esc(D.asOf)})</h3>
       <p class="note">${facts.materials.length} materials or process steps and ${facts.mines.length} extraction records are read from these.</p>

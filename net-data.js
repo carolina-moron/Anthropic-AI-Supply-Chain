@@ -1,9 +1,14 @@
 /* The network model. Everything that draws or reads the network uses one object:
 
      { nodes:[Node], links:[Link], meta:{...} }
+     meta may name its own layers: layers:[{n,key,name}] (n 1-14) and nullName for points with no layer.
      Node = { id, name, layer (1-14, or null if it spans layers), iso, illustrative,
               stage?, hub?, at?:[layer], focal?, materials?:[string], sources?, flags?:[string], pos?:[x,y,z] }
-     Link = { source, target, illustrative, sources?, rel? }
+     Link = { source, target, illustrative, rel?, id?, what?, confidence?, relationship?, tier?, verified?, evidence?:[Evidence],
+              note?, nameMatched?, pathLength?, edgeTypes?, sources? }
+     rel = supplies (default) | invests | owns | distributes | trade_record | watchlist_path. Only "supplies" is a supplier link.
+     A real Node may also carry sayariId, sayariUrl, entityType, countryBasis, resolution, tiers, flagsStatus, sanctioned, pep,
+     verified, note.
      source = a data.json source id, or { title, url }
 
    illustrative:true means invented. Invented records never carry sources, flags or other facts (normalize() removes them),
@@ -36,6 +41,8 @@ const PFX=['Arvon','Keel','Lumen','Meridian','Verge','Halo','Polaris','Cascade',
 const SFX=['Works','Materials','Systems','Technik','Components','Industries','Group','Labs','Logistics','Devices'];
 const HUBS=[['Cross-layer power utility',[2,7,11]],['Cross-layer freight forwarder',[3,9,10]],['Cross-layer industrial software vendor',[5,6,7]],['Cross-layer identity provider',[12,13,14]]];
 
+const RELS=['supplies','invests','owns','distributes','trade_record','watchlist_path'];
+const SCREEN_RELS=['trade_record','watchlist_path'];
 const DEFAULTS=Object.freeze({seed:42,peak:18,centre:6,width:3.5,min:3,providers:4,hubs:true});
 const PRESETS=[['default','Default',{}],['stress1k','Stress: about 1,000 points',{peak:115,min:20}],['stress3k','Stress: about 3,000 points',{peak:340,min:60}]];
 const LIMITS={seed:[1,2147483646],peak:[3,400],centre:[1,14],width:[0.5,10],min:[3,80],providers:[3,8]};
@@ -62,15 +69,16 @@ const layersOf=n=>n.hub?(n.at||[]):(n.layer?[n.layer]:[]);
 
 /* positions, link counts and dot sizes; positions already given are kept */
 function layout(net,rand){
-  const deg=new Map(); net.links.forEach(l=>{ deg.set(l.source,(deg.get(l.source)||0)+1); deg.set(l.target,(deg.get(l.target)||0)+1); });
+  const deg=new Map(); net.links.filter(l=>!SCREEN_RELS.includes(l.rel)).forEach(l=>{ deg.set(l.source,(deg.get(l.source)||0)+1); deg.set(l.target,(deg.get(l.target)||0)+1); });
   const spread=Math.max(1,Math.cbrt(net.nodes.length/250)), shrink=1/Math.sqrt(spread);
   net.nodes.forEach(q=>{
     q.deg=deg.get(q.id)||0;
     q.r=(q.focal?0.85:Math.min(0.75,0.06+0.027*q.deg)*shrink);
     if(q.pos) return;
-    const ls=layersOf(q), mid=ls.length?ls.reduce((a,b)=>a+b,0)/ls.length:7.5;
+    const ls=layersOf(q), loose=!ls.length&&!q.hub&&!q.focal;
+    const mid=ls.length?ls.reduce((a,b)=>a+b,0)/ls.length:loose?1+rand()*13:7.5;
     const sp=spine((mid-1)/13), a=rand()*Math.PI*2, d=rand()*sp.scatter*spread*(0.5+rand()*0.5);
-    q.pos=q.focal?[sp.x,sp.y,0]:[sp.x+Math.cos(a)*d, sp.y+(rand()-0.5)*sp.scatter*spread*0.6+(q.hub?2.6:0), Math.sin(a)*d];
+    q.pos=q.focal?[sp.x,sp.y,0]:[sp.x+Math.cos(a)*d, sp.y+(rand()-0.5)*sp.scatter*spread*0.6+(q.hub?2.6:loose?-4.5:0), Math.sin(a)*d];
   });
   return net;
 }
@@ -83,7 +91,7 @@ function generate(opts,stages){
     let nm,tries=0; do{ nm=PFX[Math.floor(rand()*PFX.length)]+' '+SFX[Math.floor(rand()*SFX.length)]+' '+iso; }while(used.has(nm)&&++tries<20);
     if(used.has(nm)){ let i=2; while(used.has(nm+' '+i)) i++; nm=nm+' '+i; }
     used.add(nm); return nm; };
-  const link=(a,b)=>{ const key=a+'>'+b; if(have.has(key)) return false; have.add(key); links.push({source:a,target:b,illustrative:true}); out.set(a,(out.get(a)||0)+1); return true; };
+  const link=(a,b)=>{ const key=a+'>'+b; if(have.has(key)) return false; have.add(key); links.push({source:a,target:b,illustrative:true,rel:'supplies'}); out.set(a,(out.get(a)||0)+1); return true; };
   const outDeg=id=>out.get(id)||0;
   for(let n=1;n<=14;n++){ byL[n]=[];
     for(let k=0;k<size(n,p);k++){
@@ -119,44 +127,118 @@ function cleanSources(a){
     return null;
   }).filter(Boolean);
 }
+const list=(a,n=200)=>(Array.isArray(a)?a:[]).map(f=>str(f,n)).filter(Boolean);
+const web=u=>/^https?:\/\//i.test(u||'')?str(u,2000):'';
+function cleanEvidence(a){
+  return (Array.isArray(a)?a:[]).filter(v=>v&&typeof v==='object').map(v=>({kind:str(v.kind,20),claim:str(v.claim,600),limitation:str(v.limitation,600),date:str(v.date,40),
+    title:str(v.title,300),url:web(v.url),urls:(Array.isArray(v.urls)?v.urls:[]).map(web).filter(Boolean),tool:str(v.tool,100),sayariIds:list(v.sayariIds,100)}));
+}
+/* labels that describe a country or an ESG index rather than a screening hit on the company */
+const INDEX_LABEL=/^(basel_aml|cpi_score|eu_high_risk_third|esg_score_\w+)$/;
+const screened=n=>!n.illustrative&&!!(n.sanctioned||n.pep||(n.flags||[]).some(f=>!INDEX_LABEL.test(f)));
+
 function normalize(raw){
   const nodes=[], byId=new Map(), links=[];
   (raw&&Array.isArray(raw.nodes)?raw.nodes:[]).forEach(n=>{
-    if(!n||n.id==null||byId.has(String(n.id))) return;
+    if(!n||n.id==null||byId.has(String(n.id))||n.entityType==='person') return;
     const real=n.illustrative===false;
     const layer=Number.isInteger(n.layer)&&n.layer>=1&&n.layer<=14?n.layer:null;
     const q={id:String(n.id),name:str(n.name)||String(n.id),layer,iso:str(n.iso,10)||'',illustrative:!real,stage:str(n.stage)};
-    if(n.hub||layer===null){ q.hub=true; q.at=(Array.isArray(n.at)?n.at:[]).filter(x=>Number.isInteger(x)&&x>=1&&x<=14); }
+    if(n.hub||(layer===null&&Array.isArray(n.at)&&n.at.length)){ q.hub=true; q.at=(Array.isArray(n.at)?n.at:[]).filter(x=>Number.isInteger(x)&&x>=1&&x<=14); }
     if(n.focal) q.focal=true;
     if(Array.isArray(n.pos)&&n.pos.length===3&&n.pos.every(Number.isFinite)) q.pos=n.pos.slice();
     if(real){ /* facts are only ever kept on real records */
       const src=cleanSources(n.sources); if(src.length) q.sources=src;
-      const flags=(Array.isArray(n.flags)?n.flags:[]).map(f=>str(f)).filter(Boolean); if(flags.length) q.flags=flags;
-      const mats=(Array.isArray(n.materials)?n.materials:[]).map(f=>str(f,100)).filter(Boolean); if(mats.length) q.materials=mats;
+      const flags=list(n.flags); if(flags.length) q.flags=flags;
+      const mats=list(n.materials,100); if(mats.length) q.materials=mats;
+      ['entityType','countryBasis','resolution','flagsStatus','verified','note','sayariId'].forEach(k=>{ if(str(n[k])) q[k]=str(n[k],600); });
+      if(web(n.sayariUrl)) q.sayariUrl=web(n.sayariUrl);
+      if(Array.isArray(n.tiers)) q.tiers=n.tiers.filter(Number.isInteger);
+      if(typeof n.sanctioned==='boolean') q.sanctioned=n.sanctioned;
+      if(typeof n.pep==='boolean') q.pep=n.pep;
     }
     nodes.push(q); byId.set(q.id,q);
   });
   const have=new Set();
+  const watched=new Set((raw&&Array.isArray(raw.links)?raw.links:[]).filter(l=>l&&l.rel==='watchlist_path').flatMap(l=>[String(l.source),String(l.target)]));
   (raw&&Array.isArray(raw.links)?raw.links:[]).forEach(l=>{
     if(!l) return;
-    const a=byId.get(String(l.source)), b=byId.get(String(l.target)), key=a&&b?a.id+'>'+b.id:'';
-    if(!a||!b||a===b||have.has(key)) return;
-    have.add(key);
+    const a=byId.get(String(l.source)), b=byId.get(String(l.target));
+    if(!a||!b||a===b) return;
     const real=l.illustrative===false&&!a.illustrative&&!b.illustrative;
-    const q={source:a.id,target:b.id,illustrative:!real};
-    if(real){ const src=cleanSources(l.sources); if(src.length) q.sources=src; if(l.rel) q.rel=str(l.rel,100); }
+    /* an invented point is never linked to a company that is sanctioned, flagged or on a screening path */
+    if(a.illustrative!==b.illustrative){ const r=a.illustrative?b:a; if(screened(r)||(watched.has(r.id)&&!r.focal)) return; }
+    const rel=real&&RELS.includes(l.rel)?l.rel:'supplies';
+    const q={source:a.id,target:b.id,illustrative:!real,rel};
+    const key=[a.id,b.id,rel,str(l.what,600)].join('>');
+    if(have.has(key)) return; have.add(key);
+    if(real){
+      const src=cleanSources(l.sources); if(src.length) q.sources=src;
+      ['id','what','confidence','relationship','verified','note'].forEach(k=>{ if(str(l[k])) q[k]=str(l[k],600); });
+      if(Number.isInteger(l.tier)) q.tier=l.tier;
+      const ev=cleanEvidence(l.evidence); if(ev.length) q.evidence=ev;
+      if(l.nameMatched) q.nameMatched=true;
+      if(Number.isInteger(l.pathLength)) q.pathLength=l.pathLength;
+      if(Array.isArray(l.edgeTypes)) q.edgeTypes=list(l.edgeTypes,60);
+    }
     links.push(q);
   });
   return layout({nodes,links,meta:Object.assign({kind:'loaded'},raw&&raw.meta)},seeded(7));
 }
 
+/* Invented suppliers, only for layers of a real network that no real company supplies or funds. Supply chain layer theory
+   places them: raw materials sell to wafer and materials makers; data and talent sell to the model developer. They sell
+   only to companies with no screening label, and carry no flags or sources. */
+const FILL_BUYERS={L0:['L1'],L9:['L10'],L11:['L10']};
+function fill(net,opts){
+  const layers=net.meta&&net.meta.layers; if(!layers) return net;
+  const rand=seeded((opts&&opts.seed)||42), byId=new Map(net.nodes.map(n=>[n.id,n]));
+  const keyOf=n=>{ const l=layers.find(x=>x.n===n.layer); return l?l.key:null; };
+  const givers=new Set(net.links.filter(l=>!l.illustrative&&(l.rel==='supplies'||l.rel==='invests')).map(l=>keyOf(byId.get(l.source))));
+  const focal=net.nodes.find(n=>n.focal), watched=new Set(net.links.filter(l=>l.rel==='watchlist_path').flatMap(l=>[l.source,l.target]));
+  const names=new Set(net.nodes.map(n=>n.name)), nodes=net.nodes.slice(), links=net.links.slice(), filled=[];
+  layers.forEach(layer=>{
+    if(givers.has(layer.key)||(focal&&keyOf(focal)===layer.key)) return;
+    const next=FILL_BUYERS[layer.key]||[(layers.find(x=>x.n===layer.n+1)||{}).key];
+    const buyers=net.nodes.filter(n=>!n.illustrative&&next.includes(keyOf(n))&&!screened(n)&&(n.focal||!watched.has(n.id)));
+    if(!buyers.length) return;
+    const count=3+Math.round(2*curve(layer.n)/DEFAULTS.peak), isos=LAYER_ISO[Math.min(14,layer.n)];
+    for(let k=0;k<count;k++){
+      let name,i=0; do{ name=`${PFX[Math.floor(rand()*PFX.length)]} ${SFX[Math.floor(rand()*SFX.length)]}${i++>20?' '+i:''} (illustrative)`; }while(names.has(name)); names.add(name);
+      const q={id:`illus_${layer.key}_${k}`,name,layer:layer.n,iso:isos[k%isos.length],stage:layer.name,illustrative:true};
+      nodes.push(q);
+      const start=Math.floor(rand()*buyers.length);
+      for(let j=0;j<Math.min(3,buyers.length);j++) links.push({source:q.id,target:buyers[(start+j)%buyers.length].id,illustrative:true,rel:'supplies'});
+    }
+    filled.push(layer.key);
+  });
+  return layout({nodes,links,meta:Object.assign({},net.meta,{filled})},rand);
+}
+
 /* ---- reading the network ---- */
-const realOnly=net=>{ const nodes=net.nodes.filter(n=>!n.illustrative), ids=new Set(nodes.map(n=>n.id));
-  return {nodes,links:net.links.filter(l=>!l.illustrative&&ids.has(l.source)&&ids.has(l.target)),meta:net.meta}; };
+/* what is in view: relationship types, whether moderate and low confidence links show, screening layers, real data only.
+   A point shows when one of its links shows (or it has no links at all); the focal company always shows. */
+const VIEW=Object.freeze({supplies:true,invests:true,owns:true,distributes:true,weaker:false,trade_record:false,watchlist_path:false,realOnly:false});
+const relOf=l=>l.rel||'supplies';
+const strong=l=>!l.confidence||l.confidence==='confirmed'||l.confidence==='high';
+function linkShown(l,view){
+  const rel=relOf(l);
+  if(view.realOnly&&l.illustrative) return false;
+  if(SCREEN_RELS.includes(rel)) return !!view[rel];
+  return view[rel]!==false&&(view.weaker||strong(l));
+}
+function shown(net,view=VIEW){
+  const linked=new Set(); net.links.forEach(l=>{ linked.add(l.source); linked.add(l.target); });
+  const links=net.links.filter(l=>linkShown(l,view)), on=new Set(); links.forEach(l=>{ on.add(l.source); on.add(l.target); });
+  const nodes=net.nodes.filter(n=>!(view.realOnly&&n.illustrative)&&(n.focal||on.has(n.id)||!linked.has(n.id))), ids=new Set(nodes.map(n=>n.id));
+  return {nodes,links:links.filter(l=>ids.has(l.source)&&ids.has(l.target)),meta:net.meta};
+}
+const isSupply=l=>relOf(l)==='supplies';
+/* supply links only: investment, ownership, distribution, trade records and screening paths are not supplier relationships */
 function adjacency(links){
   const up=new Map(), down=new Map();
   const add=(m,k,v)=>{ const a=m.get(k); if(a) a.push(v); else m.set(k,[v]); };
-  links.forEach(l=>{ add(down,l.source,l.target); add(up,l.target,l.source); });
+  links.filter(isSupply).forEach(l=>{ add(down,l.source,l.target); add(up,l.target,l.source); });
   return {up,down};
 }
 /* follow links one way ('up' = providers, 'down' = buyers) until nothing new is found */
@@ -176,10 +258,12 @@ function path(links,from,to){
 function counts(net){
   const real=net.nodes.filter(n=>!n.illustrative).length, realL=net.links.filter(l=>!l.illustrative).length;
   return {nodes:net.nodes.length,links:net.links.length,real,illustrative:net.nodes.length-real,realLinks:realL,illustrativeLinks:net.links.length-realL,
-    hubs:net.nodes.filter(n=>n.hub).length,flagged:net.nodes.filter(n=>!n.illustrative&&n.flags&&n.flags.length).length};
+    hubs:net.nodes.filter(n=>n.hub).length,flagged:net.nodes.filter(n=>!n.illustrative&&n.flags&&n.flags.length).length,
+    screened:net.nodes.filter(screened).length,sanctioned:net.nodes.filter(n=>!n.illustrative&&n.sanctioned).length,
+    byRel:net.links.reduce((a,l)=>{ a[relOf(l)]=(a[relOf(l)]||0)+1; return a; },{})};
 }
 
-const api={DEFAULTS,PRESETS,LIMITS,params,curve,size,spine,generate,normalize,realOnly,adjacency,trace,path,counts,layersOf,seeded};
+const api={DEFAULTS,PRESETS,LIMITS,params,curve,size,spine,generate,normalize,fill,VIEW,shown,linkShown,relOf,isSupply,screened,RELS,adjacency,trace,path,counts,layersOf,seeded};
 if(typeof window!=='undefined') window.SCNet=api;
 if(typeof module!=='undefined'&&module.exports) module.exports=api;
 })();

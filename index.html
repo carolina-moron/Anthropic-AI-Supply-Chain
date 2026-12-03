@@ -337,6 +337,16 @@ svg text.big{font-size:18px !important}
   .keybody{max-height:60vh}
   #v-globe .mid .stage{height:calc(100vh - var(--headh,0px) - 44px);min-height:376px}
 }
+/* network filters, confidence marks and the gaps note */
+.gapnote{border-left:3px solid var(--t4);padding:4px 10px;margin:6px 0;font-size:13px}
+.gapnote ul{margin:4px 0;padding-left:18px}
+.conns{margin:4px 0;padding-left:18px}
+.conns li{margin-bottom:4px}
+.conf{font-family:var(--mono);font-size:10px;border:1px solid var(--line2);border-radius:3px;padding:0 4px;text-transform:uppercase}
+.conf.low{color:#ffb347;border-color:#ffb347}
+.flags{font-family:var(--mono);font-size:11px;overflow-wrap:anywhere}
+.ev{border-left:2px solid var(--line2);padding-left:8px;margin:4px 0;font-size:12px}
+#syn3dinfo{overflow-wrap:anywhere}
 /* investigation design tab: the committed page, shown in a frame that fills the screen under the header */
 #v-invest{overflow:visible;padding-block:8px 12px}
 .invbar{margin:0 0 6px;font-size:13px}
@@ -363,7 +373,7 @@ svg text.big{font-size:18px !important}
         <div class="hud b"><div class="legend" id="legend"></div><span id="hudcount"></span></div>
       </div>
     </div>
-    <div class="layerhead" id="detailsTop"><h2>Network and layers</h2><p class="sub">The 14 layers of the chain are in the left column below. Pick one to see what it is, and to light up its firms in the synthetic 3D network further down. The globe, the flat map and the hardware viewer share the full-width stage above.</p></div>
+    <div class="layerhead" id="detailsTop"><h2>Network and layers</h2><p class="sub">The 14 layers of the chain are in the left column below. Pick one to see what it is, and to light up the closest layer in the 3D network further down. The globe, the flat map and the hardware viewer share the full-width stage above.</p></div>
     <aside class="rail">
       <h2 class="lbl">The 14 layers</h2>
       <div id="lgleg" class="lgleg"></div>
@@ -382,8 +392,16 @@ svg text.big{font-size:18px !important}
     </aside>
     <aside class="read" id="read" aria-live="polite"></aside>
       <div class="panel netpanel">
-        <p class="netlbl" id="netlbl"><span class="pill">SYNTHETIC</span> Every firm in this network is invented for illustration.</p>
-        <p class="netopts"><label><input type="checkbox" id="netreal"> Real data only</label> <button type="button" class="pbtn" id="totools">Walk tour, data and tools ↓</button></p>
+        <p class="netlbl" id="netlbl"></p>
+        <div id="netgaps"></div>
+        <p class="netopts"><label><input type="checkbox" id="netreal"> Real data only</label>
+          <label><input type="checkbox" data-netview="supplies" checked> Supply</label>
+          <label><input type="checkbox" data-netview="invests" checked> Investment</label>
+          <label><input type="checkbox" data-netview="owns" checked> Ownership</label>
+          <label><input type="checkbox" data-netview="distributes" checked> Distribution</label>
+          <label><input type="checkbox" data-netview="weaker"> Also moderate and low confidence</label>
+          <label><input type="checkbox" data-netview="trade_record"> Name-matched trade records (not suppliers)</label>
+          <label><input type="checkbox" data-netview="watchlist_path"> Watchlist screening paths (not suppliers)</label> <button type="button" class="pbtn" id="totools">Walk tour, data and tools ↓</button></p>
         <div id="walkpanel"></div>
         <div id="synctl"></div>
         <div class="synkey" id="synkey"></div>
@@ -434,6 +452,9 @@ let D,world;
 try{
   [D,world]=await Promise.all([fetch('data.json').then(r=>r.json()),fetch('countries-110m.json').then(r=>r.json())]);
 }catch(e){ $('#read').innerHTML='<p class="note">The data files did not load. Reload the page to try again.</p>'; return; }
+/* the real network; without it the 3D view falls back to the generated, wholly illustrative one */
+let SAYARI=null;
+try{ SAYARI=await fetch('sayari-network.json').then(r=>r.json()); }catch(e){ SAYARI=null; }
 
 const srcIdx=Object.fromEntries(D.sources.map((s,i)=>[s.id,{...s,n:i+1}]));
 const tierOf=Object.fromEntries(D.tiers.map(t=>[t.id,t]));
@@ -716,7 +737,7 @@ function showOnEarth(list){
   if(!globe) return false;
   vmode='globe'; paint();
   earth=true; if(KEY) KEY.render();
-  const pts=list.map(p=>({iso:p.iso,name:p.country,lat:p.lat,lng:p.lng,weight:p.extraction?4:2,col:p.extraction?EARTH_COL.extraction:EARTH_COL.other,tip:p.why,text:p.iso+(p.extraction?' EXTRACTION':'')}));
+  const pts=list.map(p=>({iso:p.iso,name:p.country,lat:p.lat,lng:p.lng,weight:p.extraction?4:2,col:p.extraction?EARTH_COL.extraction:EARTH_COL.other,tip:p.why.length>8?p.why.slice(0,8).concat(`and ${p.why.length-8} more`):p.why,text:p.iso+(p.extraction?' EXTRACTION':'')}));
   const byFeature=new Map(list.map(p=>[(byIso[p.iso]||{}).id,p]));
   globe.polygonCapColor(f=>{const p=byFeature.get(f.id); return p?hexA(p.extraction?EARTH_COL.extraction:EARTH_COL.other,.42):'rgba(22,38,62,.55)'})
     .polygonAltitude(.006).pointsData(pts).labelsData(pts).labelText(c=>c.text).arcsData([]).ringsData([]);
@@ -1082,34 +1103,85 @@ function drawDoc(p){
 const synCurve=SCNet.curve, synSpine=SCNet.spine;
 let NET=null;
 function currentNet(){
-  if(!NET) NET=window.SC_NETWORK?SCNet.normalize(window.SC_NETWORK):SCNet.generate({},D.chain14.layers.map(l=>l.name));
+  if(!NET) NET=window.SC_NETWORK?SCNet.normalize(window.SC_NETWORK)
+    :SAYARI?SCNet.fill(SCNet.normalize(SAYARI))
+    :SCNet.generate({},D.chain14.layers.map(l=>l.name));
   return NET;
 }
+/* the layers of the network in view: its own (Cambridge layers for the real data) or the 14 of the chain */
+const netLayers=()=>currentNet().meta.layers||D.chain14.layers.map(l=>({n:l.n,name:l.name,desc:l.desc}));
+const netNullName=()=>currentNet().meta.nullName||'Cross-layer suppliers';
+/* closest Cambridge layer for each of the 14 chain layers, so the left column and the demo can light the network */
+const CHAIN_TO_CAM={1:'L0',2:'L1',3:'L1',4:'L3',5:'L2',6:'L2',7:'L4',8:'L5',9:'L5',10:'L6',11:'L7',12:'L7',13:'L10'};
+function chainToNet(n){
+  if(n==null) return null;
+  const own=currentNet().meta.layers; if(!own) return n;
+  const l=own.find(x=>x.key===CHAIN_TO_CAM[n]); return l?l.n:-1;
+}
 /* what the add-on panels (net-walk.js, net-workbench.js) may see and do */
-let realOnly=false;
+let netView=Object.assign({},SCNet.VIEW);
+const netShown=()=>SCNet.shown(currentNet(),netView);
 const netBus=[];
 const netEmit=(type,arg)=>netBus.forEach(f=>{ try{ f(type,arg); }catch(err){ console.warn('network listener failed',type,err); } });
-const netPill=n=>n&&n.illustrative===false?'<span class="pill">REAL RECORD</span>':'<span class="pill">SYNTHETIC</span>';
+const netPill=n=>n&&n.illustrative===false?'<span class="pill">REAL RECORD</span>':'<span class="pill">ILLUSTRATIVE</span>';
+const REL_NAME={supplies:'Supply',invests:'Investment',owns:'Ownership',distributes:'Distribution',trade_record:'Name-matched trade record',watchlist_path:'Watchlist screening path'};
 function netLabel(){
   const el=$('#netlbl'); if(!el) return;
-  const c=SCNet.counts(currentNet());
+  const net=currentNet(), c=SCNet.counts(net), v=netShown(), vc=SCNet.counts(v);
   el.innerHTML=(c.real
-    ?`<span class="pill">MIXED</span> ${c.real} of ${c.nodes} points are real records (solid dot, solid line). ${c.illustrative} are invented for illustration (wireframe dot, dashed line).`
-    :`<span class="pill">SYNTHETIC</span> Every firm in this network is invented for illustration (wireframe dots, dashed lines). Real records would show as solid dots and solid lines; there are none in it yet. The real companies are in the readout above, each with the links its sources record.`)
-    +(realOnly?` <b>Real data only is on: ${c.real?c.real+' points shown.':'there is nothing to show, because no point is a real record.'}</b>`:'');
+    ?`<span class="pill">REAL + ILLUSTRATIVE</span> ${c.real} points are real records (solid dot, solid line)${net.meta.verified?`, verified ${esc(net.meta.verified)}`:''}. ${c.illustrative} are invented for illustration (wireframe dot, dashed line, "(illustrative)" after the name). In view now: ${vc.real} real and ${vc.illustrative} illustrative points, ${v.links.length} of ${net.links.length} links.`
+      +(net.meta.filled&&net.meta.filled.length?` Invented suppliers appear only in layers with no real supplier or funder (${esc(net.meta.filled.join(', '))}), and never link to a company with a screening label.`:'')
+      +(net.meta.attribution?' '+esc(net.meta.attribution):'')
+    :`<span class="pill">SYNTHETIC</span> Every firm in this network is invented for illustration (wireframe dots, dashed lines). No point is a real record.`)
+    +(netView.realOnly?` <b>Real data only is on: ${c.real?vc.real+' real points shown.':'there is nothing to show, because no point is a real record.'}</b>`:'');
 }
-function setRealOnly(on){
-  realOnly=!!on; const box=$('#netreal'); if(box) box.checked=realOnly;
+/* the main gaps of the research, beside the network they apply to */
+const MAIN_GAPS=[1,9,14,17,22,24,28];
+function netGaps(){
+  const el=$('#netgaps'); if(!el) return;
+  const g=currentNet().meta.gaps;
+  if(!g||!g.length){ el.innerHTML=''; return; }
+  const li=x=>`<li><b>${esc(x.level)}:</b> ${esc(x.gap)}</li>`;
+  el.innerHTML=`<div class="gapnote"><b>Main gaps in the real data.</b> A gap is not evidence that a supplier does not exist.
+    <ul>${g.filter(x=>MAIN_GAPS.includes(x.n)).map(li).join('')}</ul>
+    <details><summary>All ${g.length} recorded gaps</summary><ul>${g.map(li).join('')}</ul></details></div>`;
+}
+function setView(change){
+  netView=Object.assign({},netView,change);
+  const box=$('#netreal'); if(box) box.checked=netView.realOnly;
+  document.querySelectorAll('[data-netview]').forEach(x=>{ x.checked=!!netView[x.dataset.netview]; });
   netLabel(); if(SYN) SYN.refresh(); netEmit('filter');
 }
+const setRealOnly=on=>setView({realOnly:!!on});
 function setNetwork(net){
   NET=net; walkStop(); tourClear(); tourState='idle'; tourI=0; tourSay(''); tourRender();
-  netLabel(); drawSynth(); netEmit('network');
+  netLabel(); netGaps(); drawSynth(); netEmit('network');
 }
 let netTags=()=>null, walkStop=()=>{}, walkInput=()=>{};
+/* real counts per layer beside the bell curve the illustrative network assumes */
+function realBell(el,nodes,layers){
+  const real=layers.map(l=>nodes.filter(q=>!q.illustrative&&q.layer===l.n).length), inv=layers.map(l=>nodes.filter(q=>q.illustrative&&q.layer===l.n).length);
+  const none=nodes.filter(q=>!q.illustrative&&!q.layer).length, total=real.reduce((a,b)=>a+b,0);
+  const shape=layers.map((l,i)=>SCNet.curve(i+1)), scale=total/shape.reduce((a,b)=>a+b,0), curve=shape.map(v=>v*scale);
+  const max=Math.max(1,...real.map((v,i)=>v+inv[i]),...curve), X=v=>42+v/max*170, Y=i=>8+i*17;
+  /* a bell rises to one peak and then falls: count how often the real counts turn back up after falling */
+  let fell=false, turns=0; real.forEach((v,i)=>{ if(!i) return; if(v<real[i-1]) fell=true; else if(v>real[i-1]&&fell){ turns++; fell=false; } });
+  const biggest=layers.map((l,i)=>({l,v:real[i]})).sort((a,b)=>b.v-a.v).slice(0,3).map(x=>`${x.l.name} (${x.v})`).join(', ');
+  el.innerHTML=`<h3 class="coh">Real counts and the bell curve</h3>
+    <svg viewBox="0 0 240 ${Y(layers.length)+6}" width="100%" role="img" aria-label="Real companies per layer, with illustrative points and the bell curve">${layers.map((l,i)=>`<g class="bellrow" data-real="${real[i]}" data-illus="${inv[i]}"><title>${esc(l.name)}: ${real[i]} real, ${inv[i]} illustrative; the curve would give ${curve[i].toFixed(1)}</title><text x="34" y="${Y(i)+10}" font-size="10" text-anchor="end" fill="currentColor">${esc(l.key||String(l.n))}</text><rect x="42" y="${Y(i)}" width="${(X(real[i])-42).toFixed(1)}" height="12" fill="${synHue(l.n)}"/>${inv[i]?`<rect x="${X(real[i]).toFixed(1)}" y="${Y(i)+.5}" width="${(X(real[i]+inv[i])-X(real[i])).toFixed(1)}" height="11" fill="none" stroke="currentColor" stroke-dasharray="3 2"/>`:''}<text x="${(X(real[i]+inv[i])+4).toFixed(1)}" y="${Y(i)+10}" font-size="9" fill="currentColor">${real[i]}${inv[i]?' +'+inv[i]:''}</text></g>`).join('')}<polyline points="${curve.map((v,i)=>`${X(v).toFixed(1)},${Y(i)+6}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3"/></svg>
+    <p class="note"><b>Solid bars:</b> real companies the research assigns to a layer (${total}). <b>Dashed boxes:</b> illustrative points added. <b>Dashed line:</b> the illustrative bell curve, scaled to the same total.</p>
+    <p class="note"><b>The real distribution is ${turns?'not a bell':'not shown to be a bell'}.</b> The largest layers are ${esc(biggest)}${turns?`, and the counts fall and rise again ${turns} time${turns>1?'s':''}`:''}. It reflects what was researched and disclosed, not how many suppliers exist. A further ${none} real companies and records are unassigned, because the evidence does not say what they supply.</p>
+    <h3 class="coh">Reading the network</h3>
+    <p class="note">Solid dot and line = real record. Wireframe dot and dashed line = illustrative (invented). An amber diamond on a line = low confidence.</p>
+    <p class="note">Bigger dot = more links, counting supply, investment, ownership and distribution links. Trade records and screening paths are not counted.</p>
+    <p class="note">Lines: <b style="color:#8a97a8">grey</b> supply, <b style="color:#b79cff">violet</b> investment, <b style="color:#e8eef7">white</b> ownership, <b style="color:#4fd0d0">teal</b> distribution, <b style="color:#a98a62">brown</b> trade record (not a supplier relationship), <b style="color:#ff8fc7">pink</b> screening path (not a supplier relationship). With a point selected, <b style="color:#5fe0b5">green</b> is what it buys and <b style="color:#f2c35b">gold</b> what it sells.</p>
+    <p class="note">Shape and controls adapted from <a href="https://github.com/Ethical-Tech-CoLab/felementum" target="_blank" rel="noopener">Felementum</a> (MIT licence).</p>`;
+}
 /* side panel: the bell curve behind the number of points per layer */
 function synBell(nodes){
   const el=$('#synbell'); if(!el) return;
+  const own=currentNet().meta.layers;
+  if(own){ realBell(el,nodes,own); return; }
   const SYN_BELL=currentNet().meta.generator;
   if(!SYN_BELL){ el.innerHTML='<p class="note">This network was not produced by the generator, so there is no bell curve to show.</p>'; return; }
   const L=D.chain14.layers, rows=L.map(l=>nodes.filter(q=>q.layer===l.n).length), max=Math.max(...rows,SYN_BELL.peak,1), X=v=>34+v/max*180, Y=n=>8+(n-1)*17;
@@ -1133,7 +1205,7 @@ const SYN_MODES=[['direct','Direct'],['up','Upstream'],['down','Downstream'],['b
 const SYN_IDLE=6000;
 /* the points lit around a selection, for one connection mode */
 function synSets(links,id,mode){
-  if(mode==='direct') return {up:new Set(links.filter(l=>l.target===id).map(l=>l.source)), down:new Set(links.filter(l=>l.source===id).map(l=>l.target))};
+  if(mode==='direct') return {up:new Set(links.filter(l=>SCNet.isSupply(l)&&l.target===id).map(l=>l.source)), down:new Set(links.filter(l=>SCNet.isSupply(l)&&l.source===id).map(l=>l.target))};
   const adj=SCNet.adjacency(links);
   return {up:mode==='down'?new Set():SCNet.trace(links,id,'up',adj), down:mode==='up'?new Set():SCNet.trace(links,id,'down',adj)};
 }
@@ -1142,15 +1214,16 @@ const synHue=n=>`hsl(${(n/15*360).toFixed(0)} 70% 62%)`;
 function synControls(){
   const el=$('#synctl'); if(!el) return;
   el.innerHTML=`<div class="synbar">
-    <span class="synfind"><input id="synq" type="search" placeholder="Find a point by name" aria-label="Find a synthetic point by name" autocomplete="off"><span id="synres" class="synres"></span></span>
+    <span class="synfind"><input id="synq" type="search" placeholder="Find a point by name" aria-label="Find a point by name" autocomplete="off"><span id="synres" class="synres"></span></span>
     <span class="pbtns" role="group" aria-label="Connection mode"><span class="lbl">Connections</span>${SYN_MODES.map(([id,n])=>`<button type="button" class="pbtn" data-synmode="${id}" aria-pressed="${id==='direct'}">${n}</button>`).join('')}</span>
-    <span class="pbtns"><button type="button" class="pbtn" id="synlab" aria-pressed="false">Labels</button><button type="button" class="pbtn" id="syncross" aria-pressed="false">Highlight cross-layer suppliers</button></span></div>`;
+    <span class="pbtns"><button type="button" class="pbtn" id="synlab" aria-pressed="false">Labels</button><button type="button" class="pbtn" id="syncross" aria-pressed="false"${currentNet().nodes.some(n=>n.hub)?'':' hidden'}>Highlight cross-layer suppliers</button></span></div>`;
 }
 function synChips(){
   const chip=(key,col,text)=>`<button type="button" class="sk synchip" data-synl="${key}" aria-pressed="true" title="Show or hide this group"><i style="background:${col}"></i>${esc(text)}</button>`;
+  const own=currentNet().meta.layers, nul=currentNet().nodes.some(n=>n.hub||!n.layer);
   $('#synkey').innerHTML=`<span class="pbtns" style="margin:0"><span class="lbl">Layers shown</span><button type="button" class="pbtn" id="synall">All</button><button type="button" class="pbtn" id="synnone">None</button></span>`+
-    D.chain14.layers.map(l=>chip(l.n,synHue(l.n),`${l.n}. ${l.name}`)).join('')+chip('x','#e08bd0','Cross-layer suppliers')+
-    `<p class="note">Each colour is one layer of the chain. Click a chip to show or hide it. Grey lines are supply links. Click a point or search to fly to it; drag to orbit; use the wheel or + and − to zoom. Controls adapted from <a href="https://github.com/Ethical-Tech-CoLab/felementum" target="_blank" rel="noopener">Felementum</a> (MIT licence).</p>`;
+    netLayers().map(l=>chip(l.n,synHue(l.n),own?`${l.key} ${l.name}`:`${l.n}. ${l.name}`)).join('')+(nul?chip('x',own?'#9aa7bd':'#e08bd0',netNullName()):'')+
+    `<p class="note">Each colour is one layer${own?' (Cambridge layers, only where the research assigns one)':' of the chain'}. Click a chip to show or hide it. Click a point or search to fly to it; drag to orbit; use the wheel or + and − to zoom. Controls adapted from <a href="https://github.com/Ethical-Tech-CoLab/felementum" target="_blank" rel="noopener">Felementum</a> (MIT licence).</p>`;
 }
 let synDispose=null;
 function drawSynth(){
@@ -1159,7 +1232,9 @@ function drawSynth(){
   const el=$('#syn3d'); if(!el||!window.THREE) return;
   const {nodes,links}=currentNet(), P={}, meshes=[], byId={};
   nodes.forEach(n=>{ byId[n.id]=n; });
-  synBell(nodes); netLabel();
+  synBell(nodes); netLabel(); netGaps();
+  const layerCount=netLayers().length;
+  let view=netShown(), shownIds=new Set(view.nodes.map(n=>n.id)), shownLinks=new Set(view.links);
   const W=el.clientWidth||900, H=el.clientHeight||440;
   let renderer; try{ renderer=new THREE.WebGLRenderer({antialias:true}); }catch(e){ el.innerHTML='<p class="note fallback">The 3D network needs WebGL, which this browser did not provide.</p>'; return; }
   renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)); renderer.setSize(W,H);
@@ -1178,7 +1253,7 @@ function drawSynth(){
     return geos.get(key); };
   nodes.forEach(n=>{
     P[n.id]=new THREE.Vector3(...n.pos);
-    const m=new THREE.Mesh(sphere(n),new THREE.MeshBasicMaterial({color:n.focal?new THREE.Color(0xffffff):synKeyOf(n)==='x'?new THREE.Color(0xe08bd0):new THREE.Color().setHSL(n.layer/15,0.7,0.62),transparent:true,wireframe:!!n.illustrative}));
+    const m=new THREE.Mesh(sphere(n),new THREE.MeshBasicMaterial({color:n.focal?new THREE.Color(0xffffff):n.hub?new THREE.Color(0xe08bd0):!n.layer?new THREE.Color(0x9aa7bd):new THREE.Color().setHSL(n.layer/15,0.7,0.62),transparent:true,wireframe:!!n.illustrative}));
     m.position.copy(P[n.id]); m.userData.n=n; G.add(m); meshes.push(m);
   });
   const lineSet=(dashed)=>{
@@ -1189,6 +1264,13 @@ function drawSynth(){
     return {list,g,mat,mesh,dashed};
   };
   const lineSets=[lineSet(false),lineSet(true)];
+  /* low confidence is marked by a shape on the line, since dashes already mean "invented" */
+  const lowLinks=links.filter(l=>l.confidence==='low'), lowGeo=new THREE.BufferGeometry();
+  const diamond=()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=32; const x=cv.getContext&&cv.getContext('2d'); if(!x) return null;
+    x.fillStyle='#ffb347'; x.beginPath(); x.moveTo(16,2); x.lineTo(30,16); x.lineTo(16,30); x.lineTo(2,16); x.closePath(); x.fill(); return new THREE.CanvasTexture(cv); };
+  let lowMap=null; try{ lowMap=diamond(); }catch(e){ lowMap=null; }
+  const lowMat=new THREE.PointsMaterial({color:lowMap?0xffffff:0xffb347,size:0.34,map:lowMap,transparent:true,alphaTest:0.4});
+  const lowPoints=new THREE.Points(lowGeo,lowMat); lowPoints.frustumCulled=false; lowPoints.userData.low=true; G.add(lowPoints);
   const BASEC=[0x6b/255,0x7a/255,0x8f/255], DIMC=[0.07,0.08,0.1], DEMANDC=[0.37,0.88,0.71], SUPPLYC=[0.95,0.76,0.36], CROSSC=[0.88,0.55,0.82];
   const hidden=new Set();
   let trail=null, drive=null, frames=0, mode='direct', labelsOn=false, crossOn=false, isoId=null, hlLayer=null, sets=null, zoomId=null, sweepAt=null, zoomK=1, drag=null, moved=0, lastInput=Date.now(), raf=0, dead=false;
@@ -1196,8 +1278,11 @@ function drawSynth(){
   const HINT='<p class="note">Click a point to see its providers and buyers.</p>';
 
   /* one place that turns the state into point and line styles */
-  const off=n=>hidden.has(synKeyOf(n))||(realOnly&&n.illustrative);
-  const linkColor=(a,b)=>{
+  const off=n=>hidden.has(synKeyOf(n))||!shownIds.has(n.id);
+  const linkOff=l=>!shownLinks.has(l)||off(byId[l.source])||off(byId[l.target]);
+  const RELC={invests:[0.72,0.61,1],owns:[0.91,0.93,0.97],distributes:[0.31,0.82,0.82],trade_record:[0.66,0.54,0.38],watchlist_path:[1,0.56,0.78]};
+  const linkColor=(a,b,rel)=>{
+    if(rel&&rel!=='supplies'){ if(trail||(isoId&&a!==isoId&&b!==isoId)) return DIMC; return RELC[rel]; }
     if(trail){ const i=trail.indexOf(a); return i>=0&&trail[i+1]===b?SUPPLYC:DIMC; }
     if(isoId){
       if(mode==='direct') return b===isoId?DEMANDC:a===isoId?SUPPLYC:DIMC;
@@ -1221,34 +1306,56 @@ function drawSynth(){
     });
     lineSets.forEach(set=>{
       const pos=new Float32Array(set.list.length*6), cols=new Float32Array(set.list.length*6);
-      set.list.forEach(({source:a,target:b},i)=>{
-        const A=P[a], B=(off(byId[a])||off(byId[b]))?P[a]:P[b], c=linkColor(a,b); /* a hidden link collapses to zero length */
+      set.list.forEach((l,i)=>{
+        const a=l.source, b=l.target, A=P[a], B=linkOff(l)?P[a]:P[b], c=linkColor(a,b,l.rel); /* a hidden link collapses to zero length */
         pos.set([A.x,A.y,A.z,B.x,B.y,B.z],i*6); cols.set([c[0],c[1],c[2],c[0],c[1],c[2]],i*6);
       });
       set.g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); set.g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
       if(set.dashed&&set.list.length) set.mesh.computeLineDistances();
       set.mat.opacity=(isoId||crossOn||trail)?0.7:set.dashed?0.34:0.28;
     });
+    const mids=[]; lowLinks.forEach(l=>{ if(linkOff(l)) return; const A=P[l.source], B=P[l.target]; mids.push((A.x+B.x)/2,(A.y+B.y)/2,(A.z+B.z)/2); });
+    lowGeo.setAttribute('position',new THREE.Float32BufferAttribute(mids,3));
     document.querySelectorAll('#synkey [data-synl]').forEach(b=>b.setAttribute('aria-pressed',String(!hidden.has(b.dataset.synl==='x'?'x':+b.dataset.synl))));
   };
-  const iso=id=>{ trail=null; isoId=id||null; sets=isoId?synSets(links,isoId,mode):null; restyle(); };
+  const iso=id=>{ trail=null; isoId=id||null; sets=isoId?synSets(view.links,isoId,mode):null; restyle(); };
   const hl=layer=>{ trail=null; isoId=null; sets=null; hlLayer=layer||null; if(layer) hidden.delete(layer); restyle(); };
-  const sourceLinks=a=>(a||[]).map(x=>typeof x==='string'?meta({s:[x]}):x.url?`<a class="src" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)).join(' ');
-  const detail=n=>{
-    const sup=links.filter(l=>l.target===n.id).map(l=>byId[l.source]), buy=links.filter(l=>l.source===n.id).map(l=>byId[l.target]);
-    const list=(arr,none)=>arr.length?arr.slice(0,40).map(x=>esc(x.name)+(x.illustrative!==n.illustrative?(x.illustrative?' <small>(illustrative)</small>':' <small>(real record)</small>'):'')).join('<br>')+(arr.length>40?`<br><small>and ${arr.length-40} more</small>`:''):`<small>${none}</small>`;
-    const trace=mode==='direct'?'':`<p class="note">${SYN_MODES.find(m=>m[0]===mode)[1]} trace, whole path: ${[mode!=='down'?`${sets.up.size} points upstream`:'',mode!=='up'?`${sets.down.size} points downstream`:''].filter(Boolean).join(' and ')}. The lists below are direct links only.</p>`;
-    const facts=n.illustrative?'<p class="note">Invented for illustration. Not a company and not a link to any real firm. The real companies for each layer are in the readout.</p>'
-      :`${n.flags?`<p><b>Flags</b><br>${n.flags.map(esc).join('<br>')}</p>`:''}<p class="note">Sources: ${sourceLinks(n.sources)||'none recorded'}</p>`;
-    const t=netTags(n.id);
-    info.innerHTML=`<b>${esc(n.name)}</b> ${netPill(n)}<br><small>${n.hub?'Layers '+esc((n.at||[]).join(', ')):'Layer '+n.layer} · ${esc(n.stage)} · ${esc(n.iso)} · ${n.deg} links</small>${t?`<p class="note">Your tag: <b>${esc(t.tag)}</b>${t.note?' · '+esc(t.note):''}</p>`:''}${trace}`+
-      `<p><b>Buys from (demand): ${sup.length} providers</b><br>${list(sup,'None in this model: the chain starts here, so this point has fewer than 3 providers.')}</p>`+
-      `<p><b>Sells to (supply): ${buy.length} buyers</b><br>${list(buy,'None in this model: the chain ends here, so this point has fewer than 3 buyers.')}</p>`+
-      facts+`<button type="button" class="pbtn" data-tagnode="${esc(n.id)}">Tag this point</button>`;
+  const sourceLinks=a=>(a||[]).map(x=>typeof x==='string'?meta({s:[x]}):x.url?`<a class="src" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)).join('<br>');
+  const layerText=n=>n.hub?'Layers '+(n.at||[]).join(', '):n.layer?(()=>{ const l=netLayers().find(x=>x.n===n.layer); return l&&l.key?`${l.key} ${l.name}`:'Layer '+n.layer; })():netNullName();
+  const evidenceHtml=l=>(l.evidence||[]).map(v=>`<div class="ev">${esc(v.claim)}${v.limitation?`<br><small>Limit: ${esc(v.limitation)}</small>`:''}<br><small>${v.url?`<a class="src" href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.title||v.url)}</a>`:esc(v.title||v.kind)}${v.date?' · '+esc(v.date):''}${(v.sayariIds||[]).length?' · Sayari ids: '+v.sayariIds.map(esc).join(', '):''}</small>${(v.urls||[]).map((u,i)=>` <a class="src" href="${esc(u)}" target="_blank" rel="noopener">record ${i+1}</a>`).join('')}</div>`).join('');
+  const linkItem=(l,other)=>{
+    const o=byId[other];
+    return `<li>${esc(o.name)}${o.illustrative?' <small>(illustrative)</small>':''}${l.confidence?` <span class="conf${l.confidence==='low'?' low':''}">${l.confidence==='low'?'LOW CONFIDENCE':esc(l.confidence)}</span>`:''}${l.illustrative?' <small>invented link</small>':''}${l.what?`<br><small>${esc(l.what)}${l.relationship&&l.relationship!=='direct'?' · '+esc(l.relationship):''}</small>`:''}${l.pathLength!=null?`<br><small>Path length ${l.pathLength}; Sayari edge types: ${(l.edgeTypes||[]).map(esc).join(', ')}</small>`:''}${l.evidence?`<details><summary>Evidence, verified ${esc(l.verified||'')}</summary>${evidenceHtml(l)}${l.note?`<p class="note">${esc(l.note)}</p>`:''}</details>`:''}</li>`;
   };
-  const show=n=>{ if(!n) return; zoomId=n.id; sweepAt=null; hidden.delete(synKeyOf(n)); iso(n.id); detail(n); netEmit('select',n.id); };
-  const clearFilters=()=>{ hidden.clear(); if(realOnly) setRealOnly(false); restyle(); };
-  const unselect=()=>{ zoomId=null; sweepAt=null; hl(lsel); info.innerHTML=HINT; };
+  const GROUPS=[['supplies','in','Buys from (providers)'],['supplies','out','Sells to (buyers)'],['invests','in','Investors'],['invests','out','Invests in'],['owns','in','Owned or controlled by'],['owns','out','Owns or controls'],
+    ['distributes','in','Distributed by'],['distributes','out','Distributes'],['trade_record','both','Name-matched trade records (not supplier relationships)'],['watchlist_path','both','Watchlist screening paths (not supplier relationships, not a finding of wrongdoing)']];
+  const connections=n=>{
+    const mine=links.filter(l=>l.source===n.id||l.target===n.id), visible=mine.filter(l=>shownLinks.has(l)), hiddenCount=mine.length-visible.length;
+    const html=GROUPS.map(([rel,dir,title])=>{
+      const a=visible.filter(l=>SCNet.relOf(l)===rel&&(dir==='both'||(dir==='in'?l.target===n.id:l.source===n.id)));
+      if(!a.length&&!(rel==='supplies'&&!currentNet().meta.layers)) return '';
+      const other=l=>l.source===n.id?l.target:l.source;
+      return `<p><b>${title}: ${a.length}</b></p>${a.length?`<ul class="conns" data-rel="${rel}">${a.slice(0,40).map(l=>linkItem(l,other(l))).join('')}</ul>${a.length>40?`<p class="note">and ${a.length-40} more</p>`:''}`:`<p class="note">None in this model: the chain ${dir==='in'?'starts':'ends'} here, so this point has fewer than 3 ${dir==='in'?'providers':'buyers'}.</p>`}`;
+    }).join('');
+    return html+(hiddenCount?`<p class="note">${hiddenCount} more link${hiddenCount>1?'s are':' is'} hidden by the link filters above.</p>`:'');
+  };
+  const records=n=>{
+    if(n.illustrative) return '<p class="note">Invented for illustration. Not a company and not a link to any real firm. It carries no flag, source or fact.</p>';
+    const rows=[['Country',n.iso?`${n.iso}${n.countryBasis?' · basis: '+n.countryBasis:''}`:''],['Tiers (supply steps from Anthropic)',(n.tiers||[]).join(', ')],['Resolution in Sayari',n.resolution],['Verified',n.verified]]
+      .filter(r=>r[1]).map(([k,v])=>`<small>${k}:</small> ${esc(v)}`).join('<br>');
+    const sayari=n.sayariId?`<small>Sayari id:</small> ${n.sayariUrl?`<a class="src" href="${esc(n.sayariUrl)}" target="_blank" rel="noopener">${esc(n.sayariId)}</a>`:esc(n.sayariId)}`:(n.flagsStatus?'<small>Sayari id:</small> none resolved':'');
+    const flags=n.flags||n.flagsStatus?`<p><b>Sayari flags</b> <small>(${esc(n.flagsStatus||'as recorded')})</small><br>${typeof n.sanctioned==='boolean'?`sanctioned: ${n.sanctioned?'yes':'no'} · pep: ${n.pep?'yes':'no'}<br>`:''}${n.flags?`<span class="flags">${n.flags.map(esc).join(', ')}</span><br><small>Labels exactly as Sayari returns them. Several describe a country, an index or a link further away. None is a finding of wrongdoing.</small>`:'<small>No labels recorded. This is not a clearance.</small>'}</p>`:'';
+    return `<p>${[sayari,rows].filter(Boolean).join('<br>')}</p>${n.note?`<p class="note">${esc(n.note)}</p>`:''}${flags}<p class="note">Sources:<br>${sourceLinks(n.sources)||'none recorded'}</p>`;
+  };
+  const detail=n=>{
+    const trace=mode==='direct'?'':`<p class="note">${SYN_MODES.find(m=>m[0]===mode)[1]} trace along supply links, whole path: ${[mode!=='down'?`${sets.up.size} points upstream`:'',mode!=='up'?`${sets.down.size} points downstream`:''].filter(Boolean).join(' and ')}. The lists below are direct links only.</p>`;
+    const t=netTags(n.id);
+    info.innerHTML=`<b>${esc(n.name)}</b> ${netPill(n)}<br><small>${esc(layerText(n))}${n.stage&&!currentNet().meta.layers?' · '+esc(n.stage):''} · ${esc(n.iso||'country not recorded')} · ${n.deg} links</small>${t?`<p class="note">Your tag: <b>${esc(t.tag)}</b>${t.note?' · '+esc(t.note):''}</p>`:''}${trace}`+
+      records(n)+connections(n)+`<button type="button" class="pbtn" data-tagnode="${esc(n.id)}">Tag this point</button>`;
+  };
+  const show=n=>{ if(!n) return; if(!shownIds.has(n.id)){ info.innerHTML=`<p class="note">${esc(n.name)} is hidden by the link filters above.</p>`; return; } zoomId=n.id; sweepAt=null; hidden.delete(synKeyOf(n)); iso(n.id); detail(n); netEmit('select',n.id); };
+  const clearFilters=()=>{ hidden.clear(); if(netView.realOnly) setRealOnly(false); restyle(); };
+  const unselect=()=>{ zoomId=null; sweepAt=null; hl(chainToNet(lsel)); info.innerHTML=HINT; };
   const reset=()=>{ hidden.clear(); zoomK=1; G.rotation.set(0,0,0); const q=$('#synq'); if(q) q.value=''; const r=$('#synres'); if(r) r.innerHTML=''; unselect(); };
   const zoomBy=f=>{ zoomK=Math.max(0.3,Math.min(2.2,zoomK*f)); };
 
@@ -1258,13 +1365,13 @@ function drawSynth(){
   $('#synkey').onclick=e=>{
     const b=e.target.closest('button'); if(!b) return; tourUser();
     if(b.id==='synall') hidden.clear();
-    else if(b.id==='synnone'){ D.chain14.layers.forEach(l=>hidden.add(l.n)); hidden.add('x'); }
+    else if(b.id==='synnone'){ netLayers().forEach(l=>hidden.add(l.n)); hidden.add('x'); }
     else { const k=b.dataset.synl==='x'?'x':+b.dataset.synl; if(hidden.has(k)) hidden.delete(k); else hidden.add(k); }
     if(zoomId&&hidden.has(synKeyOf(byId[zoomId]))) unselect(); else restyle();
   };
-  const find=()=>{ const q=$('#synq').value.trim().toLowerCase(); return q?nodes.filter(n=>!(realOnly&&n.illustrative)&&n.name.toLowerCase().includes(q)).slice(0,8):[]; };
+  const find=()=>{ const q=$('#synq').value.trim().toLowerCase(); return q?nodes.filter(n=>shownIds.has(n.id)&&(n.name.toLowerCase().includes(q)||(n.id.length>2&&!n.id.startsWith('s_')&&n.id===q))).slice(0,8):[]; };
   const pickFound=n=>{ tourUser(); $('#synq').value=n.name; $('#synres').innerHTML=''; show(n); };
-  $('#synctl').oninput=e=>{ if(e.target.id!=='synq') return; const f=find(); $('#synres').innerHTML=f.length?f.map(n=>`<button type="button" class="pbtn" data-synfind="${n.id}">${esc(n.name)}</button>`).join(''):(e.target.value.trim()?'<small>No point with that name.</small>':''); };
+  $('#synctl').oninput=e=>{ if(e.target.id!=='synq') return; const f=find(); $('#synres').innerHTML=f.length?f.map(n=>`<button type="button" class="pbtn" data-synfind="${esc(n.id)}">${esc(n.name)}</button>`).join(''):(e.target.value.trim()?'<small>No point in view with that name. Check the link filters.</small>':''); };
   $('#synctl').onkeydown=e=>{ if(e.target.id!=='synq') return; if(e.key==='Enter'){ const f=find(); if(f[0]) pickFound(f[0]); e.preventDefault(); } else if(e.key==='Escape'){ e.target.value=''; $('#synres').innerHTML=''; } };
   $('#synctl').onclick=e=>{
     const b=e.target.closest('button'); if(!b) return;
@@ -1286,7 +1393,7 @@ function drawSynth(){
   const onMove=e=>{
     if(drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); G.rotation.y+=dx*0.006; G.rotation.x=Math.max(-1.4,Math.min(1.4,G.rotation.x+dy*0.006)); drag={x:e.clientX,y:e.clientY}; return; }
     const n=hit(e); c.style.cursor=n?'pointer':'grab'; tip.hidden=!n;
-    if(n){ const r=c.getBoundingClientRect(); tip.textContent=`${n.name} · ${n.hub?'cross-layer':'layer '+n.layer} · ${n.illustrative?'synthetic':'real record'}`; tip.style.left=Math.min(e.clientX-r.left+12,Math.max(0,r.width-220))+'px'; tip.style.top=(e.clientY-r.top+12)+'px'; }
+    if(n){ const r=c.getBoundingClientRect(); tip.textContent=`${n.name} · ${layerText(n)} · ${n.illustrative?'illustrative':'real record'}`; tip.style.left=Math.min(e.clientX-r.left+12,Math.max(0,r.width-220))+'px'; tip.style.top=(e.clientY-r.top+12)+'px'; }
   };
   const onUp=e=>{ if(drag&&moved<5){ const n=hit(e); if(n){ tourUser(); show(n); } } drag=null; };
   const onCancel=()=>{ drag=null; };
@@ -1315,15 +1422,19 @@ function drawSynth(){
       t.style.transform=`translate(${((v.x*0.5+0.5)*w+6).toFixed(1)}px,${((-v.y*0.5+0.5)*h-7).toFixed(1)}px)`;
     });
   };
-  SYN={hl,show,iso,sweep:l=>{ zoomId=null; const sp=synSpine((l-1)/13); sweepAt=new THREE.Vector3(sp.x,sp.y,0); },pt:(l,k)=>nodes.filter(q=>q.layer===l)[k]||nodes[0],providers:id=>links.filter(x=>x.target===id).map(x=>byId[x.source]),clearFilters,
-    refresh:()=>{ if(zoomId&&off(byId[zoomId])) unselect(); else restyle(); },
+  SYN={hl,show,iso,sweep:l=>{ zoomId=null; const sp=synSpine((l-1)/Math.max(1,layerCount-1)); sweepAt=new THREE.Vector3(sp.x,sp.y,0); },pt:(l,k)=>nodes.filter(q=>q.layer===l)[k]||nodes[0],focal:()=>nodes.find(q=>q.focal)||nodes[0],
+    /* the point in a layer with the most supply providers in view */
+    hubOf:l=>{ const n=l=>view.links.filter(x=>SCNet.isSupply(x)&&x.target===l.id).length; return nodes.filter(q=>q.layer===l&&shownIds.has(q.id)).sort((a,b)=>n(b)-n(a))[0]||nodes.find(q=>q.focal)||nodes[0]; },
+    providers:id=>view.links.filter(x=>SCNet.isSupply(x)&&x.target===id).map(x=>byId[x.source]),clearFilters,
+    refresh:()=>{ view=netShown(); shownIds=new Set(view.nodes.map(n=>n.id)); shownLinks=new Set(view.links);
+      if(zoomId&&off(byId[zoomId])) unselect(); else { if(isoId){ sets=synSets(view.links,isoId,mode); if(zoomId) detail(byId[zoomId]); } restyle(); } },
     /* walk tour: light the ids in order, newest brightest; fly:id moves the camera there, depth scales the distance */
     walk:(ids,fly,depth)=>{ isoId=null; sets=null; trail=ids&&ids.length?ids.slice():null; zoomId=fly&&byId[fly]?fly:null; sweepAt=null; zoomK=depth||1; restyle(); },
     detail:id=>{ if(byId[id]&&trail){ const keep=sets; sets={up:new Set(),down:new Set()}; const m=mode; mode='direct'; detail(byId[id]); mode=m; sets=keep; } },
     drive:d=>{ drive=d; },
     end:()=>{ drive=null; zoomK=1; unselect(); },
     stats:()=>({frames,calls:renderer.info&&renderer.info.render?renderer.info.render.calls:null,geometries:geos.size,orbit:G.rotation.y,zoomId,trail:trail?trail.slice():null})};
-  hl(lsel);
+  hl(chainToNet(lsel));
   info.innerHTML=HINT;
   const loop=()=>{ if(dead||!el.isConnected) return;
     const ease=reduce?1:0.08; frames++;
@@ -1338,7 +1449,7 @@ function drawSynth(){
   loop();
 }
 
-/* ---- Guided demo of the synthetic network: autoplays; any layer or point click pauses it ---- */
+/* ---- Guided demo of the 3D network: autoplays; any layer or point click pauses it ---- */
 const TOUR_MS=7000, TOUR_SWEEP_MS=500, TOUR_LAYER=7;
 const TOUR_PRODUCTS={1:['mineral'],2:['gas','resist'],3:['quartz'],4:['euv','resist'],5:['layout'],7:['wafer'],8:['hbm'],9:['package','substrate']};
 let tourState='idle', tourQuiet=false, tourI=0, tourPend=null;
@@ -1373,20 +1484,21 @@ function tourStop(){
 const TOUR_STEPS=[
  {title:'Anthropic', run(next){
    tourClearLayer();
-   const rec=(D.graph.nodes||[]).find(x=>x.id==='A')||{}, pt=SYN.pt(13,0);
+   const rec=(D.graph.nodes||[]).find(x=>x.id==='A')||{}, pt=SYN.focal();
    SYN.show(pt);
    tourSay(`<h3 class="coh">1. ${esc(rec.label||'Anthropic, PBC')}</h3>
      <p>Anthropic is an AI company. It trains and runs frontier models (the most capable AI systems) and buys chips, memory, servers and data-centre capacity from the layers below it.</p>
      <p class="note"><b>About the real company, from the records:</b> ${esc(rec.note||'none')}</p>
-     <p class="note">${netPill(pt)} The point in view is ${pt&&pt.illustrative===false?'a record in layer 13':'an invented stand-in for layer 13; its links are invented too'}.</p>`);
+     <p class="note">${netPill(pt)} The point in view is ${pt&&pt.illustrative===false?'the real record for this company; the links shown are the confirmed and high-confidence ones':'an invented stand-in; its links are invented too'}.</p>`);
    tourLater(TOUR_MS,next);
  }},
- {title:'Fourteen layers', run(next){
-   const L=D.chain14.layers;
+ {title:'The layers', run(next){
+   const own=currentNet().meta.layers, L=netLayers(), count=l=>currentNet().nodes.filter(q=>q.layer===l.n);
    const tick=k=>{ const l=L[k-1]; SYN.hl(l.n); SYN.sweep(l.n);
-     tourSay(`<h3 class="coh">2. Fourteen layers</h3>
+     const here=count(l), about=own?`${here.filter(q=>!q.illustrative).length} real and ${here.filter(q=>q.illustrative).length} illustrative points are assigned to this layer.`:l.desc;
+     tourSay(`<h3 class="coh">2. The layers</h3>
        <p class="note">Terms: fab = chip factory; EDA = electronic design automation (chip design software); HBM = high-bandwidth memory; EUV = extreme ultraviolet light, used to print the finest chip features.</p>
-       <p><b>Layer ${l.n} of 14: ${esc(l.name)}</b></p><p>${esc(l.desc)}</p>`);
+       <p><b>Layer ${k} of ${L.length}: ${esc(l.name)}</b></p><p>${esc(about)}</p>`);
      tourLater(TOUR_SWEEP_MS, k<L.length?()=>tick(k+1):next); };
    tick(1);
  }},
@@ -1398,19 +1510,24 @@ const TOUR_STEPS=[
    tourLater(TOUR_MS,next);
  }},
  {title:'Tear down its inputs', run(next){
-   const L=D.chain14.layers[TOUR_LAYER-1], n=SYN.pt(TOUR_LAYER,0);
+   const L=D.chain14.layers[TOUR_LAYER-1], own=currentNet().meta.layers, n=own?SYN.hubOf(chainToNet(TOUR_LAYER)):SYN.pt(TOUR_LAYER,0);
    SYN.show(n);
    const sup=SYN.providers(n.id);
-   const list=sup.length?sup.map(x=>esc(x.name)+(x.hub?' <small>(cross-layer)</small>':'')).join('<br>'):`<small>None: this point sits at the start of the chain in this model.</small>`;
+   const list=sup.length?sup.slice(0,12).map(x=>esc(x.name)+(x.hub?' <small>(cross-layer)</small>':'')).join('<br>')+(sup.length>12?`<br><small>and ${sup.length-12} more</small>`:''):`<small>${own?'None among the links in view.':'None: this point sits at the start of the chain in this model.'}</small>`;
    const prods=(TOUR_PRODUCTS[TOUR_LAYER]||[]).map(k=>prodById[k]).filter(Boolean);
    const prodHtml=prods.length?prods.map(p=>`<p><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''}</p>`).join(''):`<p class="note">No product in the data matches layer ${L.n}, so none is shown.</p>`;
    tourSay(`<h3 class="coh">4. Tear down its inputs</h3>
-     <p>One point in layer ${L.n} is zoomed in. Everything else is dimmed except that point and its direct providers and buyers.</p>
-     <p><b>Inputs from layer ${L.n-1}</b> ${netPill(n)}<br>${list}</p>
+     <p>${esc(n.name)} is zoomed in. Everything else is dimmed except that point and its direct providers and buyers.</p>
+     <p><b>${own?'Its direct providers':'Inputs from layer '+(L.n-1)}</b> ${netPill(n)}<br>${list}</p>
      <p><b>Products for this layer</b></p>${prodHtml}`);
    tourLater(TOUR_MS,next);
  }},
  {title:'Summary', run(next){
+   if(currentNet().meta.layers){
+     tourSay(`<h3 class="coh">5. Summary</h3>
+     <p>Solid points and lines are real records with their evidence; wireframe points and dashed lines are invented to fill layers with no real supplier. The default view keeps confirmed and high-confidence links. Trade records and screening paths are not supplier relationships and stay off until you switch them on. The research has gaps, listed above the network.</p>`);
+     tourLater(TOUR_MS,next); return;
+   }
    tourSay(`<h3 class="coh">5. Summary</h3>
      <p>The chain is mapped only to direct providers: each point is linked to the points one layer back. Sanctioned or flagged parties and shell companies sit beyond these steps and are not shown here. The synthetic points are invented for illustration; they are not companies and do not show any real firm's suppliers.</p>`);
    tourLater(TOUR_MS,next);
@@ -1700,10 +1817,11 @@ function legendRender(){
   el.innerHTML=D.chain14.layers.map(l=>`<button class="lgrow" data-lay="${l.n}" aria-pressed="${lsel===l.n}"><b>${l.n}</b><span>${esc(l.name)}${l.choke?' <em>chokepoint</em>':''}</span></button>`).join('');
 }
 function clearLayer(){ lsel=null; legendRender(); if(SYN) SYN.hl(null); }
+
 function setLayer(n){
   if(!tourQuiet) tourUser();
   if(lsel===n){ clearLayer(); drawRead(); return; }
-  sel=null; rmode=null; lsel=n; legendRender(); if(SYN) SYN.hl(n);
+  sel=null; rmode=null; lsel=n; legendRender(); if(SYN) SYN.hl(chainToNet(n));
   drawRail(); drawRead(); if(vmode!=='hardware') paint();
   if(LAYOUT&&!tourQuiet) LAYOUT.readChanged('Layer '+n);
 }
@@ -1713,7 +1831,7 @@ function layerRead(n){
   $('#read').innerHTML=`<p style="margin:0 0 6px"><button class="pbtn" data-back="1">← Overview</button></p>
    <h2 class="lbl">Layer ${L.n} of 14${L.choke?' · chokepoint':''}</h2><h3>${esc(L.name)}</h3>
    <p class="role" style="color:var(--fg)">${esc(L.desc)}</p>
-   <p class="note">In the synthetic 3D network further down, the synthetic firms in this layer are lit up. The real companies are listed below, each with the links the sources record.</p>
+   <p class="note">In the 3D network further down, the points in the closest layer are lit up (real and illustrative are drawn differently). The real companies are listed below, each with the links the sources record.</p>
    ${L.models.length?L.models.map(k=>`<div class="tvcard" style="margin-top:10px"><h3>${esc(modelName(k))}</h3><div class="chainview" data-cview="${esc(k)}" style="height:260px;position:relative"></div></div>`).join(''):'<p class="note">No 3D component model is built for this layer yet.</p>'}
    <hr><h2 class="lbl">Real companies in this layer (${cos.length})</h2>
    ${cos.map(coRow).join('')||'<p class="note">No company in data.json is mapped to this layer yet.</p>'}
@@ -2520,15 +2638,16 @@ if(window.StageLayout) LAYOUT=StageLayout();
 if(window.StageKey) KEY=StageKey({D,esc,reduce,host:$('#stagekey'),mainTier,visible,stopNos,flows,state:()=>({vmode,sel,trace:TR(),active,earth,earthColours:EARTH_COL})});
 drawRail(); drawRead(); legendRender(); initGlobe(); paint(); renderLayers(); initInvest(); route(); initViewsTour();
 $('#netreal').addEventListener('change',e=>setRealOnly(e.target.checked));
-netLabel();
+document.querySelectorAll('[data-netview]').forEach(x=>x.addEventListener('change',()=>{ tourUser(); setView({[x.dataset.netview]:x.checked}); }));
+netLabel(); netGaps();
 let selected=null; netBus.push((type,id)=>{ if(type==='select') selected=id; else if(type==='network') selected=null; });
 if(window.SCWalk){
-  const walk=SCWalk({host:$('#walkpanel'),esc,reduce,net:currentNet,realOnly:()=>realOnly,view:()=>SYN,selected:()=>selected,
+  const walk=SCWalk({host:$('#walkpanel'),esc,reduce,net:currentNet,shown:netShown,realOnly:()=>netView.realOnly,view:()=>SYN,selected:()=>selected,
     stopDemo:()=>tourPause('Paused: the walk tour is running.')});
   walkStop=walk.stop; walkInput=walk.userInput; netBus.push(type=>{ if(type==='filter') walk.stop(); });
 }
 if(window.SCTools&&window.SCFacts){
-  const TOOLS=SCTools.mount($('#workbench'),{D,esc,meta,GRADE,reduce,facts:SCFacts.build(D),net:currentNet,realOnly:()=>realOnly,view:()=>SYN,
+  const TOOLS=SCTools.mount($('#workbench'),{D,esc,meta,GRADE,reduce,facts:SCFacts.build(D),net:currentNet,shown:netShown,realOnly:()=>netView.realOnly,view:()=>SYN,
     selected:()=>selected,setNetwork,showOnEarth,hideEarth,on:f=>netBus.push(f),setTags:f=>{ netTags=f; if(SYN) SYN.refresh(); }});
   window.SC_TOOLS=TOOLS; TOOLS.open('materials');
 }

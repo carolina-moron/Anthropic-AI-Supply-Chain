@@ -53,7 +53,7 @@ SCTools.register({id:'mines',title:'Mines and Earth',order:2,mount(page,env){
       <div class="pbtns"><button type="button" class="pbtn" id="earthShow">Show these on the globe</button><button type="button" class="pbtn" id="earthBack">Back to the chain view</button></div>
       <p class="note" id="earthMsg" aria-live="polite">Each dot sits at the country's centre point, not at a site. Network points that are invented are never placed on the Earth.</p>
       <div class="toolwrap"><table><tr><th>Country</th><th>Kind</th><th>Why it is shown</th></tr>
-      ${places(env).map(p=>`<tr><td>${esc(p.country)}</td><td>${p.extraction?'Extraction recorded':'Share or record, no extraction'}</td><td>${p.why.map(esc).join('<br>')}</td></tr>`).join('')}</table></div>`;
+      ${places(env).map(p=>`<tr><td>${esc(p.country)}</td><td>${p.extraction?'Extraction recorded':'Share or record, no extraction'}</td><td>${p.why.slice(0,10).map(esc).join('<br>')}${p.why.length>10?`<br><small>and ${p.why.length-10} more</small>`:''}</td></tr>`).join('')}</table></div>`;
   };
   page.addEventListener('click',e=>{
     const msg=page.querySelector('#earthMsg');

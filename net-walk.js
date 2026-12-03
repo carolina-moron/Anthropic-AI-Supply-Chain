@@ -18,7 +18,7 @@ window.SCWalk=function(env){
   NUM.forEach(([k,, , , ,v])=>{ cfg[k]=v; });
   let state='idle', timer=0, idle=0, queue=[], cycle=0, zoomAt=0;
 
-  const graph=()=>{ const net=env.net(); return env.realOnly()?SCNet.realOnly(net):net; };
+  const graph=()=>env.shown(); /* only what the link filters leave in view; walks follow supply links */
   const pick=a=>a[Math.floor(Math.random()*a.length)];
 
   /* one walk: follow supply links (or against them), never visiting a point twice */
@@ -41,7 +41,7 @@ window.SCWalk=function(env){
   }
   function zoomFrames(g){
     if(!g.nodes.length) return [];
-    const deg=new Map(); g.links.forEach(l=>[l.source,l.target].forEach(x=>deg.set(x,(deg.get(x)||0)+1)));
+    const deg=new Map(); g.links.filter(SCNet.isSupply).forEach(l=>[l.source,l.target].forEach(x=>deg.set(x,(deg.get(x)||0)+1)));
     const top=[...g.nodes].sort((a,b)=>(deg.get(b.id)||0)-(deg.get(a.id)||0));
     return [0,1,2].map(()=>{
       const n=cfg.targets==='systemic'?top[zoomAt++%Math.min(top.length,12)]:pick(g.nodes);
@@ -68,7 +68,7 @@ window.SCWalk=function(env){
     const f=queue.shift();
     if(!f){
       if(graph().nodes.length&&cfg.orbit&&!cfg.walk&&!cfg.zoom){ say('Orbit only.'); const v=env.view(); if(v) v.walk(null,null,1); return false; }
-      say(graph().nodes.length?'Nothing to visit: switch on the supply-path walk, zoom visits or orbit.':'Nothing to walk: there are no points in view. Switch off "Real data only".'); return false;
+      say(graph().nodes.length?'Nothing to visit: switch on the supply-path walk, zoom visits or orbit.':'Nothing to walk: there are no points in view. Check "Real data only" and the link filters.'); return false;
     }
     const v=env.view();
     if(v){ orbit(); v.walk(f.trail,f.id,cfg.zoomDepth); v.detail(f.id); }
