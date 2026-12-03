@@ -1715,7 +1715,7 @@ function hwModelTools(id,v){
 function hwBarHtml(){
   const b=(attr,text,extra='')=>`<button type="button" class="pbtn" ${attr} ${extra}>${text}</button>`;
   return `<div class="pbtns" role="group" aria-label="Teardown stage">${b('id="hwprev"','← Previous')}${HW_STAGES.map((n,i)=>b(`data-hwstep="${i}"`,`${i+1}. ${n}`,'aria-pressed="false"')).join('')}${b('id="hwnext"','Next →')}</div>
-   <div class="pbtns">${b('id="hwplay"','▶ Play teardown')}${b('id="hwiso"','Isolate selection','aria-pressed="false"')}${b('id="hwfans" data-hwkeep="1"','Fans','aria-pressed="false"')}${b('id="hwriskbtn"','Risk view','aria-pressed="false"')}<label class="lbl" data-hwkeep="1">Speed <select id="hwspeed">${HW_SPEEDS.map(v=>`<option value="${v}"${v===hwSpeed?' selected':''}>${v}×</option>`).join('')}</select></label><label class="lbl" data-hwkeep="1"><input type="checkbox" id="hwauto"${hwAuto?' checked':''}> Resume after ${HW_IDLE_MS/1000} s idle</label><span class="lbl">View</span>${HW_VIEWS.map(([id,n])=>b(`data-hwview="${id}"`,n,'aria-pressed="false"')).join('')}</div>`;
+   <div class="pbtns">${b('id="hwplay"','▶ Play teardown')}${b('id="hwiso"','Isolate selection','aria-pressed="false"')}${b('id="hwfans" data-hwkeep="1"','Fans','aria-pressed="false"')}${b('id="hwrowbtn" data-hwkeep="1"','Rack row','aria-pressed="false"')}${b('id="hwriskbtn"','Risk view','aria-pressed="false"')}<label class="lbl" data-hwkeep="1">Speed <select id="hwspeed">${HW_SPEEDS.map(v=>`<option value="${v}"${v===hwSpeed?' selected':''}>${v}×</option>`).join('')}</select></label><label class="lbl" data-hwkeep="1"><input type="checkbox" id="hwauto"${hwAuto?' checked':''}> Resume after ${HW_IDLE_MS/1000} s idle</label><span class="lbl">View</span>${HW_VIEWS.map(([id,n])=>b(`data-hwview="${id}"`,n,'aria-pressed="false"')).join('')}</div>`;
 }
 function hwStageIndex(){ return Math.round(hwUI.f*(HW_STAGES.length-1)); }
 function hwLog(){
@@ -1898,6 +1898,7 @@ function hwRender(){
    <label class="lbl" style="display:block;font-size:12px;margin:8px 0 4px">Teardown: slide to take the product apart and see its parts <input id="hwexp" type="range" min="0" max="100" value="0" style="width:100%;margin-top:4px"></label>
    <div class="pkeys" id="hwk"></div>
    <div id="hwrisknote"></div>
+   <div id="hwrow"></div>
    <p class="note">Keys while this view is on screen: 1–5 views, space play or pause, I isolate, R risk view, Esc clear, ← → stages. Teardown controls modelled on <a href="https://github.com/yorkerhodes3/teardown-3D" target="_blank" rel="noopener">teardown-3D</a> by yorkerhodes3 (MIT licence).</p>
    <p class="role" style="color:var(--fg);font-size:14px;margin:8px 0 0"><b>${esc(p.name)}.</b> ${esc(p.what)}${p.used?` <b>Used for:</b> ${esc(p.used)}`:''} <a href="#hardware">Full hardware page below →</a></p></div>
    <div class="hwside" id="hwside"></div></div>`;
@@ -2358,7 +2359,7 @@ function initViewsTour(){
   document.getElementById('viewsTour').addEventListener('click',go);
 }
 /* what the add-on tools may see and do */
-if(window.HwExtras) HWX=HwExtras({D,$,esc,GRADE,reduce,cName,prodById,PRODUCTS,
+if(window.HwExtras) HWX=HwExtras({D,$,esc,GRADE,reduce,cName,prodById,PRODUCTS,RACK_MODELS,RACK_NODES,SCHEMA_NODES,
   state:()=>({p:hwCur,keys:hwKeys,model:hwModel,view:hwTop,sel:(hwPk&&hwCur&&hwPk.pid===hwCur.id)?hwPk.i:null,
     flagged:hwKeys.map(k=>hwUI.risk&&!!hwRiskRecords(k).length)}),
   pick:hwPick});

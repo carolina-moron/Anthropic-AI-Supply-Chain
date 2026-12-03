@@ -92,6 +92,73 @@ window.HwExtras=function(ctx){
     drop(){ if(mini){ mini.remove(); mini=null; } }
   });
 
+  /* ---- rack row: the site's four rack layouts side by side; click one to read it ---- */
+  let rowOn=false, rowSel='lenovo', row=null;
+  const U=.11, PITCH=2.5, COL={net:0x8f9bff,gpu:0xff6b62,srv:0x6fd3ff};
+  const nodesOf=id=>id==='lenovo'?ctx.RACK_NODES:(ctx.SCHEMA_NODES[id]||[]);
+  function rowDetail(){
+    const m=ctx.RACK_MODELS.find(x=>x.id===rowSel); if(!m) return '';
+    const byId=Object.fromEntries(((ctx.D.bom&&ctx.D.bom.parts)||[]).map(x=>[x.id,x]));
+    const nodes=nodesOf(rowSel), watts=nodes.reduce((a,n)=>a+(n.watts||0),0);
+    return `<b>${esc(m.name)}</b><p class="note">${esc(m.status)}. Server positions are illustrative.</p>
+      <ul>${nodes.map(n=>`<li>${esc(n.label)} · U${n.u}${n.h>1?'–'+(n.u+n.h-1):''} · ${n.watts!=null?esc(n.watts)+' W rated':'power not in the sources'}${n.parts.length?`<br><small>${n.parts.map(k=>byId[k]?esc(byId[k].part)+(byId[k].maker?' ('+esc(byId[k].maker)+')':''):'').filter(Boolean).join('; ')}</small>`:''}</li>`).join('')}</ul>
+      <p class="note">${watts?`Sum of rated draws in the BOM: ${(watts/1000).toFixed(2)} kW. Not a measurement.`:'Rated power is not in the sources for this layout.'}</p>`;
+  }
+  function rowScene(host){
+    if(!window.THREE) return null;
+    let renderer; try{ renderer=new THREE.WebGLRenderer({antialias:true,alpha:true}); }catch(e){ host.innerHTML='<div class="fallback">3D view needs WebGL. The racks can still be picked with the buttons above.</div>'; return null; }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); host.appendChild(renderer.domElement);
+    const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(32,1,.1,100), root=new THREE.Group();
+    scene.add(new THREE.HemisphereLight(0xcfe6ff,0x0a1120,1)); const dl=new THREE.DirectionalLight(0xffffff,.9); dl.position.set(4,6,8); scene.add(dl); scene.add(root);
+    const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:.4,roughness:.5},o||{}));
+    const box=(w,h,d,mat,x,y,z)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); return m; };
+    const H=42*U, cabinets=ctx.RACK_MODELS.map((m,i)=>{
+      const g=new THREE.Group(); g.position.x=(i-(ctx.RACK_MODELS.length-1)/2)*PITCH; g.userData.rack=m.id;
+      const frame=std(0x39465c);
+      [[-.9,-.8],[.9,-.8],[-.9,.8],[.9,.8]].forEach(([x,z])=>g.add(box(.08,H+.2,.08,frame,x,0,z)));
+      g.add(box(1.9,.08,1.7,frame,0,H/2+.1,0)); const floor=box(1.9,.08,1.7,std(0x39465c),0,-H/2-.1,0); g.add(floor);
+      nodesOf(m.id).forEach(n=>g.add(box(1.7,n.h*U-.02,1.5,std(COL[n.kind]||0x9fb4c9),0,-H/2+(n.u-1+n.h/2)*U,0)));
+      g.userData.floor=floor; root.add(g); return g;
+    });
+    const draw=()=>{ cabinets.forEach(g=>{ const on=g.userData.rack===rowSel; g.userData.floor.material.color.setHex(on?0x6fd3ff:0x39465c); g.userData.floor.scale.y=on?2.5:1; g.position.z=on?.5:0; }); renderer.render(scene,cam); };
+    const fit=()=>{ const w=host.clientWidth||600,h=host.clientHeight||260; renderer.setSize(w,h); cam.aspect=w/h;
+      const need=PITCH*ctx.RACK_MODELS.length/2+.3, t=Math.tan(16*Math.PI/180); cam.position.set(0,1.2,Math.max((H/2+.8)/t,need/(t*cam.aspect))); cam.lookAt(0,0,0); cam.updateProjectionMatrix(); draw(); };
+    root.rotation.y=-.28;
+    let down=null; const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(), cv=renderer.domElement;
+    const dn=e=>{ down={x:e.clientX,moved:0}; };
+    const mv=e=>{ if(!down) return; const d=e.clientX-down.x; down.moved+=Math.abs(d); down.x=e.clientX; root.rotation.y=Math.max(-1,Math.min(1,root.rotation.y+d*.006)); draw(); };
+    const up=e=>{ if(down&&down.moved<5){ const r=cv.getBoundingClientRect();
+        if(r.width&&r.height){ mouse.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1); scene.updateMatrixWorld(true); cam.updateMatrixWorld(); ray.setFromCamera(mouse,cam);
+          const hit=ray.intersectObjects(cabinets,true)[0]; let o=hit&&hit.object; while(o&&!o.userData.rack) o=o.parent; if(o) rowPick(o.userData.rack); } }
+      down=null; };
+    const cancel=()=>{ down=null; };
+    const list=[['pointerdown',dn],['pointermove',mv],['pointerup',up],['pointercancel',cancel],['pointerleave',cancel]];
+    list.forEach(([t,f])=>cv.addEventListener(t,f));
+    const ro=new ResizeObserver(fit); ro.observe(host); fit();
+    return {draw,root,dispose(){ ro.disconnect(); list.forEach(([t,f])=>cv.removeEventListener(t,f)); scene.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); }); renderer.dispose(); if(renderer.forceContextLoss) renderer.forceContextLoss(); cv.remove(); }};
+  }
+  function rowPick(id){
+    rowSel=id; const el=$('#hwrow'); if(!el) return;
+    el.querySelectorAll('[data-rowrack]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rowrack===id)));
+    $('#hwrowinfo').innerHTML=rowDetail(); if(row) row.draw();
+  }
+  function rowDrop(){ if(row){ row.dispose(); row=null; } const el=$('#hwrow'); if(el) el.innerHTML=''; }
+  function rowBuild(){
+    rowDrop();
+    const el=$('#hwrow'), b=$('#hwrowbtn'); if(b) b.setAttribute('aria-pressed',String(rowOn));
+    if(!el||!rowOn) return;
+    el.innerHTML=`<div class="rule"><span class="lbl">Rack row</span><p class="note">The rack layouts this site draws, side by side. Only the Lenovo one comes from a teardown BOM; the others are schematic. Click a rack or its button; drag to turn.</p>
+      <div class="pbtns" role="group" aria-label="Racks">${ctx.RACK_MODELS.map(m=>`<button type="button" class="pbtn" data-rowrack="${esc(m.id)}" data-hwkeep="1" aria-pressed="${m.id===rowSel}">${esc(m.name)}</button>`).join('')}</div>
+      <div class="viewer" id="hwrowv" style="height:260px"></div><div id="hwrowinfo">${rowDetail()}</div></div>`;
+    el.onclick=e=>{ const r=e.target.closest('[data-rowrack]'); if(r) rowPick(r.dataset.rowrack); };
+    row=rowScene($('#hwrowv'));
+  }
+  tools.push({
+    render:rowBuild,
+    click(b){ if(b.id==='hwrowbtn'){ rowOn=!rowOn; rowBuild(); } },
+    drop:rowDrop
+  });
+
   return {
     render(){ run('render'); },
     sync(){ run('sync'); },
