@@ -218,6 +218,8 @@ tr.hl td{background:#10405a!important;outline:1px solid var(--ice)}
 .slide.dense h2{font-size:34px}
 .slide.dense .banner{font-size:19px}
 
+.slide.dense .cards .card{line-height:1.13;gap:2px;padding:5px 12px}
+
 /* demos */
 .demo{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
 .demo .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:18px}
