@@ -108,6 +108,7 @@ function render(host,env){
      </ol>`],
    ['assess','Risk assessment summary',`
      <div data-live="risks" aria-live="polite"><p class="note">Reading the register from the assessment report…</p></div>
+     <p><b>Framing.</b> The aim is risk that is visible, bounded and accepted by an accountable person, not zero risk: &ldquo;A CISO’s responsibility in the age of agentic AI is not to achieve zero risk.&rdquo; (<a href="https://claude.com/resources/articles/ciso-guide-to-agentic-ai" target="_blank" rel="noopener">Clinton, Anthropic Deputy CISO, 17 July 2026</a>). Anthropic’s advice to other organisations: not evidence of its own controls, and no score relies on it.</p>
      <p><a class="hgo" href="#risk-dashboard">Open the risk dashboard</a></p>`],
    ['exec','Executive summary',`
      <ul>
