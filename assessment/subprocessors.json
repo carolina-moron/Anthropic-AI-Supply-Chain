@@ -1,0 +1,139 @@
+{
+ "url": "https://trust.anthropic.com/subprocessors",
+ "accessed": "2026-12-03",
+ "note": "Anthropic’s published subprocessor list, read 2026-12-03: 22 entries with function, location and products covered. The page shows no affiliates and no update date. A listing is a disclosed dependency, not a finding that any provider is insecure. The list covers firms that handle customer data; it is not the whole supply chain.",
+ "rows": [
+  [
+   "Google Cloud Platform",
+   "Cloud infrastructure",
+   "Worldwide",
+   "All products"
+  ],
+  [
+   "Amazon Web Services",
+   "Cloud infrastructure",
+   "Worldwide",
+   "All products"
+  ],
+  [
+   "Microsoft Azure",
+   "Cloud infrastructure",
+   "Worldwide",
+   "All products"
+  ],
+  [
+   "Cloudflare",
+   "Traffic routing (CDN)",
+   "Worldwide (local to customer)",
+   "All products"
+  ],
+  [
+   "Stripe",
+   "Billing",
+   "United States",
+   "Claude Pro and Max, Developer Platform, Claude for Work"
+  ],
+  [
+   "WorkOS",
+   "Security, single sign-on",
+   "United States",
+   "Claude for Work, Developer Platform"
+  ],
+  [
+   "Intercom",
+   "User support",
+   "United States",
+   "All except Claude for Government"
+  ],
+  [
+   "Nutun",
+   "User support",
+   "South Africa",
+   "All except Claude for Government"
+  ],
+  [
+   "Boldr",
+   "User support",
+   "Canada",
+   "All except Claude for Government"
+  ],
+  [
+   "Twilio",
+   "Analytics, email and SMS",
+   "United States",
+   "All except Claude for Government"
+  ],
+  [
+   "Iterable",
+   "Email communications",
+   "United States",
+   "All except Claude for Government"
+  ],
+  [
+   "Functional Software (Sentry)",
+   "Error handling, user support",
+   "United States",
+   "All except Claude for Government"
+  ],
+  [
+   "Sift",
+   "Fraud and abuse detection",
+   "United States",
+   "All except Claude for Government"
+  ],
+  [
+   "Arkose Labs",
+   "Fraud and abuse detection",
+   "United States",
+   "All except Claude for Government"
+  ],
+  [
+   "Brave Search",
+   "Web search",
+   "United States",
+   "All products"
+  ],
+  [
+   "ElevenLabs",
+   "Text to speech",
+   "United States",
+   "Claude for Work"
+  ],
+  [
+   "Palantir Federal Cloud Service",
+   "FedRAMP cloud",
+   "United States",
+   "Claude for Government"
+  ],
+  [
+   "TurboPuffer",
+   "Web search",
+   "United States",
+   "All except Claude for Government"
+  ],
+  [
+   "Persona",
+   "Fraud and abuse detection, identity verification",
+   "United States",
+   "Claude Free, Pro, Max"
+  ],
+  [
+   "Yoti",
+   "Fraud and abuse detection, identity verification",
+   "United Kingdom",
+   "Claude Free, Pro, Max"
+  ],
+  [
+   "Intuition Machines (hCaptcha)",
+   "Fraud and abuse detection",
+   "Worldwide",
+   "All except Claude for Government"
+  ],
+  [
+   "Parallel Web Systems",
+   "Web search",
+   "United States",
+   "All except Claude for Government"
+  ]
+ ]
+}

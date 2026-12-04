@@ -100,6 +100,15 @@ function html(net){
     ${others.length?`<details><summary>Other recorded investors, with no recorded supply link to Anthropic (${others.length})</summary><ul class="prv-grid">${others.map(card).join('')}</ul></details>`:''}`;
 }
 
+/* Anthropic's published subprocessor list, with location and product coverage */
+function subprocessors(el){
+  if(!el||typeof fetch!=='function') return;
+  Promise.resolve().then(()=>fetch('assessment/subprocessors.json')).then(r=>r.json()).then(d=>{
+    el.innerHTML=`<h3>Published subprocessors (${d.rows.length})</h3><p class="note">${esc(d.note)} ${link(d.url,'Source')}, accessed ${esc(d.accessed)}.</p>
+      <div style="overflow-x:auto"><table><thead><tr><th>Subprocessor</th><th>Function</th><th>Location</th><th>Products covered</th></tr></thead><tbody>${d.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }).catch(()=>{ el.innerHTML='<p class="note">The subprocessor list did not load; it is in the assessment report, tab 1.</p>'; });
+}
+
 function init(host,net){
   if(!host) return;
   if(!document.getElementById('prvcss')){
@@ -112,7 +121,8 @@ function init(host,net){
       '.prv-foe{border:2px solid #f2c35b;border-radius:6px;padding:12px 16px;background:var(--panel2)}.prv-foe h3{margin:0 0 6px !important;color:#f2c35b}.prv-foe li{margin:8px 0}';
     document.head.appendChild(s);
   }
-  host.innerHTML=`<h2>Who provides what to Anthropic</h2>${html(net)}`;
+  host.innerHTML=`<h2>Who provides what to Anthropic</h2>${html(net)}<div id="prv-subs"></div>`;
+  subprocessors(host.querySelector('#prv-subs'));
   host.addEventListener('click',e=>{ const a=e.target.closest('[data-prvgo]'); if(!a) return; e.preventDefault(); const t=document.getElementById(a.dataset.prvgo); if(t&&t.scrollIntoView) t.scrollIntoView({block:'start'}); });
   if(window.RiskRegister) window.RiskRegister.load().then(reg=>{ const el=host.querySelector('#prv-register'), h=registerHtml(reg); if(el&&h) el.innerHTML=h; });
 }
