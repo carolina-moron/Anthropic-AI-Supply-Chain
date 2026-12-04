@@ -499,13 +499,32 @@ function slides(D,state){
     why:'Three clouds protect against one failing, not against all three being rivals (TPS-03, TPS-06). Their chips and capacity are also how NVIDIA supply reaches Anthropic (TPS-07).',
     src:'Company announcements and filings as recorded on the site’s providers page (disclosed, D). “Competes” is a judgement from their public AI model products.'}));
 
-  add(6,'Internal audit work programme','Name the five audits, open the Cyber card to show every field, then Back. Sample sizes are proposals.',
+  /* audit program overview: tab 6, shortened */
+  const PROG={
+    'Cyber':['Review diagrams, egress rules, access lists; interview security and identity leads; observe one weight-access request. Sample: 25 privileged grants over 12 months; egress tests per evaluation network; SBOM and provenance for 5 releases; CI secrets and dependency pinning.',
+      'A path to copy weights without two-person approval; a release with no SBOM or unverifiable provenance; an evaluation network with default-allow egress; a privileged account without phishing-resistant MFA.'],
+    'Physical':['Review provider assurance reports, SLAs and purchase contracts with certificates; walk through one facility’s power and cooling, remote or on site (where access allows). Sample: 25 serial-number records traced from order to delivery site.',
+      'A facility with no current assurance report; a serial number that cannot be traced to a delivery site; no end-use certificate on a sampled purchase.'],
+    'Insider and people':['Review screening policy, succession list and runbook inventory; interview CHRO delegate and CISO on deputies. Samples: 25 leavers (accounts removed within the policy window); 10 privileged-access reviews.',
+      'A leaver account active after the policy window; a critical role with no named deputy; an access review not signed by the owner.'],
+    'Governance and supplier':['Review register, acceptance log, applicability statement. Sample: 15 suppliers (parent, 50% ownership, two-hop paths); export category per model; 10 public statements; vendor access vs contracts. Check flagged-path decisions; second-source, portability, capacity, materials records.',
+      'A Very high or Critical risk with no owner; a flagged path undecided after its due date; a model in service with no export category, or no tested suspension playbook after 2027-06-30; a vendor with standing access and no security clause.'],
+    'AI-specific':['Review detection rules, data provenance, release approvals; interview safety, data, product security and privacy leads. Sample: 25 agent permissions; checkpoint signatures for 2 releases; injection and extraction test results.',
+      'An agent with default-allow egress or unreviewed permissions; a released model with no verified signature; no extraction or injection test for a release; no measured time to detect distillation; a changed connector used before re-approval.']};
+  add(6,'Audit program: work program','Five risk-based audit areas, none run yet. Say what each samples and what makes it fail. Select an area for all its fields, then Back.',
+  `<h2>Audit program</h2>
+  <div class="aprog"><h3 class="aphead">Risk-based internal audit work program (${D.audit.length} areas) · not yet run</h3>
+  ${D.audit.map((x,i)=>{ const name=x.area.split(':')[0], p=PROG[name]||[[].concat(x.f['Procedures']).join(' '),[].concat(x.f['Possible failure conditions']).join(' ')];
+    return `<button type="button" class="aparea c${i%5} rise" style="--d:${i}" data-jump="Internal audit work programme|a${i}"><b class="h">${i+1}. ${esc(name)}<br>${esc(TITLE[area(x)]||'')}</b><span><b>Procedures:</b> ${esc(p[0])}</span><span><b>Fails if:</b> ${esc(p[1])}</span></button>`; }).join('')}</div>
+  <p class="foot">Sample sizes are proposals. Select an area for all its fields. ${src}</p>`);
+
+  add(6,'Internal audit work programme','Drill-down behind the program overview. Open the Cyber card to show every field, then Back. Sample sizes are proposals.',
   `<p class="kicker">6 · Audit programme · not yet run</p><h2>Audit plan for approval: ${NUM[D.audit.length]||D.audit.length} audits</h2>
   <div class="cards three">${D.audit.map((x,i)=>{ const k=area(x), sample=TEST[k]||[].concat(x.f['Procedures']).filter(v=>/^Sample/.test(v)).join(' ');
     return `<button type="button" class="card panel rise" style="--d:${i}" data-detail="a${i}"><b class="h">${esc(x.area.split(':')[0])} · ${esc(TITLE[k]||x.area.split(': ')[1]||'')}</b><span><b>Test (proposed):</b> ${esc(sample)}</span><span><b>Criteria:</b> ${esc(String(x.f['Criteria']).replace('ISO/IEC 27001:2022 ','').replace('NIST CSF 2.0 ','CSF ').replace('NIST AI 600-1','AI 600-1').replace(' (proposed);',';').replace(/; internal weight.*$/,'.').replace(' (internal audit)',''))}</span><span><b>Owner:</b> ${esc(String(x.f['Expected control owner']).replace(/ \([^)]*\)/g,'').replace(/Head of /g,'Head, ').replace('Chief Financial Officer','CFO').replace('Chief People Officer','CHRO'))}</span><span><b>Fails if:</b> ${esc(first(x.f['Possible failure conditions']))}</span></button>`; }).join('')}
   <div class="panel rise methods"><b class="h">Methods</b><p>Document review, interviews, observation and sample testing.</p><p>Independent of the control owner (ISO/IEC 27001:2022 9.2).</p><p>Press a card for all fields. CSF categories are proposed.</p></div></div>
   <p class="foot">Sample sizes are proposals. ${src}</p>
-  ${D.audit.map((x,i)=>`<div class="detail panel audetail" data-box="a${i}" hidden><div class="openrow"><h3>${esc(x.area)}</h3><button type="button" class="primary" data-shut>← Back</button></div><div class="mapcols">${[fields.slice(0,4),fields.slice(4,5).concat(fields[6]),[fields[5],fields[7]]].map(col=>`<div>${col.map(k=>`<h4>${esc(k)}</h4>${al(x.f[k])}`).join('')}</div>`).join('')}</div></div>`).join('')}`);
+  ${D.audit.map((x,i)=>`<div class="detail panel audetail" data-box="a${i}" hidden><div class="openrow"><h3>${esc(x.area)}</h3><button type="button" class="primary" data-back>← Back</button></div><div class="mapcols">${[fields.slice(0,4),fields.slice(4,5).concat(fields[6]),[fields[5],fields[7]]].map(col=>`<div>${col.map(k=>`<h4>${esc(k)}</h4>${al(x.f[k])}`).join('')}</div>`).join('')}</div></div>`).join('')}`);
 
   const au=demoOverlay('audit','Open the live audit view');
   /* conditions say what public sources do or do not show; the seven fields behind each card are the report's own */
@@ -518,12 +537,34 @@ function slides(D,state){
   const linkTo=c=>five.indexOf(c.risk)>=0
     ?`<button type="button" data-treatlink="${esc(c.risk)}">${esc(c.risk)}: treatment plan →</button>`
     :`<button type="button" data-detail="${esc(c.no)}">${esc(c.risk)}: ${esc(c.no)} →</button>`;
-  add(7,'Expected findings (simulated)','Say “simulated” first. F-01: “All seven fields”, read, Back. F-04: “AI-04: treatment plan”, then “Back to the findings”.',
+  /* findings overview: tab 7, shortened. The report rates no finding, so the tag is the linked register band */
+  const SHORTF={
+    'F-01':['Public record and site plan* show evaluation isolation and weight security as planned actions due June 2027; no segregation test result or access log is in the record set. (ISO 27001: 8.22, 8.31, 8.2, 8.3; internal weight standard once adopted)',
+      'Controls scheduled as a 2027 programme, not yet designed or tested, rather than absent in operation; verify by interview.',
+      'CISO · status 2027-02-28; first breakout test 2027-03-31','Signed test report; network rules export; updated FC1 status; closure at next internal audit.'],
+    'F-02':['Sayari record matches show two-hop paths from a Super Micro group record to OFAC SDN firms, and from Applied Materials to OFAC SDN and BIS-listed firms; no dated decision is recorded. (ISO 27001: 5.19, 5.21, 5.22, 5.31; screening policy to be confirmed)',
+      'Screening run on parent records and paths, but no owner assigned to decide the flags; verify against the screening log.',
+      'Head of Trade Compliance (action), General Counsel (decision) · first pass 2027-04-30; all paths 2027-09-30','Decision log per path; registry and shipment evidence; counsel memo per exclusion or clearance.'],
+    'F-03':['No succession plan, deputy list or runbook for critical security roles is in the record set; risk owners by role are not named in any document reviewed. (ISO 27001: 5.2, 5.37, 6.5)',
+      'Roles carried by a small group without written delegation; not verified, may be a gap in the public record only.',
+      'Chief People Officer with CISO · deputy list 2027-03-31; tested handover 2027-06-30','Signed deputy list; runbook; handover test record; re-test at next internal audit.'],
+    'F-04':['No complete inventory of agents and connectors with named owners, and no permission review, is in the record set, so least privilege cannot be shown. (ISO 27001: 5.15, 8.2, 8.22, 8.15, 8.16; proposed)',
+      'Permissions granted product by product, relying on user prompts and classifiers, with no single inventory owner; not verified, the inventory may exist unpublished.',
+      'Head of Security Engineering (action), CISO (risk owner) · inventory 2027-02-28; closure 2027-04-30','Inventory with owners; signed review of 25 agents; default-deny egress rules; connector re-approval records; re-test.']};
+  const linked=x=>D.risks.filter(r=>String(x.risks).split(/,\s*/).indexOf(r.id)>=0).sort((a,b)=>b.score-a.score)[0];
+  add(7,'Audit program: simulated findings','Say “simulated” first: no confirmed breach. The tag is the register band of the linked risk, not a finding rating. Select a finding for all seven fields, then Back.',
+  `<h2>Audit program</h2>
+  <div class="aprog"><h3 class="aphead">Simulated findings (no confirmed breach)</h3><div class="apgrid">
+  ${D.findings.map((x,i)=>{ const c=CARD[x.id]||[x.risks,x.fields[3][1]], f=SHORTF[x.id]||[x.fields[0][1],x.fields[2][1],x.fields[5][1],x.fields[6][1]], r=linked(x);
+    return `<button type="button" class="apfind rise" style="--d:${i}" data-jump="Expected findings (simulated)|${esc(x.id)}"><span class="aptop"><b class="tag ${r?bandCls(r.band):''}">${esc(x.id)} | linked risk: ${esc(r?r.band:'not rated')}</b><b class="h">${esc(c[1])}</b></span><span><b>Condition:</b> ${esc(f[0])}</span><span><b>Cause (hypothesis):</b> ${esc(f[1])}</span><span><b>Owner / Due:</b> ${esc(f[2])}</span><span><b>Validation:</b> ${esc(f[3])}</span></button>`; }).join('')}</div></div>
+  <p class="foot">Simulated; * site plan. Tag: highest register band among linked risks, not a finding rating. Responses are proposals. Tab 7.</p>`);
+
+  add(7,'Expected findings (simulated)','Drill-down behind the findings overview. F-04: “AI-04: treatment plan”, then “Back to the findings”.',
   `<p class="kicker">7 · Expected findings (simulated)</p><h2>What we expect the audit to find</h2>
   <div class="cards two">${D.findings.map((x,i)=>{ const c=CARD[x.id]||[x.risks,x.fields[3][1],x.fields[0][1]], acts=D.actions.filter(a=>a.finding.indexOf(x.id)===0);
     return `<div class="card panel rise" style="--d:${i}" data-finding-card="${esc(x.id)}"><b class="k">${esc(x.id)} · ${esc(c[0])}</b><b class="h">${esc(c[1])}</b><span><b>Condition:</b> ${esc(c[2])}</span><span><b>Criteria:</b> ${esc(crit(x))}</span><span class="acts"><b>Action:</b> ${acts.map(linkTo).join(' ')} <button type="button" class="primary" data-detail="${esc(x.id)}">All seven fields</button></span></div>`; }).join('')}</div>
   <div class="openrow"><p class="foot">Simulated from public information and the course scenario (*): what we expect the audit to confirm. Causes are hypotheses. No breach is assumed.</p>${au.btn}</div>
-  ${D.findings.map(x=>`<div class="detail panel fdetail" data-box="${esc(x.id)}" hidden><div class="openrow"><h3>${esc(x.id)} (simulated) · ${esc(x.risks)}</h3><button type="button" class="primary" data-shut>← Back</button></div>${x.fields.map((v,k)=>`<p><b class="ice">${k+1} · ${esc(v[0])}:</b> ${esc(noSite(v[1]))}</p>`).join('')}</div>`).join('')}
+  ${D.findings.map(x=>`<div class="detail panel fdetail" data-box="${esc(x.id)}" hidden><div class="openrow"><h3>${esc(x.id)} (simulated) · ${esc(x.risks)}</h3><button type="button" class="primary" data-back>← Back</button></div>${x.fields.map((v,k)=>`<p><b class="ice">${k+1} · ${esc(v[0])}:</b> ${esc(noSite(v[1]))}</p>`).join('')}</div>`).join('')}
   ${D.actions.filter(a=>a.finding.indexOf('F-')===0&&five.indexOf(a.risk)<0).map(a=>`<div class="detail panel fdetail" data-box="${esc(a.no)}" hidden><div class="openrow"><h3>${esc(a.no)} · ${esc(a.risk)} · treatment action</h3><button type="button" class="primary" data-shut>← Back</button></div><p><b class="ice">Action:</b> ${esc(noSite(a.action))}</p><p><b class="ice">Owner:</b> ${esc(a.owner)}</p><p><b class="ice">Due:</b> ${esc(a.due)}</p><p><b class="ice">Validation evidence:</b> ${esc(a.evidence)}</p><p><b class="ice">Linked finding:</b> ${esc(a.finding)}</p></div>`).join('')}${au.box}`);
 
   const SHORT=['AI-01: approve the plan; decide on the Very high residual (CEO and board committee)','AI-03, AI-04: human confirmation; no default-allow egress (2027-06-30, 2027-04-30)','CYB-03: SBOM and provenance a release condition from 2027-08-31; fund it','GOV-01: export mapping and suspension playbook by 2027-06-30','TPS-04: General Counsel decides each flagged path; first pass 2027-04-30','CEO: approve scope, name risk owners, open acceptance log by 2027-03-31','Audit committee: follow R1–R7; the CISO function stays accountable','Also fund weight security, failover, second source, chip portability (TPS-07), materials watch (TPS-08)'];
@@ -661,7 +702,9 @@ function slides(D,state){
     ['Recommendations to the audit committee',6,'Recommendations to the audit committee','Clinton (2026); assessment report, tab 4'],
     ['The ISO 27001 to CSF 2.0 mapping',7,'ISO/IEC 27001:2022 and NIST CSF 2.0: the mapping and its use','ISO/IEC (2022); NIST (2024)'],
     ['Framework alignment: crosswalk',7,'Crosswalk for the five highest-ranked risks','NIST (2024), reference tool export'],
+    ['Audit program: work program',8,'','ISO/IEC 27001:2022, clause 9.2'],
     ['Internal audit work programme',8,'Proposed internal audit programme','ISO/IEC 27001:2022, clause 9.2'],
+    ['Audit program: simulated findings',9,'','Assessment report, tab 7'],
     ['Expected findings (simulated)',9,'Anticipated audit findings (simulated)','Assessment report, tab 7'],
     ['Executive summary: top risks and decisions',10,'Highest-ranked risks and decisions requested','Executive report'],
     ['Funding, staffing, limitations',10,'Resources and limitations','Executive report'],
@@ -702,7 +745,7 @@ if(EMBED) body.classList.add('embed');
 function render(D,live){
   unload();
   S=slides(D,{live});
-  stage.innerHTML=S.map((s,i)=>`<section class="slide${/^(Register [12]|Treatment plan: top|Internal audit)/.test(s.title)?' dense':''}" data-n="${i}" aria-label="Slide ${i+1}: ${esc(s.title)}">${s.html}</section>`).join('');
+  stage.innerHTML=S.map((s,i)=>`<section class="slide${/^(Register [12]|Treatment plan: top|Internal audit|Audit program)/.test(s.title)?' dense':''}" data-n="${i}" aria-label="Slide ${i+1}: ${esc(s.title)}">${s.html}</section>`).join('');
   go(Math.min(cur,S.length-1),true);
 }
 const slideEl=i=>stage.children[i];
@@ -804,7 +847,7 @@ function closeDemo(box){
 }
 
 function openDetail(slide,key){
-  slide.querySelectorAll('.detail').forEach(x=>{ x.hidden=x.dataset.box!==key; });
+  slide.querySelectorAll('.detail').forEach(x=>{ x.hidden=x.dataset.box!==key; delete x.dataset.from; });
   const d=[...slide.querySelectorAll('.detail')].find(x=>!x.hidden); const b=d&&d.querySelector('button'); if(b) b.focus({preventScroll:true});
 }
 stage.addEventListener('click',e=>{
@@ -815,6 +858,7 @@ stage.addEventListener('click',e=>{
     else if(t.hasAttribute('data-timer')) countdown(t.closest('.q'));
     else if(t.dataset.detail!==undefined) openDetail(t.closest('.slide'),t.dataset.detail);
     else if(t.dataset.map!==undefined){ const from=cur, i=S.findIndex(x=>/crosswalk/.test(x.title)); go(i); openDetail(slideEl(i),t.dataset.map); slideEl(i).querySelectorAll('.detail').forEach(x=>{ x.dataset.from=from; }); }
+    else if(t.dataset.jump!==undefined){ const from=cur, [title,key]=t.dataset.jump.split('|'), i=S.findIndex(x=>x.title===title); go(i); openDetail(slideEl(i),key); slideEl(i).querySelectorAll('.detail').forEach(x=>{ if(!x.hidden) x.dataset.from=from; }); }
     else if(t.dataset.treatlink!==undefined){ const from=cur, i=S.findIndex(x=>x.title==='Treatment plan: top five'); go(i); const el=slideEl(i), row=el.querySelector(`tr[data-treat="${t.dataset.treatlink}"]`); if(row) row.classList.add('hl'); const b=el.querySelector('[data-return]'); b.hidden=false; b.dataset.from=from; }
     else if(t.hasAttribute('data-return')) go(+t.dataset.from);
     else if(t.hasAttribute('data-back')){ const d=t.closest('.detail'), from=d.dataset.from; d.hidden=true; if(from!==undefined){ delete d.dataset.from; go(+from); } }
@@ -829,7 +873,7 @@ stage.addEventListener('click',e=>{
     else if(t.dataset.finding!==undefined){ const s=t.closest('.slide'); s.querySelectorAll('[data-finding]').forEach(b=>b.setAttribute('aria-pressed',b===t)); s.querySelectorAll('[data-fpanel]').forEach(p=>{ p.hidden=p.dataset.fpanel!==t.dataset.finding; }); }
     return;
   }
-  if(!box&&!e.target.closest('.q,.detail,table.reg,table.need,table.who,table.cross,table.omap,table.fw,.cards')&&!reading&&!String(window.getSelection&&window.getSelection()).length) go(cur+1);
+  if(!box&&!e.target.closest('.q,.detail,table.reg,table.need,table.who,table.cross,table.omap,table.fw,.cards,.aprog')&&!reading&&!String(window.getSelection&&window.getSelection()).length) go(cur+1);
 });
 
 /* ---- layout ---- */

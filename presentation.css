@@ -220,6 +220,23 @@ tr.hl td{background:#10405a!important;outline:1px solid var(--ice)}
 
 .slide.dense .cards .card{line-height:1.13;gap:2px;padding:5px 12px}
 
+/* audit program overview */
+.aprog{display:flex;flex-direction:column;gap:4px;font-size:17.2px;line-height:1.14}
+.slide .aprog h3.aphead{margin:0;padding:4px 12px;background:var(--panel2);font-size:20px}
+.aprog button{display:grid;text-align:left;font-size:17.2px;line-height:1.14;background:var(--panel);border-color:var(--line)}
+.aprog .h{font:700 19px/1.12 var(--display);color:var(--ice)}
+.aparea{grid-template-columns:128px minmax(0,1.4fr) minmax(0,1fr);gap:10px;align-items:start;padding:3px 10px;border-left-width:8px}
+.aprog .aparea.c0{border-left:8px solid var(--risk)} .aprog .aparea.c1{border-left:8px solid var(--amber)} .aprog .aparea.c2{border-left:8px solid var(--ok)} .aprog .aparea.c3{border-left:8px solid var(--ice)} .aprog .aparea.c4{border-left:8px solid var(--t2)}
+.apgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.aprog .apfind{align-content:start;gap:3px;padding:6px 10px}
+.aptop{display:flex;gap:10px;align-items:center}
+.aptop .tag{flex:none;border:1px solid var(--line2);border-radius:3px;padding:2px 7px;font-size:17.2px;white-space:nowrap}
+body.reading .aparea,body.reading .apgrid{grid-template-columns:minmax(0,1fr)}
+body.reading .aptop{flex-wrap:wrap}
+.slide:has(.aprog){gap:7px}
+.slide:has(.aprog) h2{font-size:32px}
+.slide:has(.aprog) .sec .cite,.slide:has(.aprog) .foot{font-size:17.2px}
+
 /* five points, dependencies, investors */
 .slide ol.five{list-style:none;padding:0;display:flex;flex-direction:column;gap:7px}
 .five li{display:grid;grid-template-columns:44px minmax(0,1fr) 92px;gap:12px;align-items:center;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:7px 14px;margin:0}
