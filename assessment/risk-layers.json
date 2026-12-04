@@ -300,5 +300,19 @@
   "path": "NVIDIA -> cloud/compute provider -> Anthropic",
   "dependency": "NVIDIA (indirect, through Microsoft Azure and SpaceX.AI)",
   "basis": "The network data records the NVIDIA supply links to the providers as indirect (Tier 2). Layers are an assessment judgement."
+ },
+ "TPS-08": {
+  "primaryLayer": 2,
+  "primaryLayerName": "Refining, chemicals",
+  "layers": [
+   1,
+   2,
+   3
+  ],
+  "tier": 4,
+  "hitTier": 4,
+  "path": "Mine or refiner -> wafer and chip materials -> foundry -> chip designer -> compute provider -> Anthropic",
+  "dependency": "Gallium, germanium, rare earths, high-purity quartz, ABF film; no supplier to Anthropic named",
+  "basis": "Assessment judgement: materials enter below fabrication. Tier 4 and deeper; no supply path to Anthropic is recorded for these materials."
  }
 }
