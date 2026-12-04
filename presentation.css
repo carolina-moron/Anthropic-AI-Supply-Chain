@@ -262,6 +262,9 @@ body.reading .sec .cite{margin-left:0;text-align:left}
 
 table.have td{padding:6px 8px} table.have td:first-child{width:250px}
 
+.slide table.subs{font-size:15px;line-height:1.12} .slide table.subs th{font-size:15px} .slide table.subs td{padding:2px 6px} table.subs small{display:block;font-size:13px;color:var(--mute)}
+body.reading .subsc{grid-template-columns:minmax(0,1fr)}
+
 /* demos */
 .demo{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
 .demo .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:18px}
