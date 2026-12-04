@@ -60,6 +60,9 @@ function card(r){
     <p>${esc(r.what)}</p>
     <dl><dt>Amount</dt><dd>${r.amount?esc(r.amount):'not stated in the record'}</dd><dt>Confidence</dt><dd>${esc(r.confidence)}</dd></dl>
     ${r.note?`<p><small>${esc(r.note)}</small></p>`:''}
+    ${r.id==='nvidia'?'<p><small>This link records a design and engineering collaboration, not a disclosed hardware sale. For hardware supply the assessment places NVIDIA at Tier 2, through cloud providers.</small></p>':''}
+    ${r.id==='aws'?'<p><small>Anthropic describes AWS as its primary cloud and training provider. That is not a statement that it is the largest recorded amount.</small></p>':''}
+    <div class="prv-risks" data-prvrisk="${esc(r.name)}"></div>
     <p><small>${r.evidence.length?'Source: '+r.evidence.map(e=>link(e.url,(e.title||e.url)+(e.date?' · '+e.date:''))).join('; '):'No source link on this record.'}</small></p></li>`;
 }
 
@@ -80,7 +83,7 @@ function friendFoe(){
     <div id="prv-register"><p><small>Related risks in this site’s assessment register: <a href="assessment/report.html#risk-tps-06" target="_blank" rel="noopener">TPS-06</a>, <a href="assessment/report.html#risk-tps-03" target="_blank" rel="noopener">TPS-03</a>, <a href="assessment/report.html#risk-ai-01" target="_blank" rel="noopener">AI-01</a> (distillation).</small></p></div></div>`;
 }
 /* the register entries this box relates to, with the titles and ratings read from the report */
-const RELATED=['TPS-06','TPS-03','AI-01'];
+const RELATED=['TPS-06','TPS-09','TPS-10','TPS-07','TPS-03','AI-01'];
 function registerHtml(reg){
   const found=RELATED.map(id=>reg.byId[id]).filter(Boolean);
   if(!found.length) return '';
@@ -125,6 +128,7 @@ function init(host,net){
   subprocessors(host.querySelector('#prv-subs'));
   host.addEventListener('click',e=>{ const a=e.target.closest('[data-prvgo]'); if(!a) return; e.preventDefault(); const t=document.getElementById(a.dataset.prvgo); if(t&&t.scrollIntoView) t.scrollIntoView({block:'start'}); });
   if(window.RiskRegister) window.RiskRegister.load().then(reg=>{ const el=host.querySelector('#prv-register'), h=registerHtml(reg); if(el&&h) el.innerHTML=h; });
+  if(window.CritDeps) window.CritDeps.load().then(m=>host.querySelectorAll('[data-prvrisk]').forEach(el=>{ el.innerHTML=m.namedHtml(el.dataset.prvrisk); }));
 }
 window.Providers={init,build,html,registerHtml};
 })();

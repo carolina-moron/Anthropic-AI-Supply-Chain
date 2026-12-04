@@ -12,7 +12,13 @@ const MATCH=[
   ['TPS-05',['rack','gpuserver'],'it holds accelerators that need that packaging and foundry'],
   ['PHY-02',['rack','gpuserver'],'the register risk is about GPU servers in transit'],
   ['PHY-01',['rack','datacenter'],'it is, or sits in, the data centre the register risk is about'],
-  ['TPS-06',['datacenter'],'cloud capacity is housed in data centres']];
+  ['TPS-06',['datacenter'],'cloud capacity is housed in data centres'],
+  ['TPS-09',['datacenter'],'contracted compute capacity is delivered from data centres'],
+  ['PHY-03',['datacenter'],'the register risk is about physical attack or intrusion at a data-centre site'],
+  ['PHY-04',['datacenter'],'the register risk is about water supply for cooling a data-centre site'],
+  ['TPS-07',['rack','gpuserver','package'],'the register risk is about NVIDIA chips obtained through cloud providers, and this product is or holds accelerators'],
+  ['TPS-08',['mineral','quartz','substrate','wafer'],'this product is, or is made from, a material the register risk is about'],
+  ['TPS-11',['euv','wafer'],'the register risk is about lithography and optics disruption']];
 /* words in a case row that name the product itself */
 const CASE_WORDS={gpuserver:/\bGPU\b|\bservers?\b|\bH100\b|\bH200\b|\bA100\b/i,rack:/\bservers?\b/i,package:/\bGPUs?\b|\bH100\b|\bH200\b|\bA100\b/i};
 

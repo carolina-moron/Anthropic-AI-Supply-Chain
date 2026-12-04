@@ -28,6 +28,7 @@ const css=`
 #v-home[hidden]{display:none!important}
 .home{max-width:1100px;margin:0 auto;display:grid;gap:18px;min-width:0}
 .home>*{min-width:0}
+#v-home .hby{margin:0;max-width:none}
 #v-home,#v-home *{font-size:16px!important;line-height:1.55}
 #v-home h2{font-family:var(--display);font-weight:700;font-size:26px!important;line-height:1.2;letter-spacing:.05em;text-transform:uppercase;margin:0 0 10px;text-wrap:balance}
 #v-home h2 .hn{font-family:var(--mono);color:var(--ice);font-size:18px!important;margin-right:12px}
@@ -97,15 +98,15 @@ function render(host,env){
    ['findings','Major findings',`
      <ol class="hfind">
        <li><b>1. Anthropic obtains its computing capacity mainly by contracting with cloud and data-centre providers.</b>
-         <p class="hev">Evidence: the largest recorded commitment is Amazon Web Services, over $100 billion across ten years ${g('D',['a_aws'])}; register risk TPS-06.</p></li>
+         <p class="hev">Evidence: Anthropic describes Amazon Web Services as its primary cloud and training provider, with over $100 billion committed across ten years ${g('D',['a_aws'])}. Some recorded amounts with other firms are larger, of different kinds. Register risks <span data-live="compute">read from the assessment report</span>.</p></li>
        <li><b>2. Anthropic's supply chain depends critically on a few suppliers and countries for chips, equipment and materials.</b>
          <p class="hev">Evidence: <span data-live="deps">the dependency ratings are read from the assessment report.</span> <a href="${REPORT}#dependencies" target="_blank" rel="noopener">Dependency register</a>.</p></li>
        <li><b>3. The strategic investors that bought into the private placement alongside the IPO are Anthropic's suppliers, and some of them are also its competitors.</b>
          <p class="hev">Evidence: ${INVESTORS} <a class="src" href="#providers">see the records</a>.</p></li>
        <li><b>4. Government action can suspend access to Anthropic's models and services.</b>
-         <p class="hev">Evidence: June 2026: after a US export directive, two models were suspended for 18 days (register risk <span data-live="gov">GOV-01</span>) ${g('D')} <a class="src" href="${FABLE}" target="_blank" rel="noopener">Anthropic, 30 June 2026</a>.</p></li>
-       <li><b>5. Anthropic reports that other developers collect Claude's outputs to train their own models, against its terms.</b>
-         <p class="hev">Evidence: <span data-live="critical">the rating is read from the assessment report.</span> The attributions are Anthropic's allegations, not adjudicated. <a href="${REPORT}#risk-ai-01" target="_blank" rel="noopener">AI-01 in the report</a>.</p></li>
+         <p class="hev">Evidence: June 2026: after a US export directive, two models were suspended for about 18 days (register risk <span data-live="gov">GOV-01</span>) ${g('D')} <a class="src" href="${FABLE}" target="_blank" rel="noopener">Anthropic, 30 June 2026</a>.</p></li>
+       <li><b>5. Anthropic reports that Claude is misused to harm others, and that other developers collect its outputs to train their own models.</b>
+         <p class="hev">Evidence: <span data-live="critical">the ratings are read from the assessment report.</span> Attributions to particular actors are Anthropic's allegations, not adjudicated. <a href="${REPORT}#risk-ai-07" target="_blank" rel="noopener">AI-07</a> and <a href="${REPORT}#risk-ai-01" target="_blank" rel="noopener">AI-01</a> in the report.</p></li>
      </ol>`],
    ['assess','Risk assessment summary',`
      <div data-live="risks" aria-live="polite"><p class="note">Reading the register from the assessment report…</p></div>
@@ -123,7 +124,8 @@ function render(host,env){
      <h3>Five layers deep</h3>
      <p>Anthropic imports almost nothing itself. It rents compute, so customs records show no hardware trail at tier 1. The chain only becomes physical two layers down, in Taiwan, South Korea, Japan and the Netherlands.</p>
      <p>The chain is described in ${chain.length} layers, from raw material (1) to distribution (14). ${choke.length} are marked as chokepoints: ${choke.map(l=>esc(l.name.toLowerCase())).join(', ')}.</p>
-     ${table(['Layer','Name','What is in it'],chain.map(l=>`<tr${l.choke?' class="chokerow"':''}><td>${l.n}</td><td>${esc(l.name)}${l.choke?' <span class="chokemark">chokepoint</span>':''}</td><td>${esc(l.desc)}</td></tr>`).join(''))}
+     ${table(['Layer','Name','What is in it','Dependency rating','Linked risks'],chain.map(l=>`<tr${l.choke?' class="chokerow"':''}><td>${l.n}</td><td>${esc(l.name)}${l.choke?' <span class="chokemark">chokepoint</span>':''}</td><td>${esc(l.desc)}</td><td data-layrate="${l.n}">…</td><td data-layrisk="${l.n}">…</td></tr>`).join(''))}
+     <p class="note">Dependency rating: the highest structural dependency (concentration × substitution difficulty, a proposed measure) the report records for the layer. Linked risks: the register risks placed on or touching the layer.</p>
      <p><a href="#netlayers">Explore the layers and the network →</a></p>`],
    ['choke','Major chokepoints',`
      ${table(['Input','Share','Evidence'],D.concentration.map(c=>row([esc(c.item),esc(c.label),meta({g:c.grade,s:c.src})])).join(''))}
@@ -151,17 +153,11 @@ function render(host,env){
    ['sanc','Sanctions',`
      <p>Anthropic's own record carries no sanctions or politically-exposed-person flag ${g('S')}. <b>That is not a finding of zero exposure.</b> Connected suppliers do carry flags.</p>
      ${flagged.length?`<p>${flagged.length} of the ${direct.length} direct suppliers, resellers and investors in the network records carry at least one Sayari label that names a sanction: ${flagged.map(n=>esc(n.name)).join(', ')} ${g('S')}.</p>`:'<p class="note">The network records did not load, so the flagged suppliers are not listed here.</p>'}
-     <p>The assessment also records that Amazon's profile shows a direct supplier matching a US sanctions-list (OFAC SDN) name in trade records. The match is by name and is not verified.</p>
+     <p>The assessment also records that Amazon.com, Inc. (the parent, not the AWS record) has a name-matched trade record with a firm on a US sanctions list (OFAC SDN). The match is not verified, and the firm is not shown to supply AWS or Anthropic.</p>
      <p class="note">Several labels describe a link some steps away, or a country. None is a finding of wrongdoing by any company named.</p>
      <p><a href="#diversion">Name check: diversion and risk →</a></p>`],
    ['risks','Where the risks lie',`
-     <ul>
-       <li><b>AI-specific:</b> distillation, prompt injection, agents with too much permission, model or training-data tampering.</li>
-       <li><b>Cyber:</b> model-weight theft, compromised software dependencies, identity and sign-on compromise.</li>
-       <li><b>Third party and supply chain:</b> cloud outage or suspension, chokepoint disruption, supplier conflicts of interest, flagged supplier paths.</li>
-       <li><b>Governance, physical, insider:</b> government or export action, site failure, misuse of access.</li>
-     </ul>
-     <div data-live="cats"></div>
+     <div data-live="cats"><p class="note">The risks by type are read from the assessment report.</p></div>
      <p><a href="#risk-dashboard">Risk dashboard →</a> · <a href="#methodology">Methodology and sources →</a></p>`],
    ['design','Investigation design',`
      <p>The research design behind the project: the cyber risk assessment, the technology stack, how to look beyond tier 1, which frameworks apply, risk beyond probability and impact, and the research questions.</p>
@@ -169,6 +165,7 @@ function render(host,env){
   ];
 
   host.innerHTML=`<div class="home">
+    <p class="hby"><b>Carolina de Almeida Pernambuco Moron.</b> Prepared with AI assistance (Claude, made by Anthropic, the subject of this assessment). The author reviewed and is responsible for the content.</p>
     <section class="hdeck hpanel" id="home-deck" hidden aria-label="Presentation of the full work"></section>
     <section class="hpanel hlead"><h2>Anthropic compute supply chain: the work in brief</h2>
       <p>What Anthropic depends on, who controls it, where it can break, and how serious that is. Data as of ${esc(D.asOf)}. Read this first, then explore the globe.</p>
@@ -181,24 +178,37 @@ function render(host,env){
   const live=k=>[...host.querySelectorAll(`[data-live="${k}"]`)];
   const set=(k,html)=>live(k).forEach(el=>{ el.innerHTML=html; });
   const failed=()=>{ const link=`<a href="${REPORT}" target="_blank" rel="noopener">the assessment report</a>`;
-    set('risks',`<p class="note">The register could not be read. Open ${link}.</p>`); set('critical',`see ${link} for its rating.`); set('deps',`see ${link} for the dependency ratings.`); set('counts',`See ${link} for the register's counts.`); };
+    set('risks',`<p class="note">The register could not be read. Open ${link}.</p>`); set('critical',`see ${link} for the ratings.`); set('deps',`see ${link} for the dependency ratings.`); set('counts',`See ${link} for the register's counts.`);
+    set('compute',`in ${link}`); set('cats',`<p class="note">Open ${link} for the risks by type.</p>`); host.querySelectorAll('[data-layrate],[data-layrisk]').forEach(x=>{ x.textContent='see report'; }); };
   Promise.resolve().then(()=>fetch(REPORT)).then(r=>r.text()).then(html=>{
     const list=parseRegister(html); if(!list.length) return failed();
+    const byRisk=Object.fromEntries(list.map(r=>[r.id,r]));
     const rating=r=>`${esc(r.band)} (L ${r.L} × I ${r.I} = ${r.score})`;
-    const crit=list.filter(r=>r.band==='Critical'), vh=list.filter(r=>r.band==='Very high');
+    const riskLink=id=>`<a href="${REPORT}#risk-${esc(id.toLowerCase())}" target="_blank" rel="noopener">${esc(id)}</a>`;
+    const rated=ids=>ids.map(id=>byRisk[id]).filter(Boolean).map(r=>`${riskLink(r.id)} ${esc(r.name)}, ${rating(r)}`).join('; ');
+    const inB=b=>list.filter(r=>r.band===b);
+    const crit=inB('Critical'), vh=inB('Very high'), high=inB('High'), mod=inB('Moderate'), low=inB('Low');
+    const stay=list.filter(r=>/^critical/i.test(r.residual));
+    const counts=[[crit,'Critical'],[vh,'Very high'],[high,'High'],[mod,'Moderate'],[low,'Low']].filter(([a])=>a.length).map(([a,n])=>`${a.length} ${n}`).join(', ');
     const top=list.slice(0,Math.max(8,crit.length));
-    set('risks',`<p>${list.length} risks are in the register: ${crit.length} Critical and ${vh.length} Very high. The top ${top.length}, in the report's own order:</p>
-      ${table(['Risk','Likelihood × impact','Rating','After treatment'],top.map(r=>row([`<a href="${REPORT}#risk-${esc(r.id.toLowerCase())}" target="_blank" rel="noopener">${esc(r.id)}</a> ${esc(r.name)}`,`${r.L} × ${r.I}`,`${esc(r.band)} ${r.score}`,esc(r.residual)])).join(''))}
-      <p class="note">Scores are the assessment's judgements from public evidence. Residual ratings assume the proposed treatment works.</p>`);
-    const ai=list.find(r=>r.id==='AI-01'), gov=list.find(r=>r.id==='GOV-01');
+    set('risks',`<p>${list.length} risks are in the register: ${counts}. The top ${top.length}, in the report's own order:</p>
+      ${table(['Risk','Likelihood × impact','Rating','After treatment'],top.map(r=>row([`${riskLink(r.id)} ${esc(r.name)}`,`${r.L} × ${r.I}`,`${esc(r.band)} ${r.score}`,esc(r.residual)])).join(''))}
+      <p class="note">Scores are the assessment's judgements from public evidence. Residual ratings assume the proposed treatment works.${stay.length?` Still Critical after treatment: ${stay.map(r=>esc(r.id)).join(', ')}.`:''}</p>`);
     const deps=parseDeps(html), inBand=b=>deps.filter(d=>d.band===b), named=a=>a.map(d=>`${esc(d.name)} ${d.score}`).join('; ');
-    if(ai) set('critical',`AI-01 scores ${rating(ai)} on likelihood × impact. Supplier dependencies are rated Critical on a separate measure (point 2).`);
-    if(deps.length) set('deps',`on structural dependency (concentration × substitution difficulty, a proposed measure), Critical: ${named(inBand('Critical'))}. Very high: ${named(inBand('Very high'))}. Moderate: ${named(inBand('Moderate'))}.`);
+    const bands=['Critical','Very high','High','Moderate','Low'].filter(b=>inBand(b).length);
+    set('compute',rated(['TPS-06','TPS-09','TPS-10'])||'in the assessment report');
+    set('critical',rated(['AI-07','AI-01'])||'see the assessment report.');
+    if(deps.length) set('deps',`on structural dependency (concentration × substitution difficulty, a proposed measure), ${bands.map(b=>`${b}: ${named(inBand(b))}`).join('. ')}.`);
     else set('deps',`the dependency ratings could not be read.`);
-    if(gov) set('gov',`GOV-01, ${rating(gov)}`);
-    set('counts',`${list.length} risks assessed. On likelihood × impact: ${crit.length} Critical (${crit.map(r=>esc(r.name.toLowerCase())).join('; ')||'none'}) and ${vh.length} Very high.${deps.length?` On structural dependency, a separate proposed measure, ${inBand('Critical').length} supplier dependencies are Critical: ${esc(inBand('Critical').map(d=>d.name).join('; '))}.`:''}`);
-    const cats={}; list.forEach(r=>{ const k=r.cat.replace(/\s*\(.*\)/,''); cats[k]=(cats[k]||0)+1; });
-    set('cats',`<p class="note">Risks in the register by type: ${Object.entries(cats).map(([k,n])=>`${esc(k)} ${n}`).join(' · ')}.</p>`);
+    if(byRisk['GOV-01']) set('gov',`GOV-01, ${rating(byRisk['GOV-01'])}`);
+    set('counts',`${list.length} risks assessed. On likelihood × impact: ${crit.length} Critical (${crit.map(r=>esc(r.name)).join('; ')||'none'}) and ${vh.length} Very high.${deps.length?` On structural dependency, a separate proposed measure, ${inBand('Critical').length} supplier dependencies are Critical: ${esc(inBand('Critical').map(d=>d.name).join('; '))}.`:''}`);
+    const cats={}; list.forEach(r=>{ const k=r.cat.replace(/\s*\(.*\)/,''); (cats[k]=cats[k]||[]).push(r); });
+    set('cats',`<ul>${Object.entries(cats).map(([k,a])=>`<li><b>${esc(k)} (${a.length}):</b> ${a.map(r=>`${riskLink(r.id)} ${esc(r.name)}`).join('; ')}.</li>`).join('')}</ul>`);
+    if(window.CritDeps) window.CritDeps.load().then(m=>chain.forEach(l=>{
+      const x=m.layer(l.n), a=host.querySelector(`[data-layrate="${l.n}"]`), b=host.querySelector(`[data-layrisk="${l.n}"]`);
+      if(a) a.innerHTML=!m.deps.length?'not read':x.top?`${esc(x.top.band)} ${x.top.score} (${x.deps.map(d=>esc(d.id)).join(', ')})`:'none rated';
+      if(b) b.innerHTML=x.risks.length?x.risks.map(riskLink).join(', '):'none placed';
+    }));
   }).catch(failed);
 
   /* the presentation, only when the file is there; it is loaded as the reader approaches it */

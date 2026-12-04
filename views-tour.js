@@ -8,7 +8,7 @@ const GLIDE=700, HOVER=350, MAX_RISKS=7;
 
 /* where each chokepoint is shown, and which register entry (if any) treats it. match runs on the concentration item. */
 const CHOKE_VIEWS=[
-  {match:/EUV/i,view:'hardware',pid:'euv',part:/Source vessel/i,register:null},
+  {match:/EUV/i,view:'hardware',pid:'euv',part:/Source vessel/i,register:'TPS-11'},
   {match:/packaging/i,view:'hardware',pid:'package',part:/CoWoS|interposer/i,register:'TPS-05'},
   {match:/server integration/i,view:'globe',register:null},
   {match:/foundry/i,view:'network',node:'tsmc',register:'TPS-05'},
@@ -16,9 +16,12 @@ const CHOKE_VIEWS=[
   {match:/gallium/i,view:'map',register:'TPS-08'}];
 /* where each register risk is shown (this site's choice: derived). Anything else is shown on Anthropic in the network. */
 const RISK_VIEWS={
+  'PHY-02':{view:'network',node:'supermicro',why:'the entry is about diverted GPU servers'},
+  'TPS-10':{view:'network',node:'cloudflare',why:'the entry is about the traffic-routing provider'},
+  'TPS-11':{view:'map',iso:'NLD',why:'the entry is about lithography and optics supply'},
   'GOV-01':{view:'globe',iso:'USA',why:'the export rules the entry cites are United States rules'},
   'TPS-05':{view:'map',iso:'TWN',why:'the entry is about Taiwan'},
-  'TPS-06':{view:'network',node:'aws',why:'the entry names AWS, the largest single supplier'},
+  'TPS-06':{view:'network',node:'aws',why:'the entry names AWS, which Anthropic describes as its primary cloud and training provider'},
   'TPS-08':{view:'map',iso:'CHN',why:'the entry cites Chinese export measures'}};
 /* which dependency-register row rates which concentration record */
 const DEP_FOR=[[/EUV/i,'DEP-02'],[/packaging|foundry/i,'DEP-01'],[/HBM/i,'DEP-03'],[/gallium/i,'DEP-05']];
