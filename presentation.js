@@ -569,7 +569,7 @@ function slides(D,state){
   <p class="foot">Executive report. Staffing and durations are planning assumptions, not quotes. ${src}</p>`);
 
   const inc=demoOverlay('incidents','Incident heatmap'), st=demoOverlay('site','Report and methodology');
-  add(8,'Dashboard demonstration and close','Press Inherent, then Residual; Expand if needed. Close, thank the audience, invite questions.',
+  add(8,'Dashboard demonstration','Appendix. Only if asked: press Inherent, then Residual; Expand if needed.',
   `${head('Dashboard · live demonstration','The register can be explored, record by record')}
   <div class="body demo-right">
     <div class="stack">
@@ -581,8 +581,96 @@ function slides(D,state){
     </div>
     ${demoShell('matrix',`<h3>Risk dashboard</h3><p>${N} risks: ${counts}.</p><p>Load a view with the buttons above.</p>`)}
   </div>
-  <p class="foot">Thank you. Independent academic work, not affiliated with or endorsed by Anthropic.</p>${inc.box}${st.box}`);
-  return S;
+  <p class="foot">Independent academic work, not affiliated with or endorsed by Anthropic.</p>${inc.box}${st.box}`);
+
+  /* ---------- academic order: agenda, assessment before conclusions, references, questions, then the appendix ---------- */
+  const AGENDA=[['Introduction and research question','0:40'],['Scope and organisational context','1:20'],['Method and criteria','2:00'],['The assessment','3:20'],['Conclusions','1:00'],
+    ['Treatment and governance','1:40'],['Framework alignment','1:10'],['Audit programme','0:45'],['Audit findings and corrective actions','0:45'],['Executive summary and decisions','1:40']];
+
+  add(0,'Agenda','Name the four movements: question and scope, method, the assessment, then what follows from it. Fifteen minutes; questions after.',
+  `${head('Agenda','Structure of the presentation')}
+  <ol class="agenda">${AGENDA.map((a,i)=>`<li><button type="button" data-gosec="${i+1}"><b>${i+1}</b><span>${esc(a[0])}</span><small>${a[1]} min</small></button></li>`).join('')}</ol>
+  <p class="foot">Fifteen minutes, followed by questions. References and an appendix follow. Select a section to go to it.</p>`);
+
+  add(0,'Introduction and research question','Read the question once, slowly. Say it is a single case, from public records, and that two ratings are used.',
+  `${head('Introduction','Research question')}
+  <blockquote class="quote rq">How do technological concentration, cross-border supply chain dependencies and multi-tier cybersecurity risks constrain the strategic autonomy, cyber resilience and geopolitical power of frontier artificial intelligence companies? A case study of Anthropic.</blockquote>
+  <div class="cards three">
+    <div class="card panel"><b class="h">Case</b><span>Anthropic’s supply chain, from cloud contracts down to minerals.</span></div>
+    <div class="card panel"><b class="h">Evidence</b><span>Public records only: company publications, filings, trade and ownership records, market estimates. No interviews or internal documents.</span></div>
+    <div class="card panel"><b class="h">Approach</b><span>Risk register (likelihood × impact) and, separately, structural dependency (concentration × substitution difficulty).</span></div>
+  </div>
+  <p class="foot">Independent academic work. The scales and the dependency measure are this assessment’s own.</p>`);
+
+  const inc2=demoOverlay('incidents','Open the incident heatmap');
+  add(3,'Incident evidence','Say these are public records, mostly the companies’ own reports, so they show what is disclosed and are not a rate. 22 of 40 name Anthropic, which publishes a lot. Do not compare companies by count.',
+  `${head('The assessment · incident evidence','Publicly recorded incidents inform likelihood')}
+  <div class="stats"><div class="panel"><b>40</b><span>recorded incidents across AI companies</span></div><div class="panel"><b>22</b><span>name Anthropic</span></div><div class="panel"><b>20</b><span>of those confirmed or self-reported; 2 alleged</span></div></div>
+  <div class="tw"><table class="inct"><tr><th>Anthropic records by type</th><th>Count</th><th>Register risks it informs</th></tr>
+  ${[['Its model or service misused against others','9','AI-01, AI-03 context'],['Its own model or agent acted without authorisation','8','AI-04, CYB-02'],['The company was the target','2','AI-01'],['Its own mistake exposed it','2','CYB-03 context'],['A supplier or dependency was the weak point (alleged)','1','TPS-01']].map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>
+  <div class="openrow">${inc2.btn}<span class="small">Counts show what was published, not how often events happen. The links to register risks are assessment judgement.</span></div>
+  <p class="foot">Incident dataset (data/incidents-data.js), accessed 3 December 2026; each record carries its source.</p>${inc2.box}`);
+
+  add(0,'References','Do not read. Say the full source register is on the methodology page.',
+  `${head('References','Principal sources')}
+  <div class="body cols refs">
+  <ul><li>Anthropic. (2026a). <i>Anthropic closes initial public offering</i>.</li><li>Anthropic. (2026b). <i>Redeploying Claude Fable 5</i>.</li><li>Anthropic. (2026c). <i>Trust Center</i>.</li><li>Anthropic. (2026d). <i>Threat intelligence report, September 2026</i>.</li><li>Anthropic, PBC. (2026). <i>Prospectus, Form 424B4</i> (not opened).</li><li>Clinton, J. (2026). <i>Zero risk isn’t the job: A CISO’s guide to agentic AI</i>. Claude resources.</li><li>Gabaldon, B. (2026). <i>The human architecture of cyber risk</i> [thesis].</li><li>Liu, Turobov, Coyle, Harding, &amp; Krook. (2026). <i>The invisible AI supply chain</i>. University of Cambridge.</li></ul>
+  <ul><li>ISO/IEC. (2022). <i>ISO/IEC 27001:2022</i>; <i>ISO/IEC 27005:2022</i>.</li><li>ISO/IEC. (2023). <i>ISO/IEC 42001:2023</i>.</li><li>NIST. (2024). <i>Cybersecurity Framework 2.0</i>; <i>AI 600-1</i>.</li><li>MITRE. (2026). <i>ATLAS</i>.</li><li>Mayer Brown. (2026). <i>Commerce Department extends export controls to advanced AI models</i>.</li><li>US Geological Survey. (2026). <i>Open-File Report 2026-1018</i>.</li><li>TrendForce (2025, 2026); Counterpoint Research (2026): market shares.</li><li>Sayari. (2026). Graph records (record matches, not findings).</li></ul></div>
+  <p class="foot">Web sources accessed December 2026. Full source register with access status: methodology.html.</p>`);
+
+  const au2=demoOverlay('matrix','Open the live dashboard');
+  const APPX=['Investors that are also suppliers','Certification scope by product','Worked example: CYB-03','Risk appetite: not zero risk','Likelihood and impact scales','Frameworks','National cyber organisations','International and regional organisations','Register 1 of 2: Enterprise / governance, Cyber','Register 2 of 2: Physical, Insider, Third-party / supply chain','Treatment plan: resources, dependencies, monitoring','Dashboard demonstration','Question: how many layers in the supply chain?','Question: rare earths in the hardware?','Question: who supplies compute and also competes?','Question: what was the IPO valuation?'];
+  add(0,'Questions','Thank the audience and stop. Use the buttons only to answer a question.',
+  `${head('Questions','Thank you')}
+  <p>Take-away: verify the flagged supplier paths, test the controls, name an owner for every risk, and treat the critical dependencies as a standing programme.</p>
+  <h3>Appendix</h3><div class="appx">${APPX.map(x=>`<button type="button" data-gotitle="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+  <div class="openrow">${au2.btn}</div>
+  <p class="foot"><b>carolina-moron.github.io/Anthropic-AI-Supply-Chain</b> · Independent academic work, not affiliated with or endorsed by Anthropic.</p>${au2.box}`);
+
+  /* [title, agenda section (0 = outside it), sober headline or '', sources shown beside the section marker] */
+  const MAIN=[
+    ['Title',0],['Agenda',0],
+    ['Introduction and research question',1,'',''],
+    ['Scope and organisational context',2,'Scope: model training and serving, and the supporting supply chain','Assessment report, tab 1; ISO/IEC (2022)'],
+    ['Published certifications',2,'Published certifications and attestations','Anthropic (2026c)'],
+    ['Organisation mapping',3,'Organisations, frameworks and where each was used','NIST; ISO/IEC; MITRE'],
+    ['Method, step by step',3,'Scoring procedure','ISO/IEC 27005 (2022), adapted'],
+    ['Score, bands, residual, escalation, confidence',3,'Rating bands and approval authority','Assessment report, tab 2'],
+    ['Question: how many risks are Critical?',4,'',''],
+    ['Dependencies, assumptions, exclusions',4,'Dependency mapping','Liu et al. (2026); TrendForce (2026)'],
+    ['Register and matrices',4,'',"Assessment report, tab 3"],
+    ['Critical dependencies',4,'Structural dependency: four supplier dependencies rated Critical','USGS (2026); TrendForce; Counterpoint (2026)'],
+    ['Incident evidence',4,'','Company and press reports (2025–2026)'],
+    ['The five major points',5,'Five conclusions of the assessment','Sections 4 and 2'],
+    ['Treatment plan: top five',6,'Treatment plan for the five highest-ranked risks','Assessment report, tab 4'],
+    ['Recommendations to the audit committee',6,'Recommendations to the audit committee','Clinton (2026); assessment report, tab 4'],
+    ['The ISO 27001 to CSF 2.0 mapping',7,'ISO/IEC 27001:2022 and NIST CSF 2.0: the mapping and its use','ISO/IEC (2022); NIST (2024)'],
+    ['Framework alignment: crosswalk',7,'Crosswalk for the five highest-ranked risks','NIST (2024), reference tool export'],
+    ['Internal audit work programme',8,'Proposed internal audit programme','ISO/IEC 27001:2022, clause 9.2'],
+    ['Expected findings (simulated)',9,'Anticipated audit findings (simulated)','Assessment report, tab 7'],
+    ['Executive summary: top risks and decisions',10,'Highest-ranked risks and decisions requested','Executive report'],
+    ['Funding, staffing, limitations',10,'Resources and limitations','Executive report'],
+    ['References',0],['Questions',0]];
+  const APPENDIX={'Investors that are also suppliers':['','Anthropic (2026a); filing'],'Certification scope by product':['','Anthropic (2026c)'],
+    'Worked example: CYB-03':['Worked example: a software dependency risk (CYB-03)','Assessment report, tab 2'],'Risk appetite: not zero risk':['Risk acceptance and appetite','Clinton (2026)'],
+    'Likelihood and impact scales':['Likelihood and impact scales','Assessment report, tab 2'],'Frameworks':['Frameworks: publisher and authority','Publishers’ pages'],
+    'National cyber organisations':['National cyber organisations: roles and relevance',''],'International and regional organisations':['International organisations: roles and relevance',''],
+    'Register 1 of 2: Enterprise / governance, Cyber':['Register: enterprise and cyber risks',''],'Register 2 of 2: Physical, Insider, Third-party / supply chain':['Register: physical, insider and supply-chain risks',''],
+    'Treatment plan: resources, dependencies, monitoring':['Resources, dependencies and monitoring',''],'Dashboard demonstration':['',''],
+    'Question: how many layers in the supply chain?':['',''],'Question: rare earths in the hardware?':['',''],'Question: who supplies compute and also competes?':['',''],'Question: what was the IPO valuation?':['','Anthropic (2026a); TechCrunch (2026)']};
+  const byTitle=t=>{ const x=S.find(s=>s.title===t); if(!x) throw new Error('slide missing: '+t); return x; };
+  const strip=h=>h.replace(/<div class="sec"[\s\S]*?<\/div>/,'').replace(/(<p class="kicker">)\d · /,'$1');
+  const place=(title,sec,headline,cite,appendix)=>{
+    const x=byTitle(title);
+    let h=strip(x.html);
+    if(headline) h=h.replace(/<h2([^>]*)>[\s\S]*?<\/h2>/,(m,a)=>`<h2${a}>${esc(headline)}</h2>`);
+    const mark=appendix?'<span class="on">Appendix</span>':sec?AGENDA.map((a,i)=>`<span${i+1===sec?' class="on"':''}>${i+1}${i+1===sec?' · '+esc(a[0]):''}</span>`).join(''):'';
+    const bar=mark?`<div class="sec" aria-label="${appendix?'Appendix':'Agenda section '+sec+': '+esc(AGENDA[sec-1][0])}">${mark}${cite?`<small class="cite">${esc(cite)}</small>`:''}</div>`:'';
+    return {sec:appendix?'A':sec,title,notes:x.notes,html:bar+h+'<button type="button" class="returnbtn" data-return hidden>← Back</button>'};
+  };
+  const order=MAIN.map(m=>place(m[0],m[1],m[2],m[3],false)).concat(Object.keys(APPENDIX).map(t=>place(t,0,APPENDIX[t][0],APPENDIX[t][1],true)));
+  if(order.length!==S.length) throw new Error('slide order covers '+order.length+' of '+S.length);
+  return order;
 }
 
 if(typeof module!=='undefined'&&module.exports) module.exports={parseData,derive,slides,bandOf,FILES,registerSet,DOMAINS,XW};
@@ -717,7 +805,8 @@ stage.addEventListener('click',e=>{
     else if(t.hasAttribute('data-back')){ const d=t.closest('.detail'), from=d.dataset.from; d.hidden=true; if(from!==undefined){ delete d.dataset.from; go(+from); } }
     else if(t.hasAttribute('data-shut')) t.closest('.detail').hidden=true;
     else if(t.dataset.go!==undefined) go(+t.dataset.go);
-    else if(t.dataset.gotitle!==undefined) go(S.findIndex(x=>x.title===t.dataset.gotitle));
+    else if(t.dataset.gotitle!==undefined){ const from=cur, i=S.findIndex(x=>x.title===t.dataset.gotitle); go(i); const b=slideEl(i).querySelector(':scope > [data-return]'); if(b){ b.hidden=false; b.dataset.from=from; } }
+    else if(t.dataset.gosec!==undefined) go(S.findIndex(x=>x.sec===+t.dataset.gosec));
     else if(t.dataset.load!==undefined) load(box,+t.dataset.load);
     else if(t.hasAttribute('data-expand')){ if(!box.querySelector('iframe')) load(box,0); expand(box); }
     else if(t.hasAttribute('data-close')) closeDemo(box);
