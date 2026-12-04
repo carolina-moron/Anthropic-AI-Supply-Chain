@@ -1,4 +1,96 @@
 {
+ "GOV-01": {
+  "primaryLayer": "cross-cutting",
+  "primaryLayerName": "cross-cutting",
+  "layers": [
+   6,
+   12,
+   13,
+   14
+  ],
+  "tier": "external actor",
+  "hitTier": 0,
+  "path": "Government directive -> Anthropic model access and supplier services -> distribution to customers",
+  "dependency": "Anthropic frontier models; no provider named for the directive",
+  "basis": "Assessment judgement: a directive comes from outside the chain and hits Anthropic’s own service."
+ },
+ "GOV-02": {
+  "primaryLayer": "cross-cutting",
+  "primaryLayerName": "cross-cutting",
+  "layers": [
+   13,
+   14
+  ],
+  "tier": "external actor",
+  "hitTier": 0,
+  "path": "Public claim or rumour -> Anthropic financing and partner and customer confidence",
+  "dependency": "Investors, partners and customers; none named",
+  "basis": "Assessment judgement: the source is the market and public, not a supplier; the effect falls on Anthropic itself."
+ },
+ "GOV-03": {
+  "primaryLayer": "cross-cutting",
+  "primaryLayerName": "cross-cutting",
+  "layers": [
+   13
+  ],
+  "tier": 0,
+  "hitTier": 0,
+  "path": "Internal governance of Anthropic, covering every supply path",
+  "dependency": "No external dependency",
+  "basis": "Assessment judgement: risk ownership and ISMS scope sit inside Anthropic."
+ },
+ "CYB-01": {
+  "primaryLayer": 13,
+  "primaryLayerName": "Model developer: Anthropic",
+  "layers": [
+   12,
+   13
+  ],
+  "tier": "external actor",
+  "hitTier": 0,
+  "path": "Intruder or insider -> Anthropic weight store and evaluation environments",
+  "dependency": "Model weight store (not named in the record set); cloud hosting of it is not stated",
+  "basis": "Assessment judgement: the weights are Anthropic’s own asset. The insider channel is Tier 0 (see INS-01)."
+ },
+ "CYB-02": {
+  "primaryLayer": 13,
+  "primaryLayerName": "Model developer: Anthropic",
+  "layers": [
+   12,
+   13
+  ],
+  "tier": 0,
+  "hitTier": 0,
+  "path": "Anthropic evaluation environment -> production network, internet or weight store",
+  "dependency": "Evaluation environments, including a partner-run environment (company account); hosting provider not stated",
+  "basis": "Assessment judgement: the cause is configuration of an environment Anthropic runs."
+ },
+ "CYB-03": {
+  "primaryLayer": 13,
+  "primaryLayerName": "Model developer: Anthropic",
+  "layers": [
+   13,
+   14
+  ],
+  "tier": 1,
+  "hitTier": 1,
+  "path": "Package or build-tool supplier -> Anthropic build pipeline -> released service",
+  "dependency": "Build dependencies not named; the record states the build inventory is not in the record set",
+  "basis": "Assessment judgement: a package or tool is a direct supplier input; some arrive from deeper transitive suppliers. Software is not one of the 14 layers, so the layer is where it lands."
+ },
+ "CYB-04": {
+  "primaryLayer": 13,
+  "primaryLayerName": "Model developer: Anthropic",
+  "layers": [
+   13,
+   14
+  ],
+  "tier": "external actor",
+  "hitTier": 1,
+  "path": "Phisher -> sign-on provider or administrator account -> Anthropic internal systems",
+  "dependency": "WorkOS (listed subprocessor: security and customer single sign-on); administrator identity provider not recorded",
+  "basis": "Assessment judgement. The Trust Center states WorkOS is a direct subprocessor (Tier 1); contract scope, including whether it signs on Anthropic administrators, is not stated."
+ },
  "AI-01": {
   "primaryLayer": 14,
   "primaryLayerName": "Distribution",
@@ -12,6 +104,18 @@
   "path": "Rival developer -> API, resellers, proxies and cloud marketplaces -> Claude outputs",
   "dependency": "Claude API and reseller channels; resellers not named",
   "basis": "Assessment judgement: the actor is outside the chain and copies through the distribution layer."
+ },
+ "AI-02": {
+  "primaryLayer": 13,
+  "primaryLayerName": "Model developer: Anthropic",
+  "layers": [
+   13
+  ],
+  "tier": "external actor",
+  "hitTier": 1,
+  "path": "Public and third-party data, contractors -> Anthropic training pipeline",
+  "dependency": "Training-data sources and contractors; none named",
+  "basis": "Assessment judgement: the adversary is external and the entry point is a direct data input. A fault in Anthropic’s own pipeline would be Tier 0."
  },
  "AI-03": {
   "primaryLayer": 14,
@@ -39,135 +143,43 @@
   "dependency": "Third-party tools and connectors; none named",
   "basis": "Assessment judgement: permissions are set inside Anthropic products; third-party connectors are a Tier 1 element."
  },
- "CYB-03": {
-  "primaryLayer": 13,
-  "primaryLayerName": "Model developer: Anthropic",
-  "layers": [
-   13,
-   14
-  ],
-  "tier": 1,
-  "hitTier": 0,
-  "path": "Package or build-tool supplier -> Anthropic build pipeline -> released service",
-  "dependency": "Build dependencies not named; the record states the build inventory is not in the record set",
-  "basis": "Assessment judgement: a package or tool is a direct supplier input; some arrive from deeper transitive suppliers. Software is not one of the 14 layers, so the layer is where it lands."
- },
- "GOV-01": {
-  "primaryLayer": "cross-cutting",
-  "primaryLayerName": "cross-cutting",
-  "layers": [
-   6,
-   12,
-   13,
-   14
-  ],
-  "tier": "external actor",
-  "hitTier": 0,
-  "path": "Government directive -> Anthropic model access and supplier services -> distribution to customers",
-  "dependency": "Anthropic frontier models; no provider named for the directive",
-  "basis": "Assessment judgement: a directive comes from outside the chain and hits Anthropic’s own service. The record (fmacAnth H5) states an 18-day suspension of two models after an export directive."
- },
- "TPS-06": {
-  "primaryLayer": 12,
-  "primaryLayerName": "Cloud platforms",
-  "layers": [
-   11,
-   12
-  ],
-  "tier": 1,
-  "hitTier": 1,
-  "path": "AWS -> Anthropic training and serving -> customers",
-  "dependency": "Amazon Web Services (named in the risk record)",
-  "basis": "The record states AWS is the largest single supplier, with a $100B+ commitment (Tier 1). Layer is an assessment judgement."
- },
- "CYB-02": {
-  "primaryLayer": 13,
-  "primaryLayerName": "Model developer: Anthropic",
-  "layers": [
-   12,
-   13
-  ],
-  "tier": 0,
-  "hitTier": 0,
-  "path": "Anthropic evaluation environment -> production network, internet or weight store",
-  "dependency": "Evaluation environments; hosting provider not stated",
-  "basis": "Assessment judgement: the cause is configuration of an environment Anthropic runs."
- },
- "TPS-05": {
-  "primaryLayer": 9,
-  "primaryLayerName": "Packaging and test",
-  "layers": [
-   7,
-   9
-  ],
-  "tier": 2,
-  "hitTier": 2,
-  "path": "TSMC -> chip designer (Broadcom, NVIDIA, Google, Annapurna Labs) -> compute provider -> Anthropic",
-  "dependency": "TSMC (named in the risk record)",
-  "basis": "Assessment judgement on layer. The network states TSMC supplies Broadcom, NVIDIA and Google (Tier 2 by the shortest path; Tier 3 and 4 by others)."
- },
- "AI-02": {
-  "primaryLayer": 13,
-  "primaryLayerName": "Model developer: Anthropic",
-  "layers": [
-   13
-  ],
-  "tier": "external actor",
-  "hitTier": 1,
-  "path": "Public and third-party data, contractors -> Anthropic training pipeline",
-  "dependency": "Training-data sources and contractors; none named",
-  "basis": "Assessment judgement: the adversary is external and the entry point is a direct data input. A fault in Anthropic’s own pipeline would be Tier 0."
- },
- "CYB-01": {
-  "primaryLayer": 13,
-  "primaryLayerName": "Model developer: Anthropic",
-  "layers": [
-   12,
-   13
-  ],
-  "tier": "external actor",
-  "hitTier": 0,
-  "path": "Intruder or insider -> Anthropic weight store and evaluation environments",
-  "dependency": "Model weight store (not named in the record set); cloud hosting of it is not stated",
-  "basis": "Assessment judgement: the weights are Anthropic’s own asset. The insider channel is Tier 0 (see INS-01)."
- },
- "TPS-01": {
+ "AI-05": {
   "primaryLayer": 14,
   "primaryLayerName": "Distribution",
   "layers": [
    13,
    14
   ],
-  "tier": 1,
-  "hitTier": 1,
-  "path": "Support or software vendor -> customer data and Anthropic support tooling",
-  "dependency": "Intercom, Nutun and Boldr (listed user-support subprocessors); the risk record names no vendor",
-  "basis": "Assessment judgement. The Trust Center states these are direct subprocessors (Tier 1). These vendors fit none of the 14 layers, so the layer is the customer-facing one they serve."
+  "tier": "external actor",
+  "hitTier": 0,
+  "path": "Querying party -> model serving -> training and personal data",
+  "dependency": "Model serving; none named",
+  "basis": "Assessment judgement: the actor queries from outside through the distribution layer."
  },
- "CYB-04": {
+ "AI-06": {
   "primaryLayer": 13,
   "primaryLayerName": "Model developer: Anthropic",
-  "layers": [
-   13,
-   14
-  ],
-  "tier": "external actor",
-  "hitTier": 1,
-  "path": "Phisher -> sign-on provider or administrator account -> Anthropic internal systems",
-  "dependency": "WorkOS (listed subprocessor: security and single sign-on)",
-  "basis": "Assessment judgement. The Trust Center states WorkOS is a direct subprocessor (Tier 1); contract scope, including whether it signs on Anthropic administrators, is not stated."
- },
- "INS-02": {
-  "primaryLayer": "cross-cutting",
-  "primaryLayerName": "cross-cutting",
   "layers": [
    13
   ],
   "tier": 0,
   "hitTier": 0,
-  "path": "Key staff absence -> Anthropic key controls",
-  "dependency": "No external dependency",
-  "basis": "Assessment judgement: a people risk inside Anthropic."
+  "path": "Training -> model registry and evaluation -> release",
+  "dependency": "Third-party models, datasets and evaluation partners; none named",
+  "basis": "Assessment judgement: registry, evaluations and release approval are Anthropic’s own."
+ },
+ "AI-07": {
+  "primaryLayer": 14,
+  "primaryLayerName": "Distribution",
+  "layers": [
+   13,
+   14
+  ],
+  "tier": "external actor",
+  "hitTier": 0,
+  "path": "Actor -> Claude products and API -> third parties",
+  "dependency": "Claude API and reseller channels; resellers not named",
+  "basis": "Assessment judgement: the actor is outside the chain and acts through the distribution layer."
  },
  "PHY-01": {
   "primaryLayer": 11,
@@ -179,7 +191,7 @@
   "tier": 1,
   "hitTier": 1,
   "path": "Power utility -> data-centre operator -> Anthropic training and serving",
-  "dependency": "Fluidstack and CoreWeave (named in the risk record)",
+  "dependency": "Data-centre providers listed in the cause; no facility-level failure is recorded for any of them",
   "basis": "The risk record states compute is hosted at Fluidstack and CoreWeave, which the Sayari network shows as direct suppliers (Tier 1). Layer is an assessment judgement; utilities sit deeper (Tier 2)."
  },
  "PHY-02": {
@@ -194,6 +206,82 @@
   "path": "Chip designer -> server integrator or reseller -> diversion to a restricted destination",
   "dependency": "Megaspeed (named in the risk record); Super Micro (network Tier 2). Neither is shown shipping for Anthropic",
   "basis": "Assessment judgement: the diverter is outside Anthropic’s supply path; the dependency type hit is server supply. Anthropic’s own purchases are not shown to be involved."
+ },
+ "PHY-03": {
+  "primaryLayer": 11,
+  "primaryLayerName": "Data centres, power",
+  "layers": [
+   11,
+   12
+  ],
+  "tier": 1,
+  "hitTier": 1,
+  "path": "site -> provider -> Anthropic training and serving",
+  "dependency": "Data-centre providers (see the data-centre page); none named for this event",
+  "basis": "Assessment judgement."
+ },
+ "PHY-04": {
+  "primaryLayer": 11,
+  "primaryLayerName": "Data centres, power",
+  "layers": [
+   11
+  ],
+  "tier": 1,
+  "hitTier": 1,
+  "path": "water utility -> site -> provider -> Anthropic",
+  "dependency": "Site water utilities and providers; none named",
+  "basis": "Assessment judgement."
+ },
+ "INS-01": {
+  "primaryLayer": "cross-cutting",
+  "primaryLayerName": "cross-cutting",
+  "layers": [
+   13,
+   14
+  ],
+  "tier": 0,
+  "hitTier": 0,
+  "path": "Staff or contractor with privileged access -> weights, customer data, evaluation results",
+  "dependency": "Weight store, customer data; contractors not named",
+  "basis": "Assessment judgement: a people risk inside Anthropic; contractors are a Tier 1 element."
+ },
+ "INS-02": {
+  "primaryLayer": "cross-cutting",
+  "primaryLayerName": "cross-cutting",
+  "layers": [
+   13
+  ],
+  "tier": 0,
+  "hitTier": 0,
+  "path": "Key staff absence -> Anthropic key controls",
+  "dependency": "No external dependency",
+  "basis": "Assessment judgement: a people risk inside Anthropic."
+ },
+ "INS-03": {
+  "primaryLayer": 13,
+  "primaryLayerName": "Model developer: Anthropic",
+  "layers": [
+   13,
+   14
+  ],
+  "tier": 0,
+  "hitTier": 0,
+  "path": "staff action -> release or content system -> public",
+  "dependency": "External content-management tool (not named)",
+  "basis": "Assessment judgement: the error sits in Anthropic's own operation; one case involved an external tool."
+ },
+ "TPS-01": {
+  "primaryLayer": 14,
+  "primaryLayerName": "Distribution",
+  "layers": [
+   13,
+   14
+  ],
+  "tier": 1,
+  "hitTier": 1,
+  "path": "Support or software vendor -> customer data and Anthropic support tooling",
+  "dependency": "Intercom, Nutun, Boldr and Sentry (listed user-support subprocessors); the vendor in the April 2026 report is not named",
+  "basis": "Assessment judgement. The Trust Center states these are direct subprocessors (Tier 1). These vendors fit none of the 14 layers, so the layer is the customer-facing one they serve."
  },
  "TPS-03": {
   "primaryLayer": "cross-cutting",
@@ -221,71 +309,34 @@
   "tier": 2,
   "hitTier": 2,
   "path": "Suppliers of Anthropic’s suppliers (Super Micro, Samsung, Quanta; deeper Applied Materials) -> flagged parties",
-  "dependency": "Amazon, Samsung, Quanta, Applied Materials, Super Micro, Megaspeed (named in the risk record)",
-  "basis": "Assessment judgement: Tier 2 is representative. Amazon is Tier 1 (its flagged match is its own supplier, Tier 2); Super Micro and Samsung Tier 2; Quanta Tier 2 on a potential link; Applied Materials Tier 3+; Megaspeed is not on a supply path. Record matches, not findings."
+  "dependency": "Amazon.com (parent), AMD, SK hynix, Samsung, Quanta, Wistron, Applied Materials, Super Micro, Synopsys, ASE, SPIL, Siltronic, SCR-Sibelco, Nuvoton, Megaspeed (see the Tab 3 inventory)",
+  "basis": "Assessment judgement: Tier 2 is representative. AMD and Amazon.com are direct or parent records; other matches sit at their trade partners. A trade record is not treated as supply. Megaspeed is not on a supply path. Record matches, not findings."
  },
- "GOV-02": {
-  "primaryLayer": "cross-cutting",
-  "primaryLayerName": "cross-cutting",
+ "TPS-05": {
+  "primaryLayer": 9,
+  "primaryLayerName": "Packaging and test",
   "layers": [
-   13,
-   14
+   7,
+   9
   ],
-  "tier": "external actor",
-  "hitTier": 0,
-  "path": "Public claim or rumour -> Anthropic financing and partner and customer confidence",
-  "dependency": "Investors, partners and customers; none named",
-  "basis": "Assessment judgement: the source is the market and public, not a supplier; the effect falls on Anthropic itself."
+  "tier": 2,
+  "hitTier": 2,
+  "path": "TSMC -> chip designer (Broadcom, NVIDIA, Google, Annapurna Labs) -> compute provider -> Anthropic",
+  "dependency": "TSMC (named in the risk record)",
+  "basis": "Assessment judgement on layer. The network states TSMC supplies Broadcom, NVIDIA and Google (Tier 2 by the shortest path; Tier 3 and 4 by others)."
  },
- "GOV-03": {
-  "primaryLayer": "cross-cutting",
-  "primaryLayerName": "cross-cutting",
+ "TPS-06": {
+  "primaryLayer": 12,
+  "primaryLayerName": "Cloud platforms",
   "layers": [
-   13
+   11,
+   12
   ],
-  "tier": 0,
-  "hitTier": 0,
-  "path": "Internal governance of Anthropic, covering every supply path",
-  "dependency": "No external dependency",
-  "basis": "Assessment judgement: risk ownership and ISMS scope sit inside Anthropic."
- },
- "AI-06": {
-  "primaryLayer": 13,
-  "primaryLayerName": "Model developer: Anthropic",
-  "layers": [
-   13
-  ],
-  "tier": 0,
-  "hitTier": 0,
-  "path": "Training -> model registry and evaluation -> release",
-  "dependency": "Third-party models, datasets and evaluation partners; none named",
-  "basis": "Assessment judgement: registry, evaluations and release approval are Anthropic’s own."
- },
- "INS-01": {
-  "primaryLayer": "cross-cutting",
-  "primaryLayerName": "cross-cutting",
-  "layers": [
-   13,
-   14
-  ],
-  "tier": 0,
-  "hitTier": 0,
-  "path": "Staff or contractor with privileged access -> weights, customer data, evaluation results",
-  "dependency": "Weight store, customer data; contractors not named",
-  "basis": "Assessment judgement: a people risk inside Anthropic; contractors are a Tier 1 element."
- },
- "AI-05": {
-  "primaryLayer": 14,
-  "primaryLayerName": "Distribution",
-  "layers": [
-   13,
-   14
-  ],
-  "tier": "external actor",
-  "hitTier": 0,
-  "path": "Querying party -> model serving -> training and personal data",
-  "dependency": "Model serving; none named",
-  "basis": "Assessment judgement: the actor queries from outside through the distribution layer."
+  "tier": 1,
+  "hitTier": 1,
+  "path": "AWS -> Anthropic training and serving -> customers",
+  "dependency": "Amazon Web Services (primary cloud and training provider)",
+  "basis": "Company statement that AWS is its primary cloud and training provider (Tier 1). Layer is an assessment judgement."
  },
  "TPS-07": {
   "primaryLayer": 6,
@@ -314,5 +365,44 @@
   "path": "Mine or refiner -> wafer and chip materials -> foundry -> chip designer -> compute provider -> Anthropic",
   "dependency": "Gallium, germanium, rare earths, high-purity quartz, ABF film; no supplier to Anthropic named",
   "basis": "Assessment judgement: materials enter below fabrication. Tier 4 and deeper; no supply path to Anthropic is recorded for these materials."
+ },
+ "TPS-09": {
+  "primaryLayer": 12,
+  "primaryLayerName": "Cloud platforms",
+  "layers": [
+   11,
+   12
+  ],
+  "tier": 1,
+  "hitTier": 1,
+  "path": "compute provider -> Anthropic training and serving",
+  "dependency": "SpaceX.AI, Lambda and Nscale (named in the project record)",
+  "basis": "The project record states the terms; layer is an assessment judgement."
+ },
+ "TPS-10": {
+  "primaryLayer": 14,
+  "primaryLayerName": "Distribution",
+  "layers": [
+   12,
+   14
+  ],
+  "tier": 1,
+  "hitTier": 1,
+  "path": "routing provider -> Anthropic services -> customers",
+  "dependency": "Cloudflare (listed subprocessor: traffic routing)",
+  "basis": "The subprocessor list states the provider; layer is an assessment judgement."
+ },
+ "TPS-11": {
+  "primaryLayer": 4,
+  "primaryLayerName": "Fab equipment",
+  "layers": [
+   4,
+   7
+  ],
+  "tier": 3,
+  "hitTier": 3,
+  "path": "optics -> EUV scanner -> foundry -> chips -> providers",
+  "dependency": "ASML; Carl Zeiss SMT (structural dependency DEP-02)",
+  "basis": "Assessment judgement on the supply path."
  }
 }
