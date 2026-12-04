@@ -47,6 +47,8 @@ window.StageKey=function(env){
 
   function body(){
     const s=env.state(), map=s.vmode==='map', t=s.trace, vis=env.visible();
+    if(s.overlay&&(s.overlay.crit||s.overlay.sites)&&window.CritDeps) return window.CritDeps.legendHtml(s.overlay)+
+      (s.overlay.crit?'':'<p><small>Country fill is each country’s main tier, as without this layer. Tier dots, arcs and rings are hidden.</small></p>');
     if(s.earth) return `<p>Earth view from the tools panel. Press the Globe button to return to the chain.</p><ul>`+
       row(sw(s.earthColours.extraction,'EXT'),'Extraction recorded.','The label also reads EXTRACTION.')+
       row(sw(s.earthColours.other,''),'A material share or record, no extraction.','The label is the country code only.')+

@@ -29,7 +29,9 @@ function parse(html){
   doc.querySelectorAll('#prio-register tr').forEach(tr=>{ const cells=tr.querySelectorAll('td'); if(cells.length>1){ const r=byId[clean(cells[1].textContent)]; if(r) r.rank=+clean(cells[0].textContent); } });
   /* structural dependency register: concentration x substitution difficulty, not likelihood x impact */
   const deps=[...doc.querySelectorAll('#dependency-register tr')].map(tr=>[...tr.querySelectorAll('td')].map(td=>clean(td.textContent)))
-    .filter(c=>c.length>9).map(c=>{ const m=c[6].match(/=\s*(.*?)\s+(\d+)$/)||[]; return {id:c[0],name:c[1],band:m[1]||'',score:+m[2]||null}; });
+    .filter(c=>c.length>9).map(c=>{ const m=c[6].match(/=\s*(.*?)\s+(\d+)$/)||[];
+      return {id:c[0],name:c[1],band:m[1]||'',score:+m[2]||null,concentration:c[2],figure:c[3],substitution:c[4],why:c[5],rating:c[6],
+        linkText:c[7],links:c[7].match(/[A-Z]{3}-\d\d/g)||[],layerText:c[8],layers:(c[8].match(/(?:^|;)\s*\d+/g)||[]).map(x=>+x.replace(/\D/g,'')),tier:c[9]}; });
   return {list,byId,deps};
 }
 /* "Very high (15 of 25)" */
