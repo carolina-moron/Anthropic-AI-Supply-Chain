@@ -350,6 +350,8 @@ def build(research):
         "likelihood": clean_table(tables(t2)[0]), "impact": clean_table(tables(t2)[1]), "bands": clean_table(tables(t2)[2]),
         "options": clean_table(tables(t2)[3]), "approval": clean_table(tables(t2)[4]), "types": clean_table(tables(report[report.index("Risk types used in this assessment</h3>"):])[0]),
         "grades": clean_table(tables(t3[t3.index("Evidence grades"):])[0]),
+        "depScales": clean_table(tables(report[report.index('id="structural-dependency"'):])[0]),
+        "dependencies": clean_table(table_after(report, 'id="dependency-register"')),
     }
 
     def para(sec, pattern):
@@ -401,9 +403,9 @@ def git(*a):
 
 def check(d):
     r = d["records"]
-    assert len(r) == 23, "expected 23 records, got %d" % len(r)
-    assert len({x["id"] for x in r}) == 23
-    assert sorted(x["rank"] for x in r) == list(range(1, 24))
+    assert len(r) == 24, "expected 24 records, got %d" % len(r)
+    assert len({x["id"] for x in r}) == 24
+    assert sorted(x["rank"] for x in r) == list(range(1, 25))
     for x in r:
         for k in ("inherent", "residual"):
             v = x[k]

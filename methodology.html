@@ -90,7 +90,7 @@ ul,ol{padding-inline-start:24px}
 <nav aria-label="Contents"><h2 id="contents">Contents</h2><ol>
   <li><a href="#method">Assessment method</a></li>
   <li><a href="#logic">Every other classification on the site</a></li>
-  <li><a href="#records">Decision records for the 23 risks</a></li>
+  <li><a href="#records">Decision records for the 24 risks</a></li>
   <li><a href="#gaps">Rationale not recorded: the gap list</a></li>
   <li><a href="#inconsistencies">Inconsistencies between sources</a></li>
   <li><a href="#log">Decision log</a></li>
@@ -119,6 +119,11 @@ ul,ol{padding-inline-start:24px}
 <h3>Formula and the five-level scale</h3>
 <div class="box" data-q="formula"></div>
 <p>Score = likelihood x impact, 1 to 25. <b>1 to 4 Low, 5 to 9 Moderate, 10 to 14 High, 15 to 19 Very high, 20 to 25 Critical.</b></p>
+<h4 id="structural">Second rating: structural dependency (proposed analytical measure)</h4>
+<p>Structural dependency = concentration (1 to 5) x substitution difficulty (1 to 5), banded like risk. It is proposed in this assessment, is not a NIST or ISO measure, has no likelihood in it and changes no risk score. It is separate from the investigation simulator's own index. All scores are assessment judgements.</p>
+<div class="tw" data-t="depScales"></div>
+<h4>Dependency register</h4>
+<div class="tw" data-t="dependencies"></div>
 <h4>Rating bands and required response</h4><div class="tw" data-t="bands"></div>
 <h4>Likelihood levels</h4><div class="tw" data-t="likelihood"></div>
 <p class="note">Levels 1, 2, 3 and 5 are defined by time or frequency; level 4 also counts "the site records this event". The report does not say which test wins when they point to different levels, and does not state one time window for all levels.</p>
@@ -244,7 +249,7 @@ ul,ol{padding-inline-start:24px}
 </section>
 
 <section id="records">
-<h2>3. Decision records for the 23 risks</h2>
+<h2>3. Decision records for the 24 risks</h2>
 <p>In priority order. Rationale text is the report's. Where the report records none, the record says <span class="missing">rationale not recorded</span>. "Page note" marks an observation by this page, not a rationale. "Derived" escalation triggers are computed from the report's rules.</p>
 <div id="recs"><p>The records need <code>methodology-data.js</code>.</p></div>
 </section>
@@ -277,7 +282,7 @@ ul,ol{padding-inline-start:24px}
 <div class="tw"><table><thead><tr><th>#</th><th>What disagrees</th></tr></thead><tbody>
 <tr><td>1</td><td>The report withdraws "0 sanctioned or watchlisted parties within two steps", but <code>data.json</code> still holds the zero (key figures and the Anthropic tier facts), and the site's methodology table still says no flagged link was read inside two steps.</td></tr>
 <tr><td>2</td><td>Grade R means "press reporting" in report Tab 3 and on the site, but "regulation" in report Tab 9. Grade S means "Sayari record" in grades and "sourced" in the hardware research.</td></tr>
-<tr><td>4</td><td>The course deck uses four bands (Critical 16 to 25, High 10 to 15), 13 risks, five of them critical. The report uses five bands and 23 risks. IDs differ in meaning (deck CYB-02 is administrator MFA; report CYB-02 is evaluation escape), and there is no TPS-02 in the report.</td></tr>
+<tr><td>4</td><td>The course deck uses four bands (Critical 16 to 25, High 10 to 15), 13 risks, five of them critical. The report uses five bands and 24 risks. IDs differ in meaning (deck CYB-02 is administrator MFA; report CYB-02 is evaluation escape), and there is no TPS-02 in the report.</td></tr>
 <tr><td>4</td><td>BACKLOG records the Sayari watchlist pass as "not yet on the public site, pending review"; the published report relies on it for TPS-04.</td></tr>
 <tr><td>5</td><td>The site glossary's chokepoint means "nearly all"; the hardware flags use 50%.</td></tr>
 <tr><td>6</td><td>China's gallium share appears as "up to 98%" of production and as "about 80%" in the concentration records.</td></tr>
@@ -311,6 +316,7 @@ ul,ol{padding-inline-start:24px}
 <tr><td>Date unknown</td><td>One company (Janford Realtor LLC) left off the Companies directory.</td><td>Research found no link to the chain (PEER-REVIEW item 8: "not a documented rule").</td><td>PEER-REVIEW says "the author"; whether the user or the assistant is not recorded</td><td>Not among the 80 company ratings.</td></tr>
 <tr><td>Date unknown</td><td>Individuals are not named, with listed exceptions.</td><td>Privacy.</td><td>Not recorded</td><td>Charged individuals removed from profiles; officer names on the Network graph remain an open decision.</td></tr>
 <tr><td>Date unknown</td><td>The company rating rule (High, Elevated, Moderate, Low, Not rated) adopted.</td><td>Reason not recorded.</td><td>Not recorded</td><td>Applied to 80 companies.</td></tr>
+<tr><td>2026-12-03 (ef726dc)</td><td>Added a second rating, structural dependency (concentration x substitution difficulty), a dependency register and risk TPS-08 (mineral and materials supply). Likelihood on existing risks was not raised.</td><td>The author instructed that supplier dependency is critical. The assistant chose a separate dependency measure rather than raising likelihood, because the records show concentration and difficulty of replacement, not more frequent events.</td><td>Author (instruction); assistant (choice of measure; scores are assessment judgement)</td><td>11 dependencies rated: 4 Critical, 2 Very high, 3 High, 2 Moderate. Register grew from 23 to 24 risks. The wording that NVIDIA alone produces chips was not used: NVIDIA designs and does not fabricate, and the records show other chip families.</td></tr>
 </tbody></table></div>
 </section>
 
