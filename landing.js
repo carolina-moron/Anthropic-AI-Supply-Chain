@@ -86,6 +86,7 @@ function render(host,env){
      <h3>Limits</h3>
      <ul>
        <li>Anthropic's internal systems, controls and contracts were not examined.</li>
+       <li>Anthropic publishes certifications, among them ISO/IEC 27001:2022, ISO/IEC 42001:2023 and SOC 2 Type II, for stated products (<a class="src" href="https://trust.anthropic.com/" target="_blank" rel="noopener">Trust Center</a>, read 3 December 2026). The documents were not reviewed, and a certificate is not evidence that a particular risk is controlled.</li>
        <li>Many trade matches are by name and can be wrong. Ownership is incomplete.</li>
        <li>Sayari flags are database inferences, not findings of wrongdoing.</li>
        <li>Market shares are worldwide shares. No source says what share of Anthropic's own chips comes from each country.</li>

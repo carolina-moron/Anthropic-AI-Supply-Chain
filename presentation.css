@@ -243,6 +243,8 @@ table.omap td.id{width:230px}
 .flow li+li::before{content:"→ ";color:var(--ice)}
 .slide .body.cols{flex:none} table.xex td:first-child{width:300px} td.tailrow{color:var(--amber)}
 
+table.cert td{padding:4px 8px} table.cert td:first-child{width:300px} table.cert td:nth-child(2){width:260px}
+
 /* demos */
 .demo{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
 .demo .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:18px}
