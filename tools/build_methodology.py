@@ -359,6 +359,7 @@ def build(research):
         return clean(m.group(1)) if m else ""
     quotes = {
         "scope": para(t1, r"(The scope proposed here covers.*?)</"),
+        "recs": clean(re.search(r'<div id="recommendations"><h3>.*?</h3>(.*?)</p></div>', report, re.S).group(1) + "</p>"),
         "assurance": clean(re.search(r'<div id="published-assurance"><h3>.*?</h3>(.*?)</ul></div>', report, re.S).group(1) + "</ul>"),
         "xwalk": clean(re.search(r'<div id="xwalk-explained"><h3>.*?</h3>(.*?)</table></div>', report, re.S).group(1) + "</table>"),
         "outside": text(re.search(r"Outside-in evidence only\..*?</(?:div|p)>", t1, re.S).group(0)),
