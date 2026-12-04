@@ -230,6 +230,11 @@ table.deps-t td{padding:4px 8px} table.deps-t{line-height:1.15}
 table.inv td{padding:5px 8px}
 body.reading .five li{grid-template-columns:30px minmax(0,1fr)} body.reading .five button{grid-column:2;justify-self:start}
 
+table.omap{line-height:1.12} table.omap td{padding:3px 7px;white-space:nowrap} table.omap tr[data-detail]{cursor:pointer}
+table.omap tr[data-detail]:hover td,table.omap tr[data-detail]:focus-visible td{outline:1px solid var(--ice)}
+table.omap td.id{width:230px}
+.slide table.fw{line-height:1.12} .slide table.fw td{padding:3px 7px} .slide table.fw td.id{width:420px;white-space:normal;font-size:19px}
+
 /* demos */
 .demo{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}
 .demo .tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:18px}

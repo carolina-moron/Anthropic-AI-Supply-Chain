@@ -376,6 +376,7 @@ def build(research):
     }
 
     return {
+        "orgmap": json.loads(read("assessment/org-map.json")),
         "commit": git("log", "-1", "--format=%h", "--", "assessment/report.html", "assessment/risk-layers.json", "data.json", "sayari-network.json", "hw-risk.js", "hw-research.js").strip(),
         "reportCommit": git("log", "-1", "--format=%h", "--", "assessment/report.html").strip(),
         "reportSha": hashlib.sha256(report.encode()).hexdigest()[:16],
