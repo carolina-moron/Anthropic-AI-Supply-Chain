@@ -149,9 +149,9 @@ body.reading table.plan{min-width:760px}
 .q .answer .src{font-size:18px;color:var(--mute);margin:0}
 /* register */
 .domains{gap:6px}
-table.reg{line-height:1.1} table.reg td{padding:1px 5px} table.reg td.id small{margin-top:0;line-height:1.05} table.reg td.id{width:112px}
+table.reg{line-height:1.1} table.reg td{padding:1px 5px} table.reg td.id small{margin-top:0;line-height:1.05} table.reg td.id{width:140px} table.reg td.id small{white-space:nowrap}
 table.reg td.id button{font:600 20px/1.1 var(--display);padding:1px 6px}
-table.reg td:nth-child(2){width:370px} table.reg td:nth-child(7){width:165px} table.reg td:nth-child(8){width:245px}
+table.reg td:nth-child(2){width:360px} table.reg td:nth-child(7){width:200px} table.reg td:nth-child(8){width:245px}
 .detail{position:absolute;left:90px;right:90px;top:140px;z-index:9;border-color:var(--ice);background:var(--bg2);box-shadow:0 20px 60px #000c;font-size:20px}
 .detail p{margin-bottom:9px} .detail h3{margin:0;flex:1}
 .detail .openrow{margin-bottom:10px}
@@ -219,6 +219,16 @@ tr.hl td{background:#10405a!important;outline:1px solid var(--ice)}
 .slide.dense .banner{font-size:19px}
 
 .slide.dense .cards .card{line-height:1.13;gap:2px;padding:5px 12px}
+
+/* five points, dependencies, investors */
+.slide ol.five{list-style:none;padding:0;display:flex;flex-direction:column;gap:7px}
+.five li{display:grid;grid-template-columns:44px minmax(0,1fr) 92px;gap:12px;align-items:center;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:7px 14px;margin:0}
+.five .n{font:700 34px/1 var(--display);color:var(--ice)}
+.five .t{display:block;font:700 22px/1.18 var(--display)}
+.five .ev{display:block;font-size:18px;line-height:1.22;color:var(--mute);margin-top:2px}
+table.deps-t td{padding:4px 8px} table.deps-t{line-height:1.15}
+table.inv td{padding:5px 8px}
+body.reading .five li{grid-template-columns:30px minmax(0,1fr)} body.reading .five button{grid-column:2;justify-self:start}
 
 /* demos */
 .demo{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}

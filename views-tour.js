@@ -13,12 +13,15 @@ const CHOKE_VIEWS=[
   {match:/server integration/i,view:'globe',register:null},
   {match:/foundry/i,view:'network',node:'tsmc',register:'TPS-05'},
   {match:/HBM/i,view:'hardware',pid:'hbm',part:/DRAM/i,register:null},
-  {match:/gallium/i,view:'map',register:null}];
+  {match:/gallium/i,view:'map',register:'TPS-08'}];
 /* where each register risk is shown (this site's choice: derived). Anything else is shown on Anthropic in the network. */
 const RISK_VIEWS={
   'GOV-01':{view:'globe',iso:'USA',why:'the export rules the entry cites are United States rules'},
   'TPS-05':{view:'map',iso:'TWN',why:'the entry is about Taiwan'},
-  'TPS-06':{view:'network',node:'aws',why:'the entry names AWS, the largest single supplier'}};
+  'TPS-06':{view:'network',node:'aws',why:'the entry names AWS, the largest single supplier'},
+  'TPS-08':{view:'map',iso:'CHN',why:'the entry cites Chinese export measures'}};
+/* which dependency-register row rates which concentration record */
+const DEP_FOR=[[/EUV/i,'DEP-02'],[/packaging|foundry/i,'DEP-01'],[/HBM/i,'DEP-03'],[/gallium/i,'DEP-05']];
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const words=h=>String(h).replace(/<[^>]+>/g,' ').split(/\s+/).filter(Boolean).length;
@@ -33,6 +36,10 @@ function stops(env,reg){
   const block=(rows)=>`<dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
   const treat=id=>{ const r=id&&reg.byId[id]; return r?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.id)}</a> (${esc(rating(r.inherent))}): ${esc(r.treatment)}`:'No register entry treats this chokepoint on its own.'; };
 
+  const deps=reg.deps||[];
+  const dep=item=>{ const m=DEP_FOR.find(x=>x[0].test(item)), d=m&&deps.find(x=>x.id===m[1]); return d?`<b>${esc(d.band)} ${d.score} of 25</b> (${esc(d.name)}; concentration × substitution difficulty, not likelihood × impact)`:'Not rated on its own in the dependency register.'; };
+  const critDeps=deps.filter(d=>d.band==='Critical');
+
   /* every concentration record, plus the largest maker share those records do not cover */
   const chokes=(D.concentration||[]).map(c=>{
     const v=CHOKE_VIEWS.find(x=>x.match.test(c.item))||{view:'globe',register:null};
@@ -43,6 +50,7 @@ function stops(env,reg){
         ['Figure and source',`<b>${esc(c.label)}</b> · ${grade(c.grade)} · ${src(c.src)||'no source link'}`],
         ['Why it matters',esc(c.note||'No note is recorded.')],
         ['If it stopped',tied?`The register says: ${esc(tied.statement)}`:`No source here estimates the effect.${product&&product.used?' What the product is used for: '+esc(product.used):''}`],
+        ['Structural dependency',dep(c.item)],
         ['Treatment in the register',treat(v.register)]])};
   });
   const covered=/EUV|HBM|gallium|foundry|CoWoS|server integration/i;
@@ -73,7 +81,7 @@ function stops(env,reg){
 
   const list=(a)=>`<ol>${a.map(x=>`<li>${esc(x.short)}</li>`).join('')}</ol>`;
   const all=[{title:'Where the chain is most exposed',view:'globe',
-      body:`<p>${chokes.length} recorded chokepoints, largest figure first, then ${risks.length?`${risks.length} of the ${high.length} register risks rated ${esc(bands)}, the highest ratings in the register`:'the register risks (the register could not be read, so they are left out)'}.</p>`},
+      body:`<p>${chokes.length} recorded chokepoints, largest figure first, then ${risks.length?`${risks.length} of the ${high.length} register risks rated ${esc(bands)}, the highest likelihood × impact ratings in the register`:'the register risks (the register could not be read, so they are left out)'}.</p>${critDeps.length?`<p>On a separate measure, structural dependency, ${critDeps.length} supplier dependencies are Critical: ${critDeps.map(d=>esc(d.name)+' '+d.score).join('; ')}.</p>`:''}`},
     ...chokes.map((c,i)=>Object.assign(c,{kind:`Chokepoint ${i+1} of ${chokes.length}`})),
     ...risks.map((r,i)=>Object.assign(r,{kind:`${worst[i].inherent.band} risk ${i+1} of ${risks.length}`})),
     {title:'The top three',view:'globe',body:`<p><b>Chokepoints, by recorded figure</b></p>${list(chokes.slice(0,3))}${risks.length?`<p><b>Risks, in the register’s own order</b></p>${list(risks.slice(0,3))}`:''}

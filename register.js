@@ -27,7 +27,10 @@ function parse(html){
   const byId={}; list.forEach(r=>{ byId[r.id]=r; });
   /* the register's own priority order */
   doc.querySelectorAll('#prio-register tr').forEach(tr=>{ const cells=tr.querySelectorAll('td'); if(cells.length>1){ const r=byId[clean(cells[1].textContent)]; if(r) r.rank=+clean(cells[0].textContent); } });
-  return {list,byId};
+  /* structural dependency register: concentration x substitution difficulty, not likelihood x impact */
+  const deps=[...doc.querySelectorAll('#dependency-register tr')].map(tr=>[...tr.querySelectorAll('td')].map(td=>clean(td.textContent)))
+    .filter(c=>c.length>9).map(c=>{ const m=c[6].match(/=\s*(.*?)\s+(\d+)$/)||[]; return {id:c[0],name:c[1],band:m[1]||'',score:+m[2]||null}; });
+  return {list,byId,deps};
 }
 /* "Very high (15 of 25)" */
 const ratingText=r=>r&&r.band?r.band+(r.score!=null?` (${r.score} of 25)`:''):'rating not read';

@@ -161,7 +161,16 @@ function parse(html){
     const h=[...doc.querySelectorAll('h4')].find(x=>clean(x.textContent)===name);
     return h?[...h.parentNode.querySelectorAll('li')].map(textOf):[];
   };
-  return {risks,byId,cas:caList,findings,warnings,axes:{likelihood:lik,anchors,bands,likelihoodScale:scale('Likelihood scale'),impactScale:scale('Impact scale')}};
+  /* structural dependency: concentration x substitution difficulty, a separate measure from likelihood x impact */
+  const deps=[...doc.querySelectorAll('#dependency-register tr')].filter(tr=>tr.querySelector('td')).map(tr=>{
+    const c=[...tr.children], t=c.map(textOf), m=t[6].match(/(\d)\s*x\s*(\d)\s*=\s*(Critical|Very high|High|Moderate|Low)\s*(\d+)/);
+    const d={id:t[0],name:t[1],concentration:t[2],figure:t[3],links:[...c[3].querySelectorAll('a')].filter(a=>/^https:/.test(a.getAttribute('href'))).map(a=>({title:textOf(a),url:a.getAttribute('href')})),
+      substitution:t[4],why:t[5],c:m?+m[1]:0,s:m?+m[2]:0,score:m?+m[4]:0,band:m?m[3]:'',risks:riskIds(t[7]),risksText:t[7],layer:t[8],tier:t[9]};
+    if(!m||d.c*d.s!==d.score||bandOf(d.score)!==d.band) warnings.push(d.id+': structural dependency score and band do not agree in the report.');
+    return d;
+  });
+
+  return {deps,risks,byId,cas:caList,findings,warnings,axes:{likelihood:lik,anchors,bands,likelihoodScale:scale('Likelihood scale'),impactScale:scale('Impact scale')}};
 }
 
 /* the seven parts of an audit finding, in order, matched to the report's own headings */
@@ -325,7 +334,7 @@ function readHash(){
   if(!['inherent','residual','movement','layers'].includes(state.view)) state.view='inherent';
   if(!/^[ir]-[1-5]-[1-5]$/.test(state.cell)) state.cell='';
   if(!/^(x|\d{1,2})_(0|1|2|3\+)$/.test(state.lt)) state.lt='';
-  if(state.page!=='audit') state.page='';
+  if(!['audit','deps'].includes(state.page)) state.page='';
   if(data&&state.risk&&!data.byId[state.risk]) state.risk='';
 }
 function writeHash(){
@@ -579,6 +588,25 @@ function renderAudit(){
         el('td',null,c.finding||'None'),el('td',null,c.action),el('td',null,c.owner),el('td',null,c.due),el('td',null,c.evidence)))))),ts));
 }
 
+const depCritical=()=>data.deps.filter(d=>d.band==='Critical');
+function renderDeps(){
+  const heads=['Dependency','Concentration (1-5)','Substitution difficulty (1-5)','Structural dependency','Linked risks','Layer and tier'];
+  $('#deps').replaceChildren(el('div',null,
+    el('h2',null,'Critical dependencies: structural dependency'),
+    el('p',{class:'note'},'Concentration (1-5) × substitution difficulty (1-5). A proposed measure of this assessment, not a NIST or ISO measure, and not likelihood × impact: it says how hard a source would be to replace, not how probable its loss is. Scores are assessment judgements. Read from the report; the search and filters above do not apply here.'),
+    data.deps.length?[el('p',null,depCritical().length+' of '+data.deps.length+' dependencies are Critical.'),
+    el('div',{class:'mxscroll layermap'},el('table',{id:'deptable'},el('tr',null,heads.map(h=>el('th',null,h))),
+      data.deps.slice().sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)).map(d=>el('tr',{'data-dep':d.id},
+        el('td',null,el('b',null,d.name),el('details',null,el('summary',null,'Figure, reason and sources'),el('p',null,d.figure),el('p',null,d.why),
+          el('p',null,d.links.map(l=>[el('a',{href:l.url,target:'_blank',rel:'noopener'},l.title),' '])))),
+        el('td',null,d.concentration),el('td',null,d.substitution),
+        el('td',null,el('span',{class:'chip '+bandClass(d.band)},d.c+' × '+d.s+' = '+d.score+' '+d.band)),
+        el('td',null,d.risks.length?d.risks.map(id=>el('button',{type:'button',class:'due',onclick:()=>openRisk(id)},id)):d.risksText),
+        el('td',null,d.layer+'; '+d.tier))))),
+    el('p',null,el('a',{href:SRC+'#dependencies',target:'_blank',rel:'noopener'},'Definitions and the register in the report'))]
+    :el('p',{class:'empty'},'The dependency register could not be read from the report.')));
+}
+
 function responseBlock(r){
   const t=r.treatment||{};
   return el('section',{class:'response','aria-label':'Response action'},
@@ -693,11 +721,14 @@ function render(){
   if($('#q').value!==(state.q||'')) $('#q').value=state.q||'';
   $('.work').dataset.pane=pane;
   document.querySelectorAll('.panetabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pane===pane)));
-  const audit=state.page==='audit';
-  ['.work','#tiles','.timelinepane'].forEach(s=>{ $(s).hidden=audit; });
+  const audit=state.page==='audit', deps=state.page==='deps';
+  ['.work','#tiles','.timelinepane'].forEach(s=>{ $(s).hidden=audit||deps; });
   $('#audit').hidden=!audit;
+  $('#deps').hidden=!deps;
+  $('#depnote').replaceChildren(...(data.deps.length?['This matrix is likelihood × impact only. On the separate structural dependency measure, '+depCritical().length+' supplier dependencies are Critical. ',
+    el('button',{type:'button',class:'due',onclick:()=>update({page:'deps'})},'See critical dependencies')]:[]));
   document.querySelectorAll('#pages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.page===state.page)));
-  renderStatus(); renderFilters(); renderTiles(); renderMatrix(); renderList(); renderDetail(); renderTimeline(); renderAudit();
+  renderStatus(); renderFilters(); renderTiles(); renderMatrix(); renderList(); renderDetail(); renderTimeline(); renderAudit(); renderDeps();
   if(find&&!document.contains(a)){ const n=$(find); if(n) n.focus({preventScroll:true}); }
 }
 

@@ -3,6 +3,9 @@
 (function(){
 'use strict';
 const REPORT='assessment/report.html', DECK='presentation.html';
+const FABLE='https://www.anthropic.com/news/redeploying-fable-5';
+const IPO='https://www.anthropic.com/news/ipo-close';
+const INVESTORS=`AMD, Broadcom, Google, Micron, Microsoft, NVIDIA and TSMC (through TSMC Partners) bought Class N non-voting stock (<a class="src" href="${IPO}" target="_blank" rel="noopener">Anthropic IPO close</a>; prospectus 424B4 as recorded). Amazon holds convertible notes and non-voting stock. Anthropic's filing says Amazon, Google and Microsoft develop competing AI models.`;
 const QUESTION='How do technological concentration, cross-border supply chain dependencies and multi-tier cybersecurity risks constrain the strategic autonomy, cyber resilience and geopolitical power of frontier artificial intelligence companies? A case study of Anthropic.';
 const clean=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
 
@@ -11,6 +14,13 @@ function parseRegister(html){
   const doc=new DOMParser().parseFromString(html,'text/html');
   return [...doc.querySelectorAll('#prio-register tr')].map(tr=>[...tr.querySelectorAll('td')].map(td=>clean(td.textContent)))
     .filter(c=>c.length>9).map(c=>({rank:+c[0],id:c[1],cat:c[2],name:c[3],L:+c[4],I:+c[5],score:+c[6],band:c[7],confidence:c[8],residual:c[9]}));
+}
+
+/* the structural dependency register: name, score and band */
+function parseDeps(html){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  return [...doc.querySelectorAll('#dependency-register tr')].map(tr=>[...tr.querySelectorAll('td')].map(td=>clean(td.textContent)))
+    .filter(c=>c.length>9).map(c=>{ const m=c[6].match(/=\s*(.*?)\s+(\d+)$/)||[]; return {id:c[0],name:c[1],band:m[1]||'',score:+m[2]||0}; });
 }
 
 const css=`
@@ -85,16 +95,16 @@ function render(host,env){
      <p class="keys">${Object.entries(GRADE).map(([k,v])=>`<span><span class="g ${k}">${k}</span> ${esc(v)}</span>`).join(' ')}</p>`],
    ['findings','Major findings',`
      <ol class="hfind">
-       <li><b>1. Anthropic rents its compute</b>It buys capacity from cloud and data-centre providers and imports almost no hardware itself. The largest recorded commitment is to Amazon Web Services: over $100 billion across ten years.
-         <p class="hev">Evidence: company disclosure ${g('D',['a_aws'])}. The absence of a hardware trail rests on customs records ${g('S')}.</p></li>
-       <li><b>2. Its biggest suppliers are also rivals, and some are investors</b>Amazon, Google and Microsoft supply compute, resell Claude, hold shares and develop competing AI models. Chip and memory makers also bought shares.
-         <p class="hev">Evidence: Anthropic's SEC filing for the rivalry (disclosure) <a class="src" href="#providers">see the records</a>; stake sizes are press reports ${g('R')}.</p></li>
-       <li><b>3. The chokepoints sit in the physical middle</b>Chip-making machines, fabrication, memory and packaging each depend on one or two firms or one place: ASML (sole EUV supplier), TSMC in Taiwan, two Korean memory makers.
-         <p class="hev">Evidence: market reports and estimates, listed with their grades under Major chokepoints ${g('E')} ${g('R')}. Gallium refining, at the very bottom, is a further chokepoint.</p></li>
-       <li><b>4. Governments can switch the product off</b>An export or government directive can suspend access to models or compute. The site's records show two frontier models suspended for 18 days, until 30 June 2026, after a Commerce export directive.
-         <p class="hev">Evidence: ${g('D')} as recorded in the risk map (G1); rated in the assessment as <span data-live="gov">GOV-01</span>.</p></li>
-       <li><b>5. The model itself is a target</b>Other developers are reported to copy Claude's abilities by collecting its answers at scale (distillation). <span data-live="critical">The rating is read from the assessment report.</span>
-         <p class="hev">Evidence: Anthropic's own allegations, not adjudicated; confidence Medium. <a href="${REPORT}#risk-ai-01" target="_blank" rel="noopener">AI-01 in the report</a>.</p></li>
+       <li><b>1. Anthropic obtains its computing capacity mainly by contracting with cloud and data-centre providers.</b>
+         <p class="hev">Evidence: the largest recorded commitment is Amazon Web Services, over $100 billion across ten years ${g('D',['a_aws'])}; register risk TPS-06.</p></li>
+       <li><b>2. Anthropic's supply chain depends critically on a few suppliers and countries for chips, equipment and materials.</b>
+         <p class="hev">Evidence: <span data-live="deps">the dependency ratings are read from the assessment report.</span> <a href="${REPORT}#dependencies" target="_blank" rel="noopener">Dependency register</a>.</p></li>
+       <li><b>3. The strategic investors that bought into the private placement alongside the IPO are Anthropic's suppliers, and some of them are also its competitors.</b>
+         <p class="hev">Evidence: ${INVESTORS} <a class="src" href="#providers">see the records</a>.</p></li>
+       <li><b>4. Government action can suspend access to Anthropic's models and services.</b>
+         <p class="hev">Evidence: June 2026: after a US export directive, two models were suspended for 18 days (register risk <span data-live="gov">GOV-01</span>) ${g('D')} <a class="src" href="${FABLE}" target="_blank" rel="noopener">Anthropic, 30 June 2026</a>.</p></li>
+       <li><b>5. Anthropic reports that other developers collect Claude's outputs to train their own models, against its terms.</b>
+         <p class="hev">Evidence: <span data-live="critical">the rating is read from the assessment report.</span> The attributions are Anthropic's allegations, not adjudicated. <a href="${REPORT}#risk-ai-01" target="_blank" rel="noopener">AI-01 in the report</a>.</p></li>
      </ol>`],
    ['assess','Risk assessment summary',`
      <div data-live="risks" aria-live="polite"><p class="note">Reading the register from the assessment report…</p></div>
@@ -134,6 +144,7 @@ function render(host,env){
        row(["Co-founders' LLC",'One Class F share','50.1% on general matters']),
        row(['Long-Term Benefit Trust','One Class T share','Appoints a majority of the board'])].join(''))}
      <p class="note">Stake percentages come from press reports of the amended filing, not the filing itself ${g('R')}.</p>
+     <p>Strategic investors in the private placement are also suppliers: ${INVESTORS} Who bought the public IPO shares is not in the records.</p>
      <p><a href="#holds">Who holds what →</a> · <a href="#network">Who owns whom →</a></p>`],
    ['sanc','Sanctions',`
      <p>Anthropic's own record carries no sanctions or politically-exposed-person flag ${g('S')}. <b>That is not a finding of zero exposure.</b> Connected suppliers do carry flags.</p>
@@ -168,7 +179,7 @@ function render(host,env){
   const live=k=>[...host.querySelectorAll(`[data-live="${k}"]`)];
   const set=(k,html)=>live(k).forEach(el=>{ el.innerHTML=html; });
   const failed=()=>{ const link=`<a href="${REPORT}" target="_blank" rel="noopener">the assessment report</a>`;
-    set('risks',`<p class="note">The register could not be read. Open ${link}.</p>`); set('critical',`See ${link} for its rating.`); set('counts',`See ${link} for the register's counts.`); };
+    set('risks',`<p class="note">The register could not be read. Open ${link}.</p>`); set('critical',`see ${link} for its rating.`); set('deps',`see ${link} for the dependency ratings.`); set('counts',`See ${link} for the register's counts.`); };
   Promise.resolve().then(()=>fetch(REPORT)).then(r=>r.text()).then(html=>{
     const list=parseRegister(html); if(!list.length) return failed();
     const rating=r=>`${esc(r.band)} (L ${r.L} × I ${r.I} = ${r.score})`;
@@ -178,9 +189,12 @@ function render(host,env){
       ${table(['Risk','Likelihood × impact','Rating','After treatment'],top.map(r=>row([`<a href="${REPORT}#risk-${esc(r.id.toLowerCase())}" target="_blank" rel="noopener">${esc(r.id)}</a> ${esc(r.name)}`,`${r.L} × ${r.I}`,`${esc(r.band)} ${r.score}`,esc(r.residual)])).join(''))}
       <p class="note">Scores are the assessment's judgements from public evidence. Residual ratings assume the proposed treatment works.</p>`);
     const ai=list.find(r=>r.id==='AI-01'), gov=list.find(r=>r.id==='GOV-01');
-    if(ai) set('critical',`The assessment rates this ${rating(ai)}${crit.length===1&&crit[0]===ai?', currently the only Critical risk':''}.`);
+    const deps=parseDeps(html), inBand=b=>deps.filter(d=>d.band===b), named=a=>a.map(d=>`${esc(d.name)} ${d.score}`).join('; ');
+    if(ai) set('critical',`AI-01 scores ${rating(ai)} on likelihood × impact. Supplier dependencies are rated Critical on a separate measure (point 2).`);
+    if(deps.length) set('deps',`on structural dependency (concentration × substitution difficulty, a proposed measure), Critical: ${named(inBand('Critical'))}. Very high: ${named(inBand('Very high'))}. Moderate: ${named(inBand('Moderate'))}.`);
+    else set('deps',`the dependency ratings could not be read.`);
     if(gov) set('gov',`GOV-01, ${rating(gov)}`);
-    set('counts',`${list.length} risks assessed: ${crit.length} Critical (${crit.map(r=>esc(r.name.toLowerCase())).join('; ')||'none'}) and ${vh.length} Very high.`);
+    set('counts',`${list.length} risks assessed. On likelihood × impact: ${crit.length} Critical (${crit.map(r=>esc(r.name.toLowerCase())).join('; ')||'none'}) and ${vh.length} Very high.${deps.length?` On structural dependency, a separate proposed measure, ${inBand('Critical').length} supplier dependencies are Critical: ${esc(inBand('Critical').map(d=>d.name).join('; '))}.`:''}`);
     const cats={}; list.forEach(r=>{ const k=r.cat.replace(/\s*\(.*\)/,''); cats[k]=(cats[k]||0)+1; });
     set('cats',`<p class="note">Risks in the register by type: ${Object.entries(cats).map(([k,n])=>`${esc(k)} ${n}`).join(' · ')}.</p>`);
   }).catch(failed);

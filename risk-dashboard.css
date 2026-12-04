@@ -59,6 +59,7 @@ th{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-sp
 
 #app{padding:12px 20px 40px}
 .top #pages{margin-top:8px}
+#deptable td:first-child{min-width:260px} #deptable summary{cursor:pointer}
 .auditpane{background:var(--glass);border:1px solid var(--line);border-radius:4px;padding:14px;min-width:0}
 .finding{max-width:1100px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
