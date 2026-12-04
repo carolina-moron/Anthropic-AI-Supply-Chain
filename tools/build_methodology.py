@@ -61,8 +61,8 @@ def table_after(report, marker):
 
 # Consistency notes by this page's author, from reading the report. Not rationales.
 NOTES = {
-    "AI-01": ["The report gives a reason for residual likelihood 4 and also says level 5 applies while campaigns are occurring now. Open for the author."],
-    "CYB-02": ["Not re-assessed against the newer publications (report Tab 9)."],
+    "GOV-01": ["Residual likelihood 3 rests on a judgement open to challenge: the planned actions cannot stop a policy-driven directive."],
+    "GOV-03": ["Likelihood 4 rests on the absence of a governance record; the scale has no level for that."],
 }
 # (likelihood level, impact level, residual change) the report gives no reason for. None at present.
 L_GAP = set()
@@ -90,7 +90,7 @@ def build(research):
     why = rows('id="matrix-why"')
     treat = rows('id="treatment-all"')
     cross = {}
-    for tb in tables(section(report, 5)):
+    for tb in [t for t in tables(section(report, 5)) if t and text(t[0][0]) == "Risk" and len(t[0]) == 4 and text(t[0][1]) == "Title"]:
         for r in tb[1:]:
             cross[text(r[0])] = r
     actions = {}
@@ -155,7 +155,7 @@ def build(research):
             rm = riskmap.get(ref)
             if not rm:
                 continue
-            site_evidence.append("%s %s: L%s I%s, grade %s. %s" % (ref, rm["name"], rm["L"], rm["I"], rm["g"], rm["note"]))
+            site_evidence.append("%s %s: L%s I%s, grade %s. %s" % (ref, rm["name"], rm["L"], rm["I"], rm.get("g", "none (judgement or scenario)"), rm["note"]))
             row = site_rows.get(ref)
             if row:
                 ev = row[3]
@@ -181,8 +181,10 @@ def build(research):
             triggers.append("Very high or Critical (15 or more)")
         if inh["I"] == 5 or res["I"] == 5:
             triggers.append("impact 5")
+        if rid in ("TPS-04", "PHY-02"):
+            triggers.append("sanctions-adjacent supplier link")
         if rid == "TPS-04":
-            triggers += ["sanctions-adjacent supplier link", "unresolved watchlist path"]
+            triggers.append("unresolved watchlist path")
 
         gaps = []
         if rid in L_GAP:
@@ -202,7 +204,7 @@ def build(research):
             "lWhy": text(w[2]), "iWhy": text(w[3]), "rWhy": text(w[5]), "confidence": text(w[6]), "needed": text(w[7]),
             "controls": clean(f["Existing controls"]), "controlGaps": clean(f["Control gaps"]),
             "decision": text(tr[1]), "decisionWhy": text(tr[2]), "isoProposed": text(tr[3]), "csf": text(tr[4]),
-            "accountable": text(tr[5]), "target": text(tr[6]), "treatment": treatment, "owner": owner, "ownerRegister": p[10], "registerResidual": p[9],
+            "accountable": "%s (risk owner); %s (delivery)" % (text(tr[5]), text(tr[6])), "target": text(tr[7]), "treatment": treatment, "owner": owner, "ownerRegister": p[10], "registerResidual": p[9],
             "added": added.get(rid), "mapping": clean(f.get("Framework mapping", "")),
             "mappingLabel": labels.get("Framework mapping", "Framework mapping"),
             "crosswalk": clean(cross[rid][2]) if rid in cross else "",
@@ -318,10 +320,10 @@ def build(research):
 
     for title, publisher, date, supports, access in [
         ("The Human Architecture of Cyber Risk (thesis), Gabaldon, B.", "Thesis", "2026", "threat types TT1 to TT8, FMA-C method, INS-01, INS-02", "local document; no URL"),
-        ("NYU SPS course deck: Anthropic Supply Chain, Third-Party and Integrated Risk Assessment", "Project author (student case study)", "2026-12", "riskmap G1, G2, G3, M1, M2, V1; planned actions cited as deck CYB-02, CYB-03; illustrative internal gaps", "local document; no URL"),
+        ("NYU SPS course deck: Anthropic Supply Chain, Third-Party and Integrated Risk Assessment", "Project author (student case study)", "2026-12", "earlier riskmap judgements; illustrative course-scenario gaps, not claims about Anthropic and not used as evidence", "local document; no URL"),
         ("ISO/IEC 27001:2022", "ISO/IEC", "2022", "control and clause references", "licensed standard; report says exact wording should be checked against it"),
         ("ISO/IEC 27001:2022 informative references in the NIST CSF 2.0 Reference Tool export", "NIST", "2026-12-03", "check of the framework crosswalk", "retrieved 2026-12-03: https://csrc.nist.gov/extensions/nudp/services/json/csf/download?olirids=all (user-generated download, not an official NIST publication; report Tab 5)"),
-        ("Reference reading: Clinton, Jones, McCarthy; Axiom and FTK; CISA and SANS guidance", "Various", "", "background only", "edition details not added; not to be cited yet"),
+        ("Reference reading: Clinton, Jones, McCarthy; Axiom and FTK; CISA and SANS guidance", "Various", "", "background only", "books not opened; they inform no score"),
         ("Sayari Graph records", "Sayari", "2026-12-03", "network links, company flags, grade S items", "queried through Sayari tools; no record ids returned (research gap 29)"),
         ("Morningstar article citing the S-1", "Morningstar", "", "AI-01 revenue context", "NOT opened: HTTP 403 (assessment report, Tab 9)"),
     ]:
@@ -347,6 +349,7 @@ def build(research):
         claims[s] = claims.get(s, 0) + 1
 
     method_tables = {
+        "registerIds": sorted(prio),
         "likelihood": clean_table(tables(t2)[0]), "impact": clean_table(tables(t2)[1]), "bands": clean_table(tables(t2)[2]),
         "options": clean_table(tables(t2)[3]), "approval": clean_table(tables(t2)[4]), "types": clean_table(tables(report[report.index("Risk types used in this assessment</h3>"):])[0]),
         "grades": clean_table(tables(t3[t3.index("Evidence grades"):])[0]),
@@ -407,9 +410,9 @@ def git(*a):
 
 def check(d):
     r = d["records"]
-    assert len(r) == 24, "expected 24 records, got %d" % len(r)
-    assert len({x["id"] for x in r}) == 24
-    assert sorted(x["rank"] for x in r) == list(range(1, 25))
+    n = len(d["tables"]["registerIds"])
+    assert len(r) == n and len({x["id"] for x in r}) == n, "card and register counts differ: %d, %d" % (len(r), n)
+    assert sorted(x["rank"] for x in r) == list(range(1, n + 1))
     for x in r:
         for k in ("inherent", "residual"):
             v = x[k]

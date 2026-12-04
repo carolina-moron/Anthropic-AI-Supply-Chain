@@ -58,8 +58,9 @@ function parse(html){
     });
     const find=re=>fields.find(x=>re.test(x.name))||{text:''};
     const note=f.Treatment&&f.Treatment.querySelector('.note'), noteText=textOf(note);
-    const ownerPart=(noteText.match(/Owner:\s*(.*?)\.\s*Target:/)||[])[1]||'';
-    const target=(noteText.match(/Target:\s*(.*?)\.?$/)||[])[1]||'';
+    const om=noteText.match(/Risk owner \(accountable\):\s*(.*?)\.\s*Delivery:\s*(.*?)\.\s*Target:\s*([\d-]+)/)||[];
+    const ownerPart=om[1]?'Risk owner: '+om[1]+'; delivery: '+om[2]:'';
+    const target=om[3]||'';
     let planText=find(/^Treatment$/).text; if(noteText) planText=clean(planText.replace(noteText,''));
     const fw=find(/^Framework mapping/).text;
     const r={
@@ -73,13 +74,13 @@ function parse(html){
       inherent:position(f['Inherent rating']), residual:position(f['Residual rating']),
       cas:[], threats:[], findings:[], extra:[]
     };
-    r.roles=uniq(ownerPart.split(';').map(s=>clean(s.replace(/\([^)]*\)/g,''))).filter(Boolean).map(s=>ROLE_ALIAS[s]||s));
+    r.roles=uniq([om[1],om[2]].map(s=>clean(s)).filter(Boolean).map(s=>ROLE_ALIAS[s]||s));
     risks.push(r); byId[r.id]=r;
   });
 
   (tables(doc,'Rank','Risk ID')[0]||[]).forEach(row=>{
     const c=cellText(row), r=byId[c['Risk ID']]; if(!r) return;
-    r.rank=+c.Rank; r.category=c.Category; r.confidence=c['Evidence confidence']; r.ownerShort=c['Owner (role)']; r.decision=c['Treatment decision'];
+    r.rank=+c.Rank; r.category=c.Category; r.confidence=c['Evidence confidence']; r.ownerShort=c['Risk owner (accountable)']; r.decision=c['Treatment decision'];
     r.extra.push(c['Priority band']);
     if(r.inherent&&(+c.L!==r.inherent.l||+c.I!==r.inherent.i)) warnings.push(r.id+': register table and risk card give different inherent L x I.');
   });
@@ -91,7 +92,7 @@ function parse(html){
   (tables(doc,'Risk ID','Decision')[0]||[]).forEach(row=>{
     const c=cellText(row), r=byId[c['Risk ID']]; if(!r) return;
     const val=re=>{ const k=Object.keys(c).find(x=>re.test(x)); return k?c[k]:''; };
-    r.treatment={decision:c.Decision,text:val(/^Proportionate/),iso:val(/^Selected controls/),nist:c['NIST CSF 2.0']||'',role:c['Accountable role']||'',target:c['Target date']||''};
+    r.treatment={decision:c.Decision,text:val(/^Proportionate/),iso:val(/^Selected controls/),nist:c['NIST CSF 2.0']||'',role:c['Risk owner (accountable)']?c['Risk owner (accountable)']+' (risk owner); '+(c.Delivery||'')+' (delivery)':'',target:c['Target date']||''};
     r.decision=r.decision||c.Decision;
   });
   (tables(doc,'Risk','Title')[0]||[]).forEach(row=>{
@@ -106,7 +107,7 @@ function parse(html){
     const c=cellText(row), id=c['No.']; if(!/^CA-/.test(id)||cas[id]) return;
     const due=c[Object.keys(c).find(k=>/^Due date/.test(k))]||'';
     const finding=c['Linked finding']||'';
-    cas[id]={id,risks:riskIds(c['Risk ID']),finding:/F-\d/.test(finding)?finding:'',action:c['Corrective action'],owner:c['Owner role'],due,
+    cas[id]={id,risks:riskIds(c['Risk ID']),finding:/F-\d/.test(finding)?finding:'',action:c['Corrective action'],owner:c['Risk owner and delivery'],due,
       dates:datesIn(due),interim:datesIn(finding),evidence:c['Validation evidence an auditor would check']||''};
   }));
   const caList=Object.values(cas).sort((a,b)=>a.id.localeCompare(b.id));
@@ -225,7 +226,7 @@ const FILTERS=[
   {key:'cat',label:'Category',get:r=>[r.category]},
   {key:'ri',label:'Inherent rating',get:r=>r.inherent?[r.inherent.band]:[],order:BANDS.slice().reverse()},
   {key:'rr',label:'Residual rating',get:r=>r.residual?[r.residual.band]:[],order:BANDS.slice().reverse()},
-  {key:'own',label:'Owner (role)',get:r=>r.roles},
+  {key:'own',label:'Risk owner or delivery',get:r=>r.roles},
   {key:'dec',label:'Treatment decision',get:r=>r.decision?[r.decision]:[]},
   {key:'conf',label:'Evidence confidence',get:r=>r.confidence?[r.confidence]:[]},
   {key:'due',label:'Due date',get:r=>r.dates.concat(Object.keys(dueTest).filter(k=>r.dates.some(dueTest[k]))),
@@ -572,7 +573,7 @@ function renderAudit(){
   const found=data.findings.filter(f=>f.risks.some(id=>ids.has(id)));
   const cas=data.cas.filter(c=>c.risks.some(id=>ids.has(id)));
   const open=shown.filter(r=>!r.findings.length&&r.inherent&&r.inherent.score>=15);
-  const heads=['No.','Risk ID','Linked finding','Corrective action','Owner role','Due date','Validation evidence'];
+  const heads=['No.','Risk ID','Linked finding','Corrective action','Risk owner and delivery','Due date','Validation evidence'];
   $('#audit').replaceChildren(highlight(el('div',null,
     el('h2',null,'Audit findings and corrective actions'),
     el('p',{class:'note'},'Read from the report. The findings are SIMULATED / ILLUSTRATIVE: no audit was performed. Search and filters apply. '+found.length+' of '+data.findings.length+' findings shown.'),
@@ -612,7 +613,7 @@ function responseBlock(r){
   return el('section',{class:'response','aria-label':'Response action'},
     el('h3',null,'Response action'),
     defs([['Treatment decision',r.decision||'Not stated'],['Treatment',r.plan],['Owners',r.ownerText||'Not stated'],['Target date',r.target||'Not stated'],
-      ['Why this is proportionate',t.text],['Accountable role',t.role],
+      ['Why this is proportionate',t.text],['Risk owner and delivery',t.role],
       ['Residual after treatment',r.residual?el('span',null,pill(r.residual),' ('+li(r.residual)+')'):'Not read'],
       ['Selected controls (ISO/IEC 27001:2022)',t.iso],['NIST CSF 2.0 (treatment plan)',t.nist]]),
     el('h4',null,'Corrective actions'),

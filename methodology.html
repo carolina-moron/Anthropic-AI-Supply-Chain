@@ -95,6 +95,7 @@ ul,ol{padding-inline-start:24px}
   <li><a href="#inconsistencies">Inconsistencies between sources</a></li>
   <li><a href="#log">Decision log</a></li>
   <li><a href="#sources">Source register</a></li>
+  <li><a href="#ai-use">AI use and what was not verified</a></li>
   <li><a href="#limits">Limitations</a></li>
 </ol></nav>
 
@@ -149,7 +150,7 @@ ul,ol{padding-inline-start:24px}
 <tr><td>1 Negligible</td><td>Type anchor 1 (routine data, no customer effect, no press).</td></tr>
 <tr><td>2</td><td><span class="missing">Definition missing.</span> Only "between anchors 1 and 3".</td></tr>
 <tr><td>3 Material</td><td>Type anchor 3 (restricted data exposed, hours of outage, compliance finding, 1 to 5% of revenue).</td></tr>
-<tr><td>3</td><td><span class="missing">Definition missing.</span> Only "between anchors 3 and 5". Many risks are scored 4.</td></tr>
+<tr><td>4</td><td><span class="missing">Definition missing.</span> Only "between anchors 3 and 5". Many risks are scored 4.</td></tr>
 <tr><td>5 Severe</td><td>Type anchor 5 (weights or large datasets, released model altered, days of outage, sanctions violation, over 10% of revenue).</td></tr>
 </tbody></table></div>
 <p><span class="missing">Per-type impact scores are not recorded for any risk.</span> The rule says the highest of seven types sets the score, but each record only names the types that apply, so which single type sets the number usually cannot be told.</p>
@@ -249,7 +250,7 @@ ul,ol{padding-inline-start:24px}
 <li>Real records carry sources and, where screened, Sayari labels exactly as returned. No label is not a clearance.</li>
 <li>Invented records are named "(illustrative)" or listed as synthetic, drawn as wireframe with dashed links, and never carry sources, flags or materials. A link touching one is illustrative; a missing value counts as illustrative.</li>
 <li>Invented suppliers are added only to layers with no real supplier or funder, and never link to a company with a screening label or on a watchlist path.</li>
-<li>Illustrative also covers: course-scenario control gaps (deck, riskmap V1), simulated audit findings F-01 to F-04, and the FMA-C analysis.</li>
+<li>Illustrative also covers: course-scenario control gaps (deck, riskmap V1), simulated audit findings F-01 to F-05, and the FMA-C analysis. Course-scenario items are not claims about Anthropic and inform no score.</li>
 </ul>
 
 <h3>Investigation design simulator</h3>
@@ -263,7 +264,7 @@ ul,ol{padding-inline-start:24px}
 </section>
 
 <section id="records">
-<h2>3. Decision records for the 24 risks</h2>
+<h2>3. Decision records for the 31 risks</h2>
 <p>In priority order. Rationale text is the report's. Where the report records none, the record says <span class="missing">rationale not recorded</span>. "Page note" marks an observation by this page, not a rationale. "Derived" escalation triggers are computed from the report's rules.</p>
 <div id="recs"><p>The records need <code>methodology-data.js</code>.</p></div>
 </section>
@@ -282,7 +283,7 @@ ul,ol{padding-inline-start:24px}
 <li>High confidence is not defined.</li>
 <li>Company rating cut-offs: no reason recorded.</li>
 <li>Provider (MSP) ratings: no formula, weights or thresholds.</li>
-<li>Site 13-risk register: no reason for the word-to-number mapping or for each word.</li>
+<li>Earlier, superseded 13-risk screening: no reason for the word-to-number mapping or for each word.</li>
 <li>Hardware flags: no reason for 50%; no rule for marking a chokepoint layer.</li>
 <li>Network confidence and relationship values: no definitions.</li>
 <li>Investigation simulator: no level definitions.</li>
@@ -292,15 +293,15 @@ ul,ol{padding-inline-start:24px}
 
 <section id="inconsistencies">
 <h2>5. Inconsistencies between sources</h2>
-<p>Found while building this page. None has been corrected here.</p>
+<p>Found while building this page and reviewing the report. Items resolved on 2026-12-03 are removed.</p>
 <div class="tw"><table><thead><tr><th>#</th><th>What disagrees</th></tr></thead><tbody>
-<tr><td>1</td><td>The report withdraws "0 sanctioned or watchlisted parties within two steps", but <code>data.json</code> still holds the zero (key figures and the Anthropic tier facts), and the site's methodology table still says no flagged link was read inside two steps.</td></tr>
-<tr><td>2</td><td>Grade R means "press reporting" in report Tab 3 and on the site, but "regulation" in report Tab 9. Grade S means "Sayari record" in grades and "sourced" in the hardware research.</td></tr>
-<tr><td>4</td><td>The course deck uses four bands (Critical 16 to 25, High 10 to 15), 13 risks, five of them critical. The report uses five bands and 24 risks. IDs differ in meaning (deck CYB-02 is administrator MFA; report CYB-02 is evaluation escape), and there is no TPS-02 in the report.</td></tr>
-<tr><td>4</td><td>BACKLOG records the Sayari watchlist pass as "not yet on the public site, pending review"; the published report relies on it for TPS-04.</td></tr>
-<tr><td>5</td><td>The site glossary's chokepoint means "nearly all"; the hardware flags use 50%.</td></tr>
-<tr><td>6</td><td>China's gallium share appears as "up to 98%" of production and as "about 80%" in the concentration records.</td></tr>
-<tr><td>7</td><td>The SEC prospectus (424B4) is recorded as not reachable (HTTP 403) in the report and on the site, and as fetched and read in the research evidence register.</td></tr>
+<tr><td>1</td><td>Grade S means "Sayari record" in the source grades and "sourced" in the hardware research.</td></tr>
+<tr><td>2</td><td>The course deck (course scenario) uses four bands and 13 risks; the report uses five bands and 31 risks. IDs differ in meaning (deck CYB-02 is administrator MFA; report CYB-02 is evaluation escape), and the report has no TPS-02.</td></tr>
+<tr><td>3</td><td>The Sayari watchlist pass is recorded in the project notes as pending review; the report's flagged-path inventory relies on it.</td></tr>
+<tr><td>4</td><td>The site glossary's chokepoint means "nearly all"; the hardware flags use 50%.</td></tr>
+<tr><td>5</td><td>China's gallium share appears as "up to 98%" of production (USGS) and "about 80%" of refining (course deck citing press). The report now scores the lower figure.</td></tr>
+<tr><td>6</td><td>The SEC prospectus (424B4) returned HTTP 403 to the report, and is recorded as read in the research evidence register and the network data.</td></tr>
+<tr><td>7</td><td>Applied Materials: the company profile records direct trade with SMIC and YMTC; the later screening pass records two-hop paths.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -310,7 +311,7 @@ ul,ol{padding-inline-start:24px}
 <div class="tw"><table><thead><tr><th>Date (commit)</th><th>Decision</th><th>Reason</th><th>Who decided</th><th>Effect</th></tr></thead><tbody>
 <tr><td>2026-12-03 (561f298)</td><td>Bands changed from four to five levels.</td><td>The project author's instruction. A further reason is not recorded.</td><td>Project author</td><td>No scores changed. 1-4 Low, 5-9 Moderate, 10-14 High, 15-19 Very high, 20-25 Critical. Risks scored 16 stopped being Critical. The older slide deck still uses four levels, 13 risks, Critical from 16.</td></tr>
 <tr><td>2026-12-03 (561f298)</td><td>The "any Critical" escalation trigger and CEO and board approval widened to Very high or Critical (15 or more).</td><td>So that nothing was de-escalated by the band change.</td><td>Not separately recorded; made in the same commit as the band change</td><td>Previously the trigger was 16 or more; it now includes score 15.</td></tr>
-<tr><td>2026-12-03 (5241c3f)</td><td>Removed the claim that Anthropic has zero sanctions exposure.</td><td>The project author's instruction. The report adds that a direct supplier of a tier 1 company is a name-matched OFAC SDN trade record within two steps.</td><td>Project author</td><td>Exposure is stated as "connected through N steps"; flags are record matches. The old value remains in data.json (inconsistency 1).</td></tr>
+<tr><td>2026-12-03 (5241c3f)</td><td>Removed the claim that Anthropic has zero sanctions exposure.</td><td>The project author's instruction. The report adds that a direct supplier of a tier 1 company is a name-matched OFAC SDN trade record within two steps.</td><td>Project author</td><td>Exposure is stated as "connected through N steps"; flags are record matches. A later correction removed the remaining wording from data.json.</td></tr>
 <tr><td>2026-12-03 (94d8fc6, e73cfa5)</td><td>Invented companies are allowed only if labelled illustrative and never linked to flagged parties.</td><td>The condition set for allowing them: an invented firm must not be mistaken for a real one or imply a link to a flagged party.</td><td>Project author</td><td>Wireframe and dashed drawing; no sources or flags; only in empty layers.</td></tr>
 <tr><td>2026-12-03 (e710550)</td><td>Hardware risk rule extended to recorded maker shares at 50% or more.</td><td>Flag parts by recorded maker shares as well as chokepoints and concentration records. Why 50%: not recorded.</td><td>Not recorded</td><td>More parts flagged; each flag shows figure, holder, grade and "derived".</td></tr>
 <tr><td>2026-12-03 (abb5feb)</td><td>Six AI-specific risks (AI-01 to AI-06) added; scores are assessment judgement.</td><td>To cover distillation, poisoning, prompt injection, agent permissions, extraction and inversion, and artifact and evaluation integrity.</td><td>Not recorded (commit co-authored by the AI assistant)</td><td>Register grew from 16 to 22 risks; one Critical.</td></tr>
@@ -336,6 +337,14 @@ ul,ol{padding-inline-start:24px}
 <tr><td>2026-12-03</td><td>Added Anthropic's published certifications and attestations; recast the work as an outside-in assessment proposing a supply-chain ISMS scope; corrected "the organisation is not certified" and GOV-03 wording.</td><td>The author shared the Trust Center. The report had not mentioned the certifications, and its wording implied there was no certified management system. The site data had recorded several of them (trust_home).</td><td>Author (sources); assistant (correction)</td><td>No score changed. GOV-03 retitled. Risks where a change could be argued are listed in report tab 1.</td></tr>
 <tr><td>2026-12-03</td><td>Added the Trust Center document titles, per-risk &quot;published document exists&quot; notes, and Anthropic product CVE records; reworded recommendations to verify and extend.</td><td>The author supplied the list and asked that existing work be built in. Titles only were seen.</td><td>Author (list); assistant (matching of titles to risks)</td><td>No score changed. CVE-2026-22561 is recorded but is not the newest: records dated 2026-11-03 are newer.</td></tr>
 <tr><td>2026-12-03</td><td>Added the published subprocessor list (22 entries) with location and product coverage as supplier context on TPS-01, CYB-04, AI-03 and TPS-06.</td><td>The author supplied the page. All 22 names were already in the site data.</td><td>Author (source); assistant (placement)</td><td>No score changed. No provider is described as insecure.</td></tr>
+<tr><td>2026-12-03</td><td>Re-scored 12 risks against the written scale definitions.</td><td>Peer review and consistency audit; each change quotes the definition and evidence (report Tab 3, score-change table).</td><td>Author approved, assistant proposed</td><td>GOV-01 L4 I4 to L4 I5; CYB-04 L3 to L4; AI-05 L2 to L3; AI-06 L2 to L3; PHY-02 I4 to I5; INS-01 L2 to L3; TPS-01 L5 to L4; residuals changed on AI-01, CYB-02, PHY-01, TPS-04, TPS-05 and others as tabled.</td></tr>
+<tr><td>2026-12-03</td><td>Added seven risks: AI-07, PHY-03, PHY-04, INS-03, TPS-09, TPS-10, TPS-11.</td><td>The author asked for them; each is scored on the definitions with sources and confidence.</td><td>Author approved, assistant proposed</td><td>31 risks. 3 Critical, 13 Very high, 12 High, 3 Moderate. Top five: AI-07, GOV-01, AI-01, AI-03, AI-04.</td></tr>
+<tr><td>2026-12-03</td><td>Course-scenario items and the earlier 13-risk screening removed as evidence.</td><td>A scenario gap about an invented vendor had been presented as graded evidence; project scores had been graded Disclosed.</td><td>Author approved, assistant proposed</td><td>Items labelled; grades removed from data.json riskmap R1 to R13 and V1.</td></tr>
+<tr><td>2026-12-03</td><td>CYB-01 and CYB-02 re-assessed against the Risk Report and later publications.</td><td>They had been marked as not re-assessed.</td><td>Author approved, assistant proposed</td><td>Company-described controls recorded, not credited; ASL-3 exclusion stated; F-01 rewritten as a verification finding.</td></tr>
+<tr><td>2026-12-03</td><td>Added the Department of Defense designation and court outcomes, the release and publishing errors, the AI trade-secret conviction and the reported vendor-environment access claim.</td><td>Material public events were missing.</td><td>Author approved, assistant proposed</td><td>GOV-01, INS-01, INS-03 and TPS-01 evidence.</td></tr>
+<tr><td>2026-12-03</td><td>DEP-05 gallium scored on about 80% instead of an "up to 98%" ceiling; DEP-09 and DEP-10 figures corrected to what the cited pages say.</td><td>The cited pages did not support the earlier figures; a ceiling is not a share.</td><td>Author approved, assistant proposed</td><td>Critical dependencies fall from four to three.</td></tr>
+<tr><td>2026-12-03</td><td>Approval of a residual defined as not being acceptance; one accountable risk owner and one delivery owner per risk; escalation marks generated from the score.</td><td>Contradictions between method and executive report.</td><td>Author approved, assistant proposed</td><td>AI-07 and AI-01 stay Critical, open and not accepted.</td></tr>
+<tr><td>2026-12-03</td><td>Author name and AI-assistance statement added to the report, executive report and deck.</td><td>Disclosure.</td><td>Author (approved the wording)</td><td>Page one of each.</td></tr>
 </tbody></table></div>
 </section>
 
@@ -346,13 +355,22 @@ ul,ol{padding-inline-start:24px}
 <div class="tw" id="srctable"></div>
 </section>
 
+<section id="ai-use">
+<h2>Use of AI, conflict of interest and what was not verified</h2>
+<p><b>Author: Carolina de Almeida Pernambuco Moron.</b><br>Prepared with AI assistance (Claude, made by Anthropic, the subject of this assessment). The author reviewed and is responsible for the content.</p>
+<ul>
+<li><b>What the AI did:</b> research, drafting, scoring proposals, the score changes in the decision log, code for the site and its checks, and a critical review.</li>
+<li><b>Conflict of interest:</b> the assistant is made by Anthropic, the subject of the assessment, and many sources are Anthropic's own publications.</li>
+<li><b>Not independently verified:</b> no independent assessor has checked the scores, mappings or sources. Not opened or not re-opened: the SEC prospectus and Mining Weekly (HTTP 403); the ASML filing and fire statement and the CME cooling report (seen in search results); the Cambridge paper's Taiwan figure; the NIST OLIR catalogue entries; the Gabaldon thesis pages; the three reference books; the Trust Center documents.</li>
+</ul>
+</section>
 <section id="limits">
 <h2>8. Limitations</h2>
 <h3>From the report</h3>
 <div data-q="limits"></div>
 <h3>Also</h3>
 <ul>
-<li>This page and the peer review were prepared with the AI assistant. PEER-REVIEW is a self-review, not an independent one.</li>
+<li>This page, the assessment and the reviews were prepared with an AI assistant. None of the reviews is independent.</li>
 <li>All records date from 2 and 3 December 2026 and will go stale.</li>
 <li>The SEC prospectus is recorded as unreachable in the report (HTTP 403) and as fetched and read in the research evidence register. Check it by hand before quoting a figure from it.</li>
 <li>No source here was re-opened to build this page.</li>
